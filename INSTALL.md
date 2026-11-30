@@ -178,21 +178,26 @@ again until every line has a tick.
 ## 6. Run it
 
 ```bash
-pnpm divination serve
+pnpm build
 ```
 
-It prints the address of the page, `http://127.0.0.1:4815` unless you changed
-`server.port`. Open it in your browser. `serve` keeps running, and restarts itself when
-the code or the config changes, so the page is never drawn by out-of-date code.
+```bash
+pnpm start
+```
+
+The first builds the page; the second runs it and prints its address,
+`http://127.0.0.1:4815` unless you changed `server.port`. Open it in your browser. It
+keeps running until you stop it. It runs what was last built: after a change to the code
+or the config, stop it, build again if the code changed, and start it again.
 
 To see the page with invented data before any source is set up:
 
 ```bash
-pnpm divination render --fixtures
+DIVINATION_FIXTURES=1 pnpm dev
 ```
 
-It prints the path of the sample page, `out/site/fixture.html`; open that file in your
-browser. Your real page is left alone.
+That shows the sample page at the same address. Nothing is gathered, the timer does not
+run and every button is refused, so it is safe to click around. Stop it with Ctrl+C.
 
 ## 7. Keep it running from login (optional, macOS only)
 
@@ -201,7 +206,7 @@ pnpm divination schedule install
 ```
 
 This adds a login item (a launchd agent) that starts `serve` when you log in and keeps it
-alive. It only keeps the server running; whether updates are live is still the page's
+alive. Build the page first (`pnpm build`): `serve` runs what was last built. It only keeps the server running; whether updates are live is still the page's
 Start / Pause button.
 
 ```bash
@@ -222,16 +227,21 @@ git pull
 pnpm install
 ```
 
-A running `serve` notices the new code and restarts itself. If a setting has moved, the
-tool stops with a message that names the old setting and its new place.
+```bash
+pnpm build
+```
+
+Then stop `serve` and start it again; it runs what was last built. If a setting has
+moved, the tool stops with a message that names the old setting and its new place.
 
 ## If something is wrong
 
 - **Any source:** `pnpm divination doctor` names what is missing and how to fix it.
 - **"config problems":** the message lists each setting that is in the wrong shape or has
   moved. Fix it in `config/local.yaml`.
-- **The port is taken:** another `serve` is probably running. Stop it, or set
-  `server.port` in `config/local.yaml`.
+- **"the app is not built":** run `pnpm build`.
+- **The port is taken:** another `serve` or `pnpm dev` is probably running. Stop it, or
+  set `server.port` in `config/local.yaml`.
 - **"gh is not logged in":** run the `gh auth login` command from step 4 again.
 - **A Claude button fails:** open the activity log by clicking the status beside
   **Refresh now**; it says why. A signed-out `claude` tool is the usual cause.

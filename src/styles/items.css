@@ -1,0 +1,159 @@
+/* Headings and lists. */
+
+.group {
+  margin: 10px 0 2px;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* A section that its heading folds shut (see src/components/parts/Fold.tsx). */
+
+.fold > summary {
+  margin: 10px 0 2px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.fold > summary > .group {
+  display: inline;
+  margin: 0;
+}
+
+.fold > summary:hover,
+.fold > summary:hover > .group {
+  color: var(--accent);
+}
+
+.fold > summary::marker {
+  font-size: 9px;
+}
+
+.conv {
+  margin: 8px 0 1px;
+  font-size: 12px;
+}
+
+.items,
+.alert-rows,
+.events,
+.attention {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items > li {
+  position: relative;
+  margin: 0;
+  padding: 4px 0 4px 16px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.items > li:last-child {
+  border-bottom: 0;
+}
+
+.items > li::before {
+  content: "✦";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  font-size: 11px;
+  color: var(--line);
+}
+
+.items > li.needs-you::before {
+  content: "★";
+  color: var(--accent);
+}
+
+/* Lists are mostly links, so they only underline when pointed at. */
+.panel-body a {
+  text-decoration: none;
+}
+
+.panel-body a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+}
+
+/* A title never takes more than two lines. */
+.items > li > a {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.items > li.needs-you > a {
+  font-weight: 700;
+}
+
+.meta {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+/* Someone's name on a line of small print. */
+.who {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--tint, var(--lilac));
+}
+
+/* The needs-you panel's own tint is the loud accent; its lozenges take the review queue's soft one. */
+.attention .tag {
+  --tint: var(--blush);
+}
+
+/* Raised by a crew member: may bypass the crew's review. */
+.tag.crew {
+  background: var(--mint);
+}
+
+/* A PR's size: what it adds and what it takes away. */
+.adds {
+  color: var(--good);
+}
+
+.dels {
+  color: var(--bad);
+}
+
+.ci-pass {
+  color: var(--good);
+}
+
+.ci-fail {
+  color: var(--bad);
+}
+
+.ci-pending {
+  color: var(--warn);
+}
+
+.panel-body button {
+  margin: 3px 0 1px;
+  padding: 1px 9px;
+  font-size: 11px;
+}
+
+.quiet,
+.empty {
+  margin: 3px 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink-soft);
+}

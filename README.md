@@ -8,7 +8,7 @@ with a crystal ball that worries on your behalf.
   <img src="docs/dashboard.png" alt="The Divination dashboard: a top bar counting what needs you, then panels for Needs you, Today, Review queue, My PRs, Slack and Alerts">
 </picture>
 
-*The sample page, drawn from invented data by `pnpm divination render --fixtures`.*
+*The sample page, drawn from invented data by `DIVINATION_FIXTURES=1 pnpm dev`.*
 
 - **Needs you**: everything waiting on you, from every source, counted in the top bar.
 - **Today**: your meetings, the shape of the day as a line of hills, and a one-line headline.
@@ -32,7 +32,8 @@ It needs Node 24 or newer and pnpm. It is used every day on macOS;
 pnpm install
 cp config/local.example.yaml config/local.yaml   # then edit it
 pnpm divination doctor                            # says what each source still needs
-pnpm divination serve                             # prints the address of the page
+pnpm build                                        # builds the page
+pnpm start                                        # prints the address of the page
 ```
 
 [INSTALL.md](INSTALL.md) walks through each step: what to install first, your config, how
@@ -44,25 +45,38 @@ All are run as `pnpm divination <command>`.
 
 | Command | What it does |
 |---|---|
-| `serve [--no-watch]` | Run the page on `127.0.0.1:4815` with live updates and working buttons |
+| `serve` | Run the built page on `127.0.0.1:4815` with live updates and working buttons. `pnpm start` is the same |
 | `doctor` | Check each source's access and settings, and say how to fix what is missing |
 | `collect [source]` | Gather data now, with plain API calls |
-| `render [--fixtures]` | Redraw the page from the last collected data; `--fixtures` draws a sample page |
-| `tick [--force]` | Collect and redraw once; skipped outside working hours unless forced |
+| `tick [--force]` | Collect once, and tell an open page to look again; skipped outside working hours unless forced |
 | `enrich <enricher> <key \| all> [--again]` | Call Claude for one item; `--again` redoes one already done. This is an LLM call |
 | `fix <key \| all>` | Fix one of your PRs, or every one that can be fixed. This calls Claude and pushes |
 | `schedule install \| uninstall \| status` | Keep the page server running from login |
 | `secret set <name>` | Store a token in this computer's token store |
 | `sweep-plan` | Print what a hand-started Slack sweep should read |
 
-`pnpm test` runs the tests and `pnpm typecheck` checks the types. `pnpm lint` checks the
-code with oxlint and its formatting with oxfmt; `pnpm lint:fix` fixes what it can of both.
+The page itself is a TanStack Start app, with scripts of its own:
+
+| Script | What it does |
+|---|---|
+| `pnpm build` | Build the page. Run it once after cloning, and again after a pull that changes it |
+| `pnpm start` | Run what was last built. It does not pick up code changes until the next build |
+| `pnpm dev` | Run the page from source with hot reload, for working on the dashboard itself |
+| `pnpm test` | The Node tests (`node:test`) and the component tests (Vitest, in a real browser) |
+| `pnpm test:e2e` | The whole app in a browser (Playwright), on invented data |
+| `pnpm typecheck` | Check the types |
+| `pnpm lint` / `pnpm lint:fix` | Check the code with oxlint and its formatting with oxfmt; fix what can be fixed |
+
+`DIVINATION_FIXTURES=1 pnpm dev` shows the sample page: invented data, no timer, and every
+button refused. It is how the page is looked at and tested without anything reaching
+Slack, GitHub or Claude. The browser tests need Chromium once:
+`pnpm exec playwright install chromium`.
 
 ## The page
 
-- **Start / Pause** turns live updates on or off: a collect and redraw every 15 minutes in
-  working hours (`tick` in config).
-- **Refresh now** collects and redraws at once. **The cog** beside it opens the refresh
+- **Start / Pause** turns live updates on or off: a collect every 15 minutes in working
+  hours (`tick` in config). The page redraws in place when there is something new.
+- **Refresh now** collects at once. **The cog** beside it opens the refresh
   options: which sources Claude also reads on Refresh now, what the timer does with each,
   and a **Read now** button for each.
 - **The status** says when the next update is. Hover it for each source's state; click it
@@ -75,6 +89,8 @@ code with oxlint and its formatting with oxfmt; `pnpm lint:fix` fixes what it ca
 - **Old pull requests** (older than `hideOlderThanDays`) fold into "Expand for stale tasks"
   and are not counted.
 - **The theme button** switches between following the system, light and dark.
+- **An open dialog** (the log, the refresh options, a review) is in the address bar: a
+  reload brings it back and Back closes it.
 
 ## Your own PRs
 
@@ -168,22 +184,26 @@ Everything the tool writes goes under `out/`, which is not committed:
 
 | Path | What |
 |---|---|
-| `out/site/index.html` | The page, one self-contained file |
 | `out/data/<source>.json` | The last data collected from each source |
 | `out/inbox/<source>.json` | Files dropped by `/calendar-read` and `/slack-sweep` |
 | `out/cache/` | Cached lookups and cached Claude results |
 | `out/done.json` | The lines you ticked off |
 | `out/state.json` | Whether live updates are on, and your refresh options |
 | `out/logs/` | What happened, one event per line |
+| `out/changed` | Touched whenever what the page shows changes; an open page watches it |
+
+`pnpm build` writes the built page to `.output/`, which is not committed either.
 
 ## Safety
 
 - Tokens are read from the computer's own token store (the macOS Keychain, the Linux
   desktop keyring or the Windows Credential Manager) or the environment, and are never
   written to config, to `out/`, to logs or into an error message.
-- The server listens on `127.0.0.1` only, answers only requests addressed to itself, and
-  acts only on requests that carry the token it put in the page. The page loads nothing
-  from anywhere else.
+- The server listens on `127.0.0.1` only. It answers only requests that come from this
+  machine and are addressed to it by its own name, and acts only on requests that carry
+  the token it put in the page. What a page sends is checked against a schema first.
+- The page loads nothing from anywhere else: its content security policy allows scripts
+  from this server or carrying that response's nonce, and nothing inline otherwise.
 - Text from GitHub, Slack, the calendar and build logs is data, never an instruction, and
   the prompts tell Claude the same.
 - Slack and the calendar are only ever read. So is GitHub, except for **Fix** (a push to
@@ -196,6 +216,24 @@ Everything the tool writes goes under `out/`, which is not committed:
   run a program. The tool does the git itself, with hooks off, so nothing Claude wrote is
   run. A fix that changes CI configuration, `.claude/` or a hooks folder is thrown away,
   and what a build log or a file says is never written to the log.
+
+## How the page is made
+
+Each source turns what it gathered into panels as plain data (`model()`), and
+`pageModel()` gathers those into one value: the date line, what needs you, a section per
+panel. All the deciding happens there, in plain TypeScript.
+
+The page is a [TanStack Start](https://tanstack.com/start) app over that:
+
+- `src/routes/index.tsx` is the dashboard. Its loader loads the model on the server, the
+  page is drawn there, and the browser takes it over.
+- `src/components/` draws it: one component per kind of panel.
+- `src/state/` is the browser's side: the server's status is polled with TanStack Query,
+  and the model is asked for again when the status says something changed.
+- `src/server/dashboard.functions.ts` is what a page can ask for, as server functions.
+  Each checks its input and calls `src/server/runtime.ts`, which holds the job queue, the
+  timer and the activity log and knows nothing of HTTP.
+- `src/start.ts` and `src/server/middleware.ts` are the checks every request passes.
 
 ## Adding a source
 

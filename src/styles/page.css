@@ -1,0 +1,42 @@
+/*
+ * Page structure, top bar and controls. Colours come from tokens.css.
+ *
+ * The page is exactly one window tall and never scrolls. The top bar takes what it
+ * needs; the panels share the rest and scroll inside themselves.
+ */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100dvh;
+  margin: 0;
+  padding: 10px 14px 14px;
+  overflow: hidden;
+  font-family: var(--font);
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image: radial-gradient(var(--speck) 1.2px, transparent 1.2px);
+  background-size: 28px 28px;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--accent);
+}

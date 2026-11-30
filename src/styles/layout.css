@@ -1,0 +1,47 @@
+/*
+ * Panels: two rows, filled a column at a time. A tall panel takes a whole column;
+ * two short panels share one. Every column is the same width.
+ */
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 10px;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column dense;
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+/* Narrower windows: two columns, every panel the same height. */
+@media (max-width: 1099px) {
+  main {
+    grid-template-rows: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+
+/* Phones: one column. Here the page itself scrolls, and each panel is capped. */
+@media (max-width: 640px) {
+  body {
+    display: block;
+    height: auto;
+    overflow: auto;
+    padding: 10px;
+  }
+
+  header {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .today {
+    display: none;
+  }
+
+  main {
+    display: block;
+  }
+}
