@@ -30,15 +30,17 @@ export async function drawPanel(
     },
     ...over,
   };
-  const page = await renderPage(
+  const inside = (node: ReactNode) => (
     <DialogsProvider dialogs={dialogs}>
       <PanelProvider id={id}>
-        <div id="body">{ui}</div>
+        <div id="body">{node}</div>
       </PanelProvider>
-    </DialogsProvider>,
-    start,
+    </DialogsProvider>
   );
-  return { ...page, opened, closed: () => closed };
+  const page = await renderPage(inside(ui), start);
+  /** Draw something else in the same panel, under the same server. */
+  const rerender = (node: ReactNode) => page.rerender(inside(node));
+  return { ...page, rerender, opened, closed: () => closed };
 }
 
 export const $ = <T extends Element = HTMLElement>(selector: string) =>

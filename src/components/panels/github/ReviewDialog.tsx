@@ -1,5 +1,5 @@
 import { useForm } from "@tanstack/react-form";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import type { DraftModel, QueueItem } from "../../../sources/github/model.ts";
 import { useApi } from "../../../state/api.tsx";
@@ -20,6 +20,8 @@ import {
   toRequest,
 } from "./review-state.ts";
 import { notes } from "./ReviewDraft.tsx";
+
+const subscribeToNothing = () => () => {};
 
 const OUT_OF_DATE =
   "Not posted: this page is out of date. Close the review and open it again; your ticks are kept.";
@@ -53,17 +55,34 @@ export function ReviewDialog({
   const { fingerprint } = draft;
   // How the draft first shows. This dialog is drawn afresh for a rerun, so it never changes.
   const [fresh] = useState(() => freshValues(draft));
+  // What this tab kept for this very draft, once the page has taken over from the server.
+  // The server draws every dialog as it first shows; the form takes these as its starting
+  // values the moment they differ, which it does only while nothing has been touched.
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const mine = useMemo(
+    () => (hydrated ? kept(key, fingerprint, fresh) : fresh),
+    [hydrated, key, fingerprint, fresh],
+  );
+  // True from the press of Post until its answer, and for good once it is posted. A ref,
+  // because a second press can arrive before the page has redrawn: a review must never
+  // go out twice.
+  const gone = useRef(false);
   const [posting, setPosting] = useState(false);
   // Sent, or on its way: this dialog does not offer the same review twice.
   const [sent, setSent] = useState(false);
   const [said, setSaid] = useState<string | null>(null);
 
   const form = useForm({
-    defaultValues: fresh,
+    defaultValues: mine,
     onSubmit: async ({ value }) => {
-      if (posting || sent) {
+      if (gone.current) {
         return;
       }
+      gone.current = true;
       setPosting(true);
       // Its ticks stop being kept as it is sent, not when it is answered: whatever happens
       // to this page meanwhile, it does not come back offering the same review again.
@@ -71,6 +90,7 @@ export function ReviewDialog({
       keep(key, fingerprint, null);
       setSaid("Posting…");
       const notSent = (why: string) => {
+        gone.current = false;
         setSent(false);
         keep(key, fingerprint, value); // kept again, for the next try
         setSaid(why);
@@ -90,11 +110,6 @@ export function ReviewDialog({
       setPosting(false);
     },
   });
-
-  // Once the page has taken over: put back what this tab kept for this very draft.
-  useEffect(() => {
-    form.reset(kept(key, fingerprint, fresh));
-  }, [form, key, fingerprint, fresh]);
 
   // An open review is not pulled out from under me, and nor is one on its way: the page
   // neither redraws nor reloads until it is closed and answered.

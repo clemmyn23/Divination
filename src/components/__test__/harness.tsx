@@ -128,7 +128,7 @@ export async function renderPage(ui: ReactNode, start: Partial<Server> = {}) {
   });
   client.setQueryData(viewQuery(api).queryKey, start.view ?? model());
   let reloads = 0;
-  const screen = await render(
+  const wrap = (node: ReactNode) => (
     <QueryClientProvider client={client}>
       <ApiProvider api={api}>
         <Suspense fallback={null}>
@@ -137,12 +137,13 @@ export async function renderPage(ui: ReactNode, start: Partial<Server> = {}) {
               reloads++;
             }}
           >
-            {ui}
+            {node}
           </ServerProvider>
         </Suspense>
       </ApiProvider>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const screen = await render(wrap(ui));
   // Move the held clock on, then let React finish what that set off. React schedules its
   // work on a message channel, which the held clock does not touch, so a turn of one is
   // waited out here; without it a test would look before the page had redrawn.
@@ -159,5 +160,7 @@ export async function renderPage(ui: ReactNode, start: Partial<Server> = {}) {
     }
   };
   await advance(0);
-  return { screen, api, client, reloads: () => reloads, advance };
+  /** Draw something else in the same place, under the same server. */
+  const rerender = (node: ReactNode) => screen.rerender(wrap(node));
+  return { screen, rerender, api, client, reloads: () => reloads, advance };
 }
