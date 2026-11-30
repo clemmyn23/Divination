@@ -48,7 +48,14 @@ export interface Config {
   github: {
     transport: Transport;
     host: string;
-    review: { model: string };
+    review: {
+      model: string;
+      /**
+       * Drafting a review asks first when the PR changes more lines than this, added plus
+       * removed: a big review takes Claude longer and costs more. 0 never asks.
+       */
+      confirmOverLines: number;
+    };
     /** My own PRs. Comments from these GitHub usernames are not counted as waiting on an answer. */
     mine: { ignoreCommenters: string[] };
     /**

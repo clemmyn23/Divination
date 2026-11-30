@@ -58,3 +58,18 @@ test("the Slack team id defaults to empty and must be a string", () => {
   assert.equal(loadConfig(tempRoot({ slack: { teamId: "T02ABC" } })).slack.teamId, "T02ABC");
   assert.throws(() => loadConfig(tempRoot({ slack: { teamId: 7 } })), /slack\.teamId/);
 });
+
+test("a review of more than 3,000 changed lines is asked about first, and the limit can be changed or switched off", () => {
+  const limit = (local?: Record<string, unknown>) =>
+    loadConfig(tempRoot(local)).github.review.confirmOverLines;
+  assert.equal(limit(), 3000);
+  assert.equal(limit({ github: { review: { confirmOverLines: 500 } } }), 500);
+  assert.equal(limit({ github: { review: { confirmOverLines: 0 } } }), 0);
+  for (const bad of [-1, "3000", 1.5]) {
+    assert.throws(
+      () => limit({ github: { review: { confirmOverLines: bad } } }),
+      /github\.review\.confirmOverLines/,
+      String(bad),
+    );
+  }
+});

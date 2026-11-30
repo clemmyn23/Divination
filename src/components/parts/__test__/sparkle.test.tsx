@@ -156,3 +156,63 @@ test("a copy button copies its text, says so for a moment, and says when it coul
   buttons()[0].click();
   await expect.poll(() => buttons()[0].textContent).toBe("Copy failed");
 });
+
+// ---- A button that asks before it asks Claude ----
+
+const QUESTION =
+  "This PR changes 3,001 lines. A review of more than 3,000 takes Claude longer and costs more.";
+const Big = () => (
+  <SparkleButton
+    enricher="pr-review"
+    itemKey="o/r#1@aaa111"
+    label="Draft review"
+    confirm={QUESTION}
+  />
+);
+const question = () => document.querySelector<HTMLDialogElement>("dialog.confirm");
+const answer = (text: string) =>
+  [...question()!.querySelectorAll("button")].find((b) => b.textContent === text)!;
+
+test("a button with nothing to ask about has no question", async () => {
+  await renderPage(<Two />);
+  await expect.poll(() => buttons().length).toBe(2);
+  expect(document.querySelector("dialog")).toBeNull();
+});
+
+test("a button with a question asks it first, and Cancel sends nothing", async () => {
+  const page = await renderPage(<Big />);
+  await expect.poll(() => question()?.open).toBe(false);
+  buttons()[0].click();
+  await expect.poll(() => question()?.open).toBe(true);
+  expect(question()!.querySelector("h2")!.textContent).toBe("Draft review?");
+  expect(question()!.querySelector("p.meta")!.textContent).toBe(QUESTION);
+  await page.advance(0);
+  expect(page.api.calls).toEqual([]);
+
+  answer("Cancel").click();
+  await expect.poll(() => question()?.open).toBe(false);
+  await page.advance(0);
+  expect(page.api.calls).toEqual([]);
+  expect(buttons()[0].textContent).toBe("Draft review");
+});
+
+test("saying yes to the question asks Claude once", async () => {
+  const page = await renderPage(<Big />);
+  buttons()[0].click();
+  await expect.poll(() => question()?.open).toBe(true);
+  answer("Draft review").click();
+  await expect.poll(() => question()?.open).toBe(false);
+  await expect.poll(() => buttons()[0].textContent).toBe("Asking Claude…");
+  await page.advance(0);
+  expect(page.api.calls).toEqual([{ name: "enrich", args: ["pr-review", "o/r#1@aaa111", false] }]);
+});
+
+test("closing the question with Escape sends nothing", async () => {
+  const page = await renderPage(<Big />);
+  buttons()[0].click();
+  await expect.poll(() => question()?.open).toBe(true);
+  question()!.close(); // what Escape does
+  await expect.poll(() => question()?.open).toBe(false);
+  await page.advance(0);
+  expect(page.api.calls).toEqual([]);
+});

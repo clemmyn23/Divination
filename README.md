@@ -160,7 +160,9 @@ Collecting and drawing never call an LLM. Claude is called only by:
 - **A sparkle button** (**Draft review**, **Rerun review**, **Summarise threads**) or the
   `enrich` command. Results are cached, so the same thing is never asked twice, and a
   rerun replaces the old draft only if it succeeds. While Claude works the button reads
-  **Stop**: pressing it ends the call and keeps nothing of it.
+  **Stop**: pressing it ends the call and keeps nothing of it. A review of a PR that
+  changes more than 3,000 lines (`github.review.confirmOverLines`; 0 never asks) asks
+  first, because it takes Claude longer and costs more.
 - **`/calendar-read` and `/slack-sweep`**, which you start yourself in a Claude session
   ([INSTALL.md](INSTALL.md#4-give-each-source-access) says when you need them).
 - **Refresh now**, for a source whose `transport` is `inbox` and that is switched on

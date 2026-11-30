@@ -74,6 +74,7 @@ export const queueItem = (n: number, over: Partial<QueueItem> = {}): QueueItem =
   why: "touches billing",
   needsYou: true,
   reviewKey: `o/r#${n}@sha${n}`,
+  confirmReview: "",
   doneKey: `pr:o/r#${n}@sha${n}`,
   done: false,
   ...over,

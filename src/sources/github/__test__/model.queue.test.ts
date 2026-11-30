@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { NOW, view } from "../../../../test/helpers.ts";
 import { githubModel } from "../model.ts";
 import type { QueueBody } from "../model.ts";
-import type { GithubData, PullRequest } from "../types.ts";
+import type { Bucket, GithubData, PullRequest } from "../types.ts";
 import { DATA, pr } from "./model.harness.ts";
 
 const DAY = 86_400_000;
@@ -48,6 +48,7 @@ test("each PR carries what its title and one meta line are drawn from", () => {
     why: "touches billing", // the lozenge and the CI mark already say the rest
     needsYou: true,
     reviewKey: "o/r#1@aaa111",
+    confirmReview: "",
     doneKey: "pr:o/r#1@aaa111",
     done: false,
   });
@@ -143,4 +144,40 @@ test("text from GitHub is carried as it is: drawing it safely is the page's job"
     [item.title, item.author, item.url],
     ["<img src=x onerror=alert(1)>", '"><b>', "javascript:alert(1)"],
   );
+});
+
+const withLimit = (lines: number) => ({
+  ...view,
+  config: {
+    ...view.config,
+    github: {
+      ...view.config.github,
+      review: { ...view.config.github.review, confirmOverLines: lines },
+    },
+  },
+});
+const question = (additions: number, deletions: number, v = view, bucket: Bucket = "review_now") =>
+  queue(prs([pr(1, bucket, { additions, deletions })]), v)
+    .groups.flatMap((g) => g.items)
+    .map((i) => i.confirmReview)[0];
+
+test("a PR that changes more lines than the limit asks before it is reviewed", () => {
+  assert.equal(question(2990, 10), ""); // 3,000 exactly is not over it
+  assert.equal(
+    question(2990, 11),
+    "This PR changes 3,001 lines. A review of more than 3,000 takes Claude longer and costs more.",
+  );
+});
+
+test("the limit is a setting, and 0 never asks", () => {
+  assert.equal(
+    question(400, 101, withLimit(500)),
+    "This PR changes 501 lines. A review of more than 500 takes Claude longer and costs more.",
+  );
+  assert.equal(question(400, 100, withLimit(500)), "");
+  assert.equal(question(90_000, 0, withLimit(0)), "");
+});
+
+test("a PR that is not waiting on me has no review to ask about", () => {
+  assert.equal(question(9000, 0, view, "blocked"), "");
 });
