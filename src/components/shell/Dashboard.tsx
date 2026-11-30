@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { faviconHref } from "../../shared/favicon.ts";
 import { useModel } from "../../state/server.tsx";
 import { restoreView } from "../../state/view-memory.ts";
+import { ActivityLog } from "./ActivityLog.tsx";
 import { AttentionPanel } from "./AttentionPanel.tsx";
 import { Header } from "./Header.tsx";
 import { PanelSection } from "./PanelSection.tsx";
@@ -45,15 +46,7 @@ export function Dashboard({ dialogs }: { dialogs: Dialogs }) {
           <PanelSection key={section.panel.id} section={section} />
         ))}
       </main>
-      <dialog id="activity-log" aria-labelledby="activity-title">
-        <h2 id="activity-title">
-          Activity <span id="activity-live" />
-        </h2>
-        <pre id="activity-lines" />
-        <button id="activity-close" type="button">
-          Close
-        </button>
-      </dialog>
+      <ActivityLog open={dialogs.log} onClose={dialogs.close} />
       <RefreshOptions feeds={model.feeds} open={dialogs.options} onClose={dialogs.close} />
     </>
   );

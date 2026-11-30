@@ -93,3 +93,14 @@ test("the theme button cycles, and the choice is in force before the next load d
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(toggle).toHaveText("☾ Dark");
 });
+
+test("the status opens the activity log, which follows the server's stream", async ({ page }) => {
+  await open(page);
+  await page.locator("#live-status").click();
+  await expect(page).toHaveURL(/dialog=log/);
+  await expect(page.locator("#activity-log")).toBeVisible();
+  await expect(page.locator("#activity-live")).toHaveText("● live");
+  await expect(page.locator("#activity-lines")).toContainText("fixtures mode");
+  await page.locator("#activity-close").click();
+  await expect(page.locator("#activity-log")).toBeHidden();
+});
