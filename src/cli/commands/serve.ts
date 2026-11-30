@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { enabledSources } from "../../core/pipeline/sources.ts";
 import type { Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { renderSite } from "../../render/site.ts";
 import type { Timers } from "../../server/live.ts";
 import { createApp, listen } from "../../server/server.ts";
@@ -30,10 +31,7 @@ export async function startServer(ctx: Context, sources: Source<any>[], timers?:
   try {
     close = await listen(app, port);
   } catch (e) {
-    throw new Error(
-      `could not listen on 127.0.0.1:${port}: ${e instanceof Error ? e.message : String(e)}`,
-      { cause: e },
-    );
+    throw new Error(`could not listen on 127.0.0.1:${port}: ${errorMessage(e)}`, { cause: e });
   }
   if (app.live.state().live) app.live.start();
   return { app, close };
@@ -98,7 +96,7 @@ export function serveCommand(getCtx: () => Context, all: Source<any>[]): Command
       try {
         server = await startServer(ctx, enabledSources(ctx.config, all));
       } catch (e) {
-        console.log(e instanceof Error ? e.message : String(e));
+        console.log(errorMessage(e));
         return 1;
       }
       console.log(`http://127.0.0.1:${ctx.config.server.port}`);

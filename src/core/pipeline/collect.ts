@@ -2,6 +2,7 @@ import { statSync } from "node:fs";
 
 import { readDropped, writeJson } from "../platform/store.ts";
 import type { Context } from "../platform/types.ts";
+import { errorMessage } from "../util/text.ts";
 import { transportOf } from "./reads.ts";
 import { readEnvelope } from "./sources.ts";
 import type { Envelope, Source } from "./types.ts";
@@ -39,7 +40,7 @@ export async function collectSource(source: Source<any>, ctx: Context): Promise<
     envelope = {
       source: source.id,
       ok: false,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
       collectedAt: previous.collectedAt,
       attemptedAt: now,
       data: previous.data,

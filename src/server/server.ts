@@ -9,6 +9,7 @@ import { readEnvelope } from "../core/pipeline/sources.ts";
 import type { Source } from "../core/pipeline/types.ts";
 import { HttpError } from "../core/platform/http.ts";
 import type { Context } from "../core/platform/types.ts";
+import { errorMessage } from "../core/util/text.ts";
 import { enrichOnDemand } from "../enrich/on-demand.ts";
 import { pageHtml, renderSite } from "../render/site.ts";
 import { sweepWorktrees } from "../sources/github/fix/git.ts";
@@ -403,7 +404,7 @@ export function createApp(
         try {
           posted = await (deps.post ?? postReview)(ctx, request);
         } catch (e) {
-          const error = (e instanceof Error ? e.message : String(e)).slice(0, ERROR_MAX);
+          const error = errorMessage(e).slice(0, ERROR_MAX);
           if (e instanceof Refusal) return refuse(409, error);
           // GitHub's answer is shown in the dialog. The log gets only its status: an answer
           // may quote what it was sent, and a review's words are never logged.
@@ -461,7 +462,7 @@ export function listen(
           body: tooLarge ? "x".repeat(MAX_REVIEW_BODY + 1) : body,
         });
       } catch (e) {
-        out = refuse(500, e instanceof Error ? e.message : String(e));
+        out = refuse(500, errorMessage(e));
       }
       res.writeHead(out.status, out.headers);
       if (out.stream === undefined) {

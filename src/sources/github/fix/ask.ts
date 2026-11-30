@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 import type { Context } from "../../../core/platform/types.ts";
+import { asRecord } from "../../../core/util/guards.ts";
 import { runClaude } from "../../../enrich/claude.ts";
 import type { CheckLog } from "./logs.ts";
 
@@ -26,11 +27,7 @@ const schema = {
 const words = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
 function asAnswer(raw: unknown): FixAnswer {
-  const answer = (typeof raw === "object" && raw !== null ? raw : {}) as {
-    outcome?: unknown;
-    summary?: unknown;
-    reason?: unknown;
-  };
+  const answer = asRecord(raw);
   if (answer.outcome === "fixed" && words(answer.summary))
     return { outcome: "fixed", summary: answer.summary };
   if (answer.outcome === "cannot" && words(answer.summary) && words(answer.reason)) {

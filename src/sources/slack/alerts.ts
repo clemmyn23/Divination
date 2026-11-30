@@ -1,5 +1,6 @@
 import type { Config } from "../../core/config/types.ts";
-import { cut, permalink, plainText } from "./normalise.ts";
+import { cut } from "../../core/util/text.ts";
+import { permalink, plainText } from "./normalise.ts";
 import type { AlertCount, SlackMessage } from "./types.ts";
 
 type Patterns = Config["slack"]["alerts"];

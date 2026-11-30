@@ -6,6 +6,7 @@ import { isClaudeFed, timerMinutes } from "../core/pipeline/reads.ts";
 import type { Source } from "../core/pipeline/types.ts";
 import { readJson, writeJson } from "../core/platform/store.ts";
 import type { Context } from "../core/platform/types.ts";
+import { errorMessage } from "../core/util/text.ts";
 import { renderSite } from "../render/site.ts";
 
 const MINUTE = 60_000;
@@ -122,7 +123,7 @@ export function createFeeder(): (
         writeJson(ctx.paths.inbox(source.id), dropped);
         ctx.log("feed", { source: source.id, ok: true, ms: elapsed() });
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e);
+        const error = errorMessage(e);
         ctx.log("feed", { source: source.id, ok: false, ms: elapsed(), error });
         failed.set(error, [...(failed.get(error) ?? []), source.title]);
         continue;

@@ -1,6 +1,7 @@
 import { setDone } from "../../../core/pipeline/done.ts";
 import { cacheGet, hashOf } from "../../../core/platform/cache.ts";
 import type { Context } from "../../../core/platform/types.ts";
+import { asRecord } from "../../../core/util/guards.ts";
 import { type Github, type ReviewComment, createGithub } from "../client.ts";
 import { place, reviewBody, rightLines } from "./anchor.ts";
 
@@ -68,10 +69,7 @@ export function parsePost(fields: Record<string, unknown>): PostRequest | string
     return '"notes" must be a list of at most 100 notes';
   const read: PostRequest["notes"] = [];
   for (const note of notes as unknown[]) {
-    const { index, text } = (typeof note === "object" && note !== null ? note : {}) as {
-      index?: unknown;
-      text?: unknown;
-    };
+    const { index, text } = asRecord(note);
     if (
       !Number.isSafeInteger(index) ||
       (index as number) < 0 ||

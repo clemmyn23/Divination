@@ -1,4 +1,5 @@
 import type { Config } from "../../core/config/types.ts";
+import { cut } from "../../core/util/text.ts";
 import type { SlackConversation, SlackMessage, SlackThread } from "./types.ts";
 
 const EXCERPT_MAX = 200;
@@ -43,11 +44,6 @@ export function plainText(text: string, names: Record<string, string>): string {
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
-}
-
-/** At most `max` characters, ending in an ellipsis when something was cut. */
-export function cut(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
 const authorOf = (m: SlackMessage, names: Record<string, string>) =>

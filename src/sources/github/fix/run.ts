@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Context } from "../../../core/platform/types.ts";
+import { cut, errorMessage } from "../../../core/util/text.ts";
 import { type Github, createGithub } from "../client.ts";
 import { ciState } from "../collect.ts";
 import type { Attempt } from "../types.ts";
@@ -49,9 +50,6 @@ export const noHooksDir = (ctx: Context): string => join(ctx.paths.out, "fix", "
 const KEY = /^([\w.-]+\/[\w.-]+)#(\d+)$/;
 const TEXT_MAX = 300;
 
-const cut = (text: string) => (text.length <= TEXT_MAX ? text : `${text.slice(0, TEXT_MAX - 1)}…`);
-const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /** A fix that ends on purpose, with how and why. Anything else thrown is a failure. */
 class Stop extends Error {
   outcome: "gave-up" | "failed";
@@ -81,8 +79,8 @@ export async function fixOne(
   const noHooks = noHooksDir(ctx);
   const git = withoutHooks(ctx.exec, noHooks); // every git call a fix makes runs with hooks off
   const refuse = (text: string): FixResult => {
-    ctx.log("fix-end", { key, outcome: "refused", text: cut(text) });
-    return { key, outcome: "refused", text: cut(text) };
+    ctx.log("fix-end", { key, outcome: "refused", text: cut(text, TEXT_MAX) });
+    return { key, outcome: "refused", text: cut(text, TEXT_MAX) };
   };
 
   // ---- May it run, and what is there to fix? Nothing is recorded for a refusal. ----
@@ -123,7 +121,7 @@ export async function fixOne(
     mkdirSync(noHooks, { recursive: true });
     await checkClone(git, clone, ctx.config.github.host, repo);
   } catch (e) {
-    return refuse(words(e));
+    return refuse(errorMessage(e));
   }
 
   // ---- The attempt. From here on, whatever happens is recorded. ----
@@ -214,16 +212,16 @@ export async function fixOne(
     attempt.text = answer.summary;
   } catch (e) {
     attempt.outcome = e instanceof Stop ? e.outcome : "failed";
-    attempt.text = words(e);
+    attempt.text = errorMessage(e);
   } finally {
     if (made) await removeWorktree(git, clone, dir);
   }
 
-  attempt.text = cut(attempt.text);
+  attempt.text = cut(attempt.text, TEXT_MAX);
   try {
     recordAttempt(ctx, key, attempt);
   } catch (e) {
-    ctx.log("fix-step", { key, step: `could not record the attempt: ${words(e)}` });
+    ctx.log("fix-step", { key, step: `could not record the attempt: ${errorMessage(e)}` });
   }
   ctx.log("fix-end", { key, outcome: attempt.outcome, text: attempt.text });
   return { key, outcome: attempt.outcome, text: attempt.text };

@@ -1,5 +1,7 @@
 import type { AttentionItem, Check, Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
+import { asRecord } from "../../core/util/guards.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { claudeCheck } from "../../enrich/claude.ts";
 import { createGithub } from "./client.ts";
 import { collectGithub } from "./collect.ts";
@@ -16,8 +18,6 @@ const BUCKETS = new Set(["review_now", "quick_win", "flagged", "blocked", "skip"
 const CI = ["pass", "fail", "pending", "none"];
 const WAITS_ON = new Set<unknown>(["me", "fix", "others", "draft"]);
 
-const record = (value: unknown) =>
-  (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
 const strings = (value: unknown) =>
   Array.isArray(value) && value.every((v) => typeof v === "string");
 
@@ -29,8 +29,8 @@ function validateMine(mine: unknown): string[] {
   if (!Array.isArray(mine)) return ["mine must be a list"];
   const problems: string[] = [];
   mine.forEach((raw: unknown, i) => {
-    const pr = record(raw);
-    const waits = record(pr.waits);
+    const pr = asRecord(raw);
+    const waits = asRecord(pr.waits);
     for (const field of ["key", "headSha", "title", "url"]) {
       if (typeof pr[field] !== "string") problems.push(`mine[${i}] needs ${field}`);
     }
@@ -44,11 +44,11 @@ function validateMine(mine: unknown): string[] {
     if (!strings(waits.reasons)) problems.push(`mine[${i}] needs waits.reasons`);
     // Missing in data collected before fixes were.
     if (pr.fix !== undefined) {
-      const fix = record(pr.fix);
+      const fix = asRecord(pr.fix);
       if (typeof fix.can !== "boolean" || typeof fix.spent !== "boolean")
         problems.push(`mine[${i}].fix must say can and spent as true or false`);
       else if (fix.last !== undefined) {
-        const last = record(fix.last);
+        const last = asRecord(fix.last);
         if (
           typeof last.at !== "number" ||
           !FIX_OUTCOMES.has(last.outcome) ||
@@ -70,11 +70,8 @@ function validate(data: unknown): string[] {
   if (typeof d.login !== "string") problems.push("login must be a string");
   if (!Array.isArray(d.prs)) return [...problems, "prs must be a list"];
   d.prs.forEach((raw: unknown, i) => {
-    const pr = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-    const rank = (typeof pr.rank === "object" && pr.rank !== null ? pr.rank : {}) as Record<
-      string,
-      unknown
-    >;
+    const pr = asRecord(raw);
+    const rank = asRecord(pr.rank);
     for (const field of ["key", "headSha", "title", "url", "author", "request"]) {
       if (typeof pr[field] !== "string") problems.push(`prs[${i}] needs ${field}`);
     }
@@ -156,7 +153,7 @@ async function doctor(ctx: Context): Promise<Check[]> {
     const login = await createGithub(ctx).login();
     checks.push({ name: "api", ok: true, detail: `signed in as ${login}` });
   } catch (e) {
-    checks.push({ name: "api", ok: false, detail: e instanceof Error ? e.message : String(e) });
+    checks.push({ name: "api", ok: false, detail: errorMessage(e) });
   }
   return [...checks, ...(await fixChecks(ctx))];
 }
@@ -174,7 +171,7 @@ async function fixChecks(ctx: Context): Promise<Check[]> {
       checks.push({
         name: `fix clone ${repo}`,
         ok: false,
-        detail: e instanceof Error ? e.message : String(e),
+        detail: errorMessage(e),
         fix: `set github.fix.clones in config/local.yaml to the path of your clone of ${repo}`,
       });
     }

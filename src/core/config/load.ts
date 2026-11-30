@@ -3,6 +3,7 @@ import { isAbsolute, join } from "node:path";
 
 import { parse } from "yaml";
 
+import { isObject } from "../util/guards.ts";
 import type { Config } from "./types.ts";
 
 export class ConfigError extends Error {
@@ -17,10 +18,6 @@ const TRANSPORTS = ["api", "ics", "inbox"];
 const GROUP_KINDS = ["digest", "alerts"];
 
 type Json = Record<string, unknown>;
-
-function isObject(v: unknown): v is Json {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
 
 /** Objects merge key by key; arrays and scalars in `over` replace those in `base`. */
 function deepMerge(base: unknown, over: unknown): unknown {

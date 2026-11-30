@@ -1,7 +1,9 @@
 import type { Context } from "../../core/platform/types.ts";
+import { isObject } from "../../core/util/guards.ts";
+import { cut } from "../../core/util/text.ts";
 import { startOfDay } from "../../core/util/time.ts";
 import { countAlerts } from "./alerts.ts";
-import { conversationsFromConfig, cut, isMuted, permalink } from "./normalise.ts";
+import { conversationsFromConfig, isMuted, permalink } from "./normalise.ts";
 import type { SlackData, SlackMessage, SlackThread } from "./types.ts";
 import { windowStart } from "./window.ts";
 
@@ -55,9 +57,6 @@ export function sweepPlan(ctx: Context): SweepPlan {
     })),
   };
 }
-
-const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
  * Turn the facts a sweep dropped into Slack data. Code, not the reader, decides what

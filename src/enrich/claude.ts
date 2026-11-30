@@ -3,6 +3,7 @@ import { basename } from "node:path";
 
 import type { Check } from "../core/pipeline/types.ts";
 import type { Context } from "../core/platform/types.ts";
+import { cut, errorMessage } from "../core/util/text.ts";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const TIMED_OUT = 124;
@@ -94,9 +95,6 @@ interface CliEvent {
   message?: { content?: { type?: string; text?: string; name?: string; input?: unknown }[] };
   event?: { type?: string; delta?: { type?: string; text?: string } };
 }
-
-const cut = (text: string, max: number) =>
-  text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 
 /** A tool call in a few words: the command for Bash, otherwise its input as JSON, cut short. */
 function toolDetail(name: string, input: unknown, quiet = false): string {
@@ -433,10 +431,7 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     });
     return answer;
   } catch (e) {
-    const how =
-      e instanceof Stopped
-        ? { stopped: true }
-        : { error: e instanceof Error ? e.message : String(e) };
+    const how = e instanceof Stopped ? { stopped: true } : { error: errorMessage(e) };
     ctx.log("llm", { ok: false, ms: elapsed(), model: req.model, ...usage(), ...how });
     throw e;
   } finally {

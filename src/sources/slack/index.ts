@@ -2,6 +2,7 @@ import { claudeReadsUnasked } from "../../core/pipeline/reads.ts";
 import type { Check, Source } from "../../core/pipeline/types.ts";
 import { readDropped } from "../../core/platform/store.ts";
 import type { Context } from "../../core/platform/types.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { claudeCheck } from "../../enrich/claude.ts";
 import { createSlack } from "./client.ts";
 import { collectSlack } from "./collect.ts";
@@ -57,7 +58,7 @@ function inboxCheck(ctx: Context): Check {
     return {
       name: "inbox file",
       ok: false,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
       fix,
     };
   }
@@ -83,7 +84,7 @@ async function doctor(ctx: Context): Promise<Check[]> {
     checks.push({
       name: "sign-in",
       ok: false,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
       fix: SET_IT,
     });
     return checks;
@@ -111,7 +112,7 @@ async function doctor(ctx: Context): Promise<Check[]> {
     try {
       await slack.history(c.id, "0", 1);
     } catch (e) {
-      failed.push(`${c.name} (${e instanceof Error ? e.message : String(e)})`);
+      failed.push(`${c.name} (${errorMessage(e)})`);
     }
   }
   checks.push(

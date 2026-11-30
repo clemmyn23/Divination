@@ -3,6 +3,7 @@ import type { Check, Source } from "../../core/pipeline/types.ts";
 import { HttpError } from "../../core/platform/http.ts";
 import { readDropped } from "../../core/platform/store.ts";
 import type { Context } from "../../core/platform/types.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { isoDate, startOfDay } from "../../core/util/time.ts";
 import { claudeCheck } from "../../enrich/claude.ts";
 import { dayClass, eventsForDay, headline } from "./day.ts";
@@ -36,7 +37,7 @@ async function fetchCalendar(ctx: Context): Promise<string> {
     // Neither error keeps its cause: the cause would carry the secret address.
     // oxlint-disable-next-line preserve-caught-error
     if (e instanceof HttpError) throw new Error(`the calendar address answered HTTP ${e.status}`);
-    const message = e instanceof Error ? e.message : String(e);
+    const message = errorMessage(e);
     // oxlint-disable-next-line preserve-caught-error
     throw new Error(
       message.replaceAll(url, "the calendar address").replaceAll(address, "the calendar address"),
@@ -98,7 +99,7 @@ function inboxCheck(ctx: Context): Check {
     return {
       name: "inbox file",
       ok: false,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
       fix,
     };
   }
@@ -126,7 +127,7 @@ async function doctor(ctx: Context): Promise<Check[]> {
     checks.push({
       name: "calendar file",
       ok: false,
-      detail: e instanceof Error ? e.message : String(e),
+      detail: errorMessage(e),
       fix: SET_IT,
     });
   }

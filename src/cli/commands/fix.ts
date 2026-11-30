@@ -1,6 +1,7 @@
 import { enabledSources } from "../../core/pipeline/sources.ts";
 import type { Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { createActivity } from "../../server/activity.ts";
 import { fixJob } from "../../sources/github/fix/job.ts";
 import type { fixOne } from "../../sources/github/fix/run.ts";
@@ -55,7 +56,7 @@ export function fixCommand(
         console.log(counted.join(", "));
         return totals.failed + totals.refused > 0 ? 1 : 0;
       } catch (e) {
-        console.log(`not fixed: ${e instanceof Error ? e.message : String(e)}`);
+        console.log(`not fixed: ${errorMessage(e)}`);
         return 1;
       }
     },
