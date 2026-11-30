@@ -1,5 +1,8 @@
-import { buildView, collectSource, readEnvelope } from "../../../core/pipeline.ts";
-import type { Context, Source } from "../../../core/types.ts";
+import { collectSource } from "../../../core/pipeline/collect.ts";
+import { readEnvelope } from "../../../core/pipeline/sources.ts";
+import type { Source } from "../../../core/pipeline/types.ts";
+import { buildView } from "../../../core/pipeline/view.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import { renderSite } from "../../../render/site.ts";
 import { openFixable } from "../mine.panel.ts";
 import type { GithubData } from "../types.ts";
@@ -21,7 +24,12 @@ export interface FixTotals {
   skipped: number;
 }
 
-const COUNTED: Record<FixResult["outcome"], keyof FixTotals> = { pushed: "pushed", "gave-up": "gaveUp", failed: "failed", refused: "refused" };
+const COUNTED: Record<FixResult["outcome"], keyof FixTotals> = {
+  pushed: "pushed",
+  "gave-up": "gaveUp",
+  failed: "failed",
+  refused: "refused",
+};
 
 /**
  * What the Fix button and the `fix` command run. `key` is one of my PRs, or `all` for
@@ -37,7 +45,11 @@ export async function fixJob(
   ctx: Context,
   sources: Source<any>[],
   key: string,
-  opts: { shouldStop?: () => boolean; onProgress?: (progress: FixProgress) => void; fix?: typeof fixOne } = {},
+  opts: {
+    shouldStop?: () => boolean;
+    onProgress?: (progress: FixProgress) => void;
+    fix?: typeof fixOne;
+  } = {},
 ): Promise<FixTotals> {
   const fix = opts.fix ?? fixOne;
   const source = sources.find((s) => s.id === "github");

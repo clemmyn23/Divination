@@ -1,4 +1,4 @@
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { sweepPlan } from "../../sources/slack/inbox.ts";
 import type { Command } from "../main.ts";
 

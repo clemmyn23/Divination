@@ -1,5 +1,7 @@
 import { fileURLToPath } from "node:url";
-import type { Context } from "../../../core/types.ts";
+
+import type { Context } from "../../../core/platform/types.ts";
+import { asRecord } from "../../../core/util/guards.ts";
 import { runClaude } from "../../../enrich/claude.ts";
 import type { CheckLog } from "./logs.ts";
 
@@ -8,7 +10,9 @@ const promptFile = fileURLToPath(new URL("../../../../prompts/pr-fix.md", import
 /** Read, search and edit files. No shell, no web, no connectors: a fix's Claude run cannot run anything. */
 export const FIX_TOOLS = ["Read", "Grep", "Glob", "Edit", "Write"];
 
-export type FixAnswer = { outcome: "fixed"; summary: string } | { outcome: "cannot"; summary: string; reason: string };
+export type FixAnswer =
+  | { outcome: "fixed"; summary: string }
+  | { outcome: "cannot"; summary: string; reason: string };
 
 const schema = {
   type: "object",
@@ -23,8 +27,9 @@ const schema = {
 const words = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
 function asAnswer(raw: unknown): FixAnswer {
-  const answer = (typeof raw === "object" && raw !== null ? raw : {}) as { outcome?: unknown; summary?: unknown; reason?: unknown };
-  if (answer.outcome === "fixed" && words(answer.summary)) return { outcome: "fixed", summary: answer.summary };
+  const answer = asRecord(raw);
+  if (answer.outcome === "fixed" && words(answer.summary))
+    return { outcome: "fixed", summary: answer.summary };
   if (answer.outcome === "cannot" && words(answer.summary) && words(answer.reason)) {
     return { outcome: "cannot", summary: answer.summary, reason: answer.reason };
   }
@@ -49,7 +54,10 @@ export async function askForFix(
   run: typeof runClaude = runClaude,
 ): Promise<FixAnswer> {
   const fix = ctx.config.github.fix;
-  const input = job.what === "ci" ? { what: job.what, title: job.title, checks: job.logs } : { what: job.what, title: job.title, conflicted: job.conflicted };
+  const input =
+    job.what === "ci"
+      ? { what: job.what, title: job.title, checks: job.logs }
+      : { what: job.what, title: job.title, conflicted: job.conflicted };
   const raw = await run(ctx, {
     promptFile,
     input: JSON.stringify(input),

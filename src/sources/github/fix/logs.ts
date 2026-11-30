@@ -1,4 +1,4 @@
-import type { Context } from "../../../core/types.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import type { FailingCheck } from "./checks.ts";
 import { buildIdOf, cutLog } from "./rules.ts";
 
@@ -19,7 +19,11 @@ const LOG_TIMEOUT_MS = 120_000;
  * failing status links to its build; the build's number is the last part of the link.
  * What a log says goes to Claude and nowhere else: it is never passed to `ctx.log`.
  */
-export async function readLogs(ctx: Context, failing: FailingCheck[], key = ""): Promise<CheckLog[]> {
+export async function readLogs(
+  ctx: Context,
+  failing: FailingCheck[],
+  key = "",
+): Promise<CheckLog[]> {
   const out: CheckLog[] = [];
   let read = 0;
   for (const check of failing) {
@@ -34,7 +38,11 @@ export async function readLogs(ctx: Context, failing: FailingCheck[], key = ""):
     }
     read++;
     ctx.log("fix-step", { key, step: `reading the log of ${check.name}` });
-    const res = await ctx.exec("teamcity", ["run", "log", id, "--raw", "--no-color", "--no-input"], { timeoutMs: LOG_TIMEOUT_MS });
+    const res = await ctx.exec(
+      "teamcity",
+      ["run", "log", id, "--raw", "--no-color", "--no-input"],
+      { timeoutMs: LOG_TIMEOUT_MS },
+    );
     if (res.code !== 0 || res.stdout.trim() === "") out.push({ name: check.name, note: "no log" });
     else out.push({ name: check.name, log: cutLog(res.stdout) });
   }

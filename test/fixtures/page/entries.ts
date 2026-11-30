@@ -1,8 +1,8 @@
 // A sample page with invented content, used by `divination render --fixtures` to work on
 // the look. Every panel is drawn by its real source from the invented data below.
 
-import { isoDate, startOfDay } from "../../../src/core/time.ts";
-import type { Envelope, Source } from "../../../src/core/types.ts";
+import { isoDate, startOfDay } from "../../../src/core/util/time.ts";
+import type { Envelope, Source } from "../../../src/core/pipeline/types.ts";
 import { dayClass, headline } from "../../../src/sources/calendar/day.ts";
 import { calendar } from "../../../src/sources/calendar/index.ts";
 import type { CalEvent, CalendarData } from "../../../src/sources/calendar/types.ts";

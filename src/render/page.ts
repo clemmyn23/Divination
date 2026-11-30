@@ -1,9 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { join } from "node:path";
-import { isClaudeFed, timerMinutes, transportOf } from "../core/pipeline.ts";
-import { hhmm } from "../core/time.ts";
-import type { AttentionItem, Envelope, Panel, Source, View } from "../core/types.ts";
+import { fileURLToPath } from "node:url";
+
+import { isClaudeFed, timerMinutes, transportOf } from "../core/pipeline/reads.ts";
+import type { AttentionItem, Envelope, Panel, Source, View } from "../core/pipeline/types.ts";
+import { hhmm } from "../core/util/time.ts";
 import { isDone, tick } from "./done.ts";
 import { faviconHref } from "./favicon.ts";
 import { esc, link, who } from "./html.ts";
@@ -21,7 +22,7 @@ const clientScript = fileURLToPath(new URL("./client/app.js", import.meta.url));
 function styles(): string {
   return readdirSync(themeDir)
     .filter((name) => name.endsWith(".css"))
-    .sort()
+    .toSorted()
     .map((name) => readFileSync(join(themeDir, name), "utf8"))
     .join("\n");
 }
@@ -44,7 +45,10 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function section(panel: Panel, entry: PageEntry, view: View, drawError?: string): string {
   const { source, envelope } = entry;
   const stale = isStale(source.id, envelope, view);
-  const errors = [...(envelope.ok ? [] : [envelope.error ?? "failed"]), ...(drawError ? [drawError] : [])];
+  const errors = [
+    ...(envelope.ok ? [] : [envelope.error ?? "failed"]),
+    ...(drawError ? [drawError] : []),
+  ];
   const error = errors.map((text) => `\n<p class="source-error">${esc(text)}</p>`).join("");
   const size = panel.size === "short" ? "short" : "tall";
   return `<section id="${esc(panel.id)}" class="panel tint-${esc(panel.tint)}" data-source="${esc(source.id)}" data-stale="${stale}" data-size="${size}">
@@ -61,7 +65,12 @@ ${panel.html}
 function sectionsFor(entry: PageEntry, view: View): string[] {
   const { source, envelope } = entry;
   if (envelope.data === null) {
-    const empty: Panel = { id: source.id, title: source.title, tint: "lilac", html: '<p class="empty">No data yet</p>' };
+    const empty: Panel = {
+      id: source.id,
+      title: source.title,
+      tint: "lilac",
+      html: '<p class="empty">No data yet</p>',
+    };
     return [section(empty, entry, view)];
   }
   // Data in a shape the source does not expect (a hand-dropped file, an envelope written
@@ -100,7 +109,10 @@ function why(it: AttentionItem): string {
 
 function attentionList(items: AttentionItem[]): string {
   const rows = items
-    .map((it) => `<li>${link(it.title, it.url)} <span class="reason">${why(it)}</span>${it.doneKey ? tick(it.doneKey, false) : ""}</li>`)
+    .map(
+      (it) =>
+        `<li>${link(it.title, it.url)} <span class="reason">${why(it)}</span>${it.doneKey ? tick(it.doneKey, false) : ""}</li>`,
+    )
     .join("\n");
   return `<ol class="attention">\n${rows}\n</ol>`;
 }
@@ -110,8 +122,12 @@ function attentionList(items: AttentionItem[]): string {
  * Old items are folded into an accordion below the list and are not counted.
  */
 function attentionPanel(items: AttentionItem[], stale: AttentionItem[]): string {
-  const list = items.length === 0 ? '<p class="quiet">Nothing needs you. Enjoy the calm.</p>' : attentionList(items);
-  const body = stale.length === 0 ? list : `${list}\n${staleAccordion(stale.length, attentionList(stale))}`;
+  const list =
+    items.length === 0
+      ? '<p class="quiet">Nothing needs you. Enjoy the calm.</p>'
+      : attentionList(items);
+  const body =
+    stale.length === 0 ? list : `${list}\n${staleAccordion(stale.length, attentionList(stale))}`;
   return `<aside id="attention" class="panel tint-accent" data-size="short">
 <div class="panel-head">
 <h2>Needs you</h2>
@@ -135,7 +151,9 @@ function dateLine(view: View): string {
 /** The mascot and the count, in the top bar. */
 export function needsYouBadge(count: number): string {
   const label =
-    count === 0 ? "All clear" : `<strong>${count}</strong> ${count === 1 ? "thing needs" : "things need"} you`;
+    count === 0
+      ? "All clear"
+      : `<strong>${count}</strong> ${count === 1 ? "thing needs" : "things need"} you`;
   return `<div id="needs-you" data-count="${count}">
 ${mascotSvg(count)}
 <p class="needs-label">${label}</p>
@@ -152,7 +170,8 @@ function refreshOptions(entries: PageEntry[], view: View): string {
     .filter(({ source }) => isClaudeFed(view.config, source))
     .map(({ source }) => {
       const every = timerMinutes(view.config, source.id);
-      const timer = every === 0 ? "Timer: off" : `Timer: every ${every === 1 ? "minute" : `${every} minutes`}`;
+      const timer =
+        every === 0 ? "Timer: off" : `Timer: every ${every === 1 ? "minute" : `${every} minutes`}`;
       return `<li class="feed">
 <label><input type="checkbox" autocomplete="off" data-reads="${esc(source.id)}"> <strong>${esc(source.title)}</strong> <span class="hint">on Refresh now</span></label>
 <span class="meta">${timer}</span>
@@ -178,7 +197,9 @@ export function renderPage(input: { view: View; entries: PageEntry[] }): string 
   const { view, entries } = input;
 
   // What I have ticked off by hand no longer waits on me.
-  const waiting = entries.flatMap((entry) => attentionOf(entry, view)).filter((it) => !isDone(it.doneKey, view));
+  const waiting = entries
+    .flatMap((entry) => attentionOf(entry, view))
+    .filter((it) => !isDone(it.doneKey, view));
   // Only what is shown is counted; old items wait in the accordion.
   const attention = waiting.filter((it) => !isOld(it.at, view));
   const stale = waiting.filter((it) => isOld(it.at, view));

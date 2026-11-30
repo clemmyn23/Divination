@@ -3,25 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "description": "A cutesy local dashboard for the work day: calendar, PR review queue and Slack digest.",
-  "type": "module",
-  "packageManager": "pnpm@10.34.1",
-  "engines": {
-    "node": ">=24"
-  },
   "bin": {
     "divination": "bin/divination.ts"
   },
+  "type": "module",
   "scripts": {
     "start": "node bin/divination.ts",
     "divination": "node bin/divination.ts",
-    "test": "node --test \"src/**/*.test.ts\"",
-    "typecheck": "tsc --noEmit"
+    "test": "node --test \"src/**/__test__/*.test.ts\"",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint && oxfmt --check",
+    "lint:fix": "oxlint --fix && oxfmt"
   },
   "dependencies": {
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
+    "oxfmt": "^0.80.0",
+    "oxlint": "^1.95.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2"
-  }
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.34.1"
 }

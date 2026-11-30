@@ -1,5 +1,5 @@
-import { isoDate, startOfDay } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { isoDate, startOfDay } from "../../core/util/time.ts";
 import { countAlerts } from "./alerts.ts";
 import { createSlack } from "./client.ts";
 import { dynamicConversations } from "./dynamic.ts";
@@ -12,13 +12,13 @@ const AT_ONCE = 4;
 
 /** Run `fn` over `items`, a few at a time, keeping the results in order. */
 async function mapLimited<T, R>(items: T[], fn: (item: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array(items.length);
+  const out = Array.from<R>({ length: items.length });
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(AT_ONCE, items.length) }, async () => {
       while (next < items.length) {
         const i = next++;
-        out[i] = await fn(items[i]!);
+        out[i] = await fn(items[i]);
       }
     }),
   );
@@ -37,12 +37,17 @@ export interface Gathered {
 }
 
 /** Read one conversation's recent history, and the replies of each message that has any. */
-async function gather(slack: ReturnType<typeof createSlack>, conversation: SlackConversation, oldest: string): Promise<Gathered> {
-  const parents = (await slack.history(conversation.id, oldest)).filter(isParent).reverse();
+async function gather(
+  slack: ReturnType<typeof createSlack>,
+  conversation: SlackConversation,
+  oldest: string,
+): Promise<Gathered> {
+  const parents = (await slack.history(conversation.id, oldest)).filter(isParent).toReversed();
   const threads = new Map<string, SlackMessage[]>();
   if (conversation.kind !== "alerts") {
     for (const parent of parents) {
-      if ((parent.reply_count ?? 0) > 0) threads.set(parent.ts, await slack.replies(conversation.id, parent.ts));
+      if ((parent.reply_count ?? 0) > 0)
+        threads.set(parent.ts, await slack.replies(conversation.id, parent.ts));
     }
   }
   return { conversation, parents, threads };
@@ -55,13 +60,24 @@ const DAY = 86_400_000;
  * whether the last word is mine. It becomes a single thread made of whatever was said
  * since I last spoke (or just my last message, when I spoke last).
  */
-function dmThread(conversation: SlackConversation, messages: SlackMessage[], me: string, names: Record<string, string>, workspaceUrl: string): SlackThread {
+function dmThread(
+  conversation: SlackConversation,
+  messages: SlackMessage[],
+  me: string,
+  names: Record<string, string>,
+  workspaceUrl: string,
+): SlackThread {
   let myLast = -1;
   messages.forEach((m, i) => {
     if (m.user === me) myLast = i;
   });
   const unanswered = messages.slice(myLast + 1);
-  const thread = toThread(conversation, unanswered.length > 0 ? unanswered : [messages[messages.length - 1]!], names, workspaceUrl);
+  const thread = toThread(
+    conversation,
+    unanswered.length > 0 ? unanswered : [messages[messages.length - 1]],
+    names,
+    workspaceUrl,
+  );
   const reason = needsYou(messages, me, "dm");
   return reason ? { ...thread, needsYou: reason } : thread;
 }
@@ -91,7 +107,9 @@ export async function collectSlack(ctx: Context): Promise<SlackData> {
   const gathered = [
     ...(await mapLimited(configured, (c) => gather(slack, c, oldest))),
     // A posted-in channel that cannot be read is left out rather than failing everything.
-    ...(await mapLimited(posted, (c) => gather(slack, c, oldest).catch(() => undefined))).filter((g): g is Gathered => g !== undefined),
+    ...(await mapLimited(posted, (c) => gather(slack, c, oldest).catch(() => undefined))).filter(
+      (g): g is Gathered => g !== undefined,
+    ),
   ];
 
   const names: Record<string, string> = {};
@@ -105,7 +123,13 @@ export async function collectSlack(ctx: Context): Promise<SlackData> {
   const alerts: SlackData["alerts"] = {};
   for (const { conversation, parents, threads: replies } of gathered) {
     if (conversation.kind === "alerts") {
-      alerts[conversation.id] = countAlerts(parents, patterns, workspaceUrl, conversation.id, startOfDay(now, tz));
+      alerts[conversation.id] = countAlerts(
+        parents,
+        patterns,
+        workspaceUrl,
+        conversation.id,
+        startOfDay(now, tz),
+      );
       continue;
     }
     if (conversation.kind === "dm") {

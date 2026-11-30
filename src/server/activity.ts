@@ -31,7 +31,9 @@ export interface ActivityLine {
 }
 
 /** What a listener is told: a new line, or more text for the line Claude is still writing. */
-export type ActivityUpdate = { type: "line"; line: ActivityLine } | { type: "more"; id: number; text: string };
+export type ActivityUpdate =
+  | { type: "line"; line: ActivityLine }
+  | { type: "more"; id: number; text: string };
 
 const MAX_LINES = 300;
 /** The most text one line may grow to while Claude writes it. */
@@ -45,6 +47,10 @@ function seconds(ms: unknown): string {
   return `${s >= 10 ? Math.round(s) : Math.round(s * 10) / 10} s`;
 }
 
+/** A field that should be text, or the fallback when it is not. */
+const str = (value: unknown, fallback = ""): string =>
+  typeof value === "string" ? value : fallback;
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** A token count in few characters: 431200 is "431k". */
@@ -54,12 +60,16 @@ const thousands = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : Strin
 function tokensPart(tokens: unknown): string[] {
   if (typeof tokens !== "object" || tokens === null) return [];
   const t = tokens as Record<string, unknown>;
-  const n = (key: string) => (typeof t[key] === "number" ? (t[key] as number) : 0);
+  const n = (key: string) => (typeof t[key] === "number" ? t[key] : 0);
   const read = n("in") + n("cacheWrite") + n("cacheRead");
   const cached = n("cacheRead") > 0 ? ` (${thousands(n("cacheRead"))} cached)` : "";
   return [`${thousands(read)} tokens in${cached}, ${thousands(n("out"))} out`];
 }
-const indent = (text: string) => text.split("\n").map((line) => `  ${line}`).join("\n");
+const indent = (text: string) =>
+  text
+    .split("\n")
+    .map((line) => `  ${line}`)
+    .join("\n");
 
 export function createActivity(now: () => number, initial: SourceState[]) {
   const states = new Map(initial.map((s) => [s.id, { ...s }]));
@@ -118,7 +128,13 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           const error = typeof f.error === "string" ? f.error : undefined;
           const state = states.get(id);
           if (state) {
-            const { startedAt: _startedAt, ms: _ms, error: _error, asking: _asking, ...kept } = state;
+            const {
+              startedAt: _startedAt,
+              ms: _ms,
+              error: _error,
+              asking: _asking,
+              ...kept
+            } = state;
             states.set(id, {
               ...kept,
               state: ok ? "ok" : "failed",
@@ -128,7 +144,8 @@ export function createActivity(now: () => number, initial: SourceState[]) {
             });
           }
           if (ok) say(`${titleOf(id)}: ok in ${seconds(f.ms)}`);
-          else say(`${titleOf(id)}: failed in ${seconds(f.ms)}: ${error ?? "unknown error"}`, "error");
+          else
+            say(`${titleOf(id)}: failed in ${seconds(f.ms)}: ${error ?? "unknown error"}`, "error");
           break;
         }
 
@@ -163,7 +180,9 @@ export function createActivity(now: () => number, initial: SourceState[]) {
 
         // My choice in the refresh options.
         case "reads":
-          say(`${titleOf(String(f.source))}: Refresh now ${f.on === true ? "will ask" : "will no longer ask"} Claude to read it`);
+          say(
+            `${titleOf(String(f.source))}: Refresh now ${f.on === true ? "will ask" : "will no longer ask"} Claude to read it`,
+          );
           break;
 
         case "feed-skip":
@@ -173,7 +192,9 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           break;
 
         case "enrich":
-          say(`Asked for ${String(f.enricher)} on ${String(f.key)} (${plural(Number(f.items ?? 0), "item")})`);
+          say(
+            `Asked for ${String(f.enricher)} on ${String(f.key)} (${plural(Number(f.items ?? 0), "item")})`,
+          );
           break;
 
         case "enrich-stopped":
@@ -183,7 +204,9 @@ export function createActivity(now: () => number, initial: SourceState[]) {
         // Fixing one of my PRs. Only step names, check names and Claude's own summary arrive
         // here: never anything a build log or a file said.
         case "fix-start":
-          say(`Fixing ${String(f.key)} (${f.what === "conflicts" ? "merge conflicts" : "CI failing"})`);
+          say(
+            `Fixing ${String(f.key)} (${f.what === "conflicts" ? "merge conflicts" : "CI failing"})`,
+          );
           break;
 
         case "fix-step":
@@ -191,8 +214,16 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           break;
 
         case "fix-end": {
-          const how: Record<string, string> = { pushed: "fix pushed", "gave-up": "could not fix", failed: "fix failed", refused: "not fixed" };
-          say(`${String(f.key)}: ${how[String(f.outcome)] ?? "fix ended"}: ${String(f.text ?? "")}`, f.outcome === "failed" ? "error" : "info");
+          const how: Record<string, string> = {
+            pushed: "fix pushed",
+            "gave-up": "could not fix",
+            failed: "fix failed",
+            refused: "not fixed",
+          };
+          say(
+            `${String(f.key)}: ${how[String(f.outcome)] ?? "fix ended"}: ${str(f.text)}`,
+            f.outcome === "failed" ? "error" : "info",
+          );
           break;
         }
 
@@ -208,8 +239,10 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           const comments = Number(f.comments ?? 0);
           const inBody = Number(f.inBody ?? 0);
           const parts = [
-            String(f.event ?? "comment").replaceAll("_", " "),
-            ...(comments > 0 ? [comments === 1 ? "1 comment on a line" : `${comments} comments on lines`] : []),
+            str(f.event, "comment").replaceAll("_", " "),
+            ...(comments > 0
+              ? [comments === 1 ? "1 comment on a line" : `${comments} comments on lines`]
+              : []),
             ...(inBody > 0 ? [`${inBody} in the overall comment`] : []),
           ];
           say(`Posted a review on ${String(f.key)}: ${parts.join(", ")}`);
@@ -217,11 +250,17 @@ export function createActivity(now: () => number, initial: SourceState[]) {
         }
 
         case "review-post-failed":
-          say(`Could not post the review on ${String(f.key)}: ${String(f.error ?? "unknown error")}`, "error");
+          say(
+            `Could not post the review on ${String(f.key)}: ${str(f.error, "unknown error")}`,
+            "error",
+          );
           break;
 
         case "llm-start": {
-          const tools = Array.isArray(f.tools) && f.tools.length > 0 ? `tools: ${f.tools.join(", ")}` : "no tools";
+          const tools =
+            Array.isArray(f.tools) && f.tools.length > 0
+              ? `tools: ${f.tools.join(", ")}`
+              : "no tools";
           say(`Claude (${String(f.model)}) started: ${String(f.prompt)}, ${tools}`);
           break;
         }
@@ -272,10 +311,16 @@ export function createActivity(now: () => number, initial: SourceState[]) {
             ...(typeof f.costUsd === "number" ? [`$${f.costUsd.toFixed(2)}`] : []),
             ...(typeof f.turns === "number" ? [plural(f.turns, "turn")] : []),
             ...tokensPart(f.tokens),
-            ...(Array.isArray(f.denied) && f.denied.length > 0 ? [`refused: ${f.denied.join(", ")}`] : []),
+            ...(Array.isArray(f.denied) && f.denied.length > 0
+              ? [`refused: ${f.denied.join(", ")}`]
+              : []),
           ];
           const detail = ok ? f.output : f.error;
-          say(parts.join(" · ") + (typeof detail === "string" && detail !== "" ? `\n${indent(detail)}` : ""), ok ? "info" : "error");
+          say(
+            parts.join(" · ") +
+              (typeof detail === "string" && detail !== "" ? `\n${indent(detail)}` : ""),
+            ok ? "info" : "error",
+          );
           break;
         }
       }
@@ -291,7 +336,8 @@ export function createActivity(now: () => number, initial: SourceState[]) {
      * The lines a page that last saw line `id` is missing: every later one, and the one
      * still being written, which may have grown since.
      */
-    linesAfter: (id: number): ActivityLine[] => lines.filter((line) => line.id > id || line === growing).map((line) => ({ ...line })),
+    linesAfter: (id: number): ActivityLine[] =>
+      lines.filter((line) => line.id > id || line === growing).map((line) => ({ ...line })),
 
     /** Hear every update from now on. Returns a function that stops it. */
     subscribe(listener: (update: ActivityUpdate) => void): () => void {

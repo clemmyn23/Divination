@@ -67,7 +67,10 @@
         const id = panelOf(fold);
         if (id && fold.open) open.push(`${id}:${fold.className}`);
       }
-      const dialogs = { ...(logIsOpen() ? { log: true } : {}), ...(optionsAreOpen() ? { options: true } : {}) };
+      const dialogs = {
+        ...(logIsOpen() ? { log: true } : {}),
+        ...(optionsAreOpen() ? { options: true } : {}),
+      };
       sessionStorage.setItem(VIEW_KEY, JSON.stringify({ scroll, open, ...dialogs }));
     } catch {
       // Storage can be blocked; the page then reloads from the top.
@@ -168,10 +171,15 @@
   function reviewState(dialog) {
     const picks = [];
     for (const input of dialog.querySelectorAll("input[data-pick]")) {
-      picks.push({ pick: input.dataset.pick, on: input.checked === true, text: input.closest(".finding")?.querySelector("textarea")?.value ?? "" });
+      picks.push({
+        pick: input.dataset.pick,
+        on: input.checked === true,
+        text: input.closest(".finding")?.querySelector("textarea")?.value ?? "",
+      });
     }
     let event = "COMMENT";
-    for (const radio of dialog.querySelectorAll('input[type="radio"]')) if (radio.checked) event = radio.value;
+    for (const radio of dialog.querySelectorAll('input[type="radio"]'))
+      if (radio.checked) event = radio.value;
     return { picks, event, message: dialog.querySelector("textarea[data-message]")?.value ?? "" };
   }
 
@@ -180,9 +188,18 @@
     const state = reviewState(dialog);
     const ticked = state.picks.filter((entry) => entry.on && entry.text.trim() !== "");
     const summary = ticked.find((entry) => entry.pick === "summary");
-    const notes = ticked.filter((entry) => entry.pick !== "summary").map((entry) => ({ index: Number(entry.pick), text: entry.text }));
+    const notes = ticked
+      .filter((entry) => entry.pick !== "summary")
+      .map((entry) => ({ index: Number(entry.pick), text: entry.text }));
     // The draft's fingerprint goes too: the server refuses if the draft has been rerun since.
-    return { key: dialog.dataset.review, draft: dialog.dataset.draft, event: state.event, message: state.message, ...(summary ? { summary: summary.text } : {}), notes };
+    return {
+      key: dialog.dataset.review,
+      draft: dialog.dataset.draft,
+      event: state.event,
+      message: state.message,
+      ...(summary ? { summary: summary.text } : {}),
+      notes,
+    };
   }
 
   // The Post button says what it will send, and is off when there is nothing to send.
@@ -193,7 +210,11 @@
     const count = request.notes.length;
     button.textContent = `${count === 0 ? "Post" : `Post ${count} ${count === 1 ? "comment" : "comments"}`} · ${KINDS[request.event] ?? KINDS.COMMENT}`;
     // An approval may be bare; a comment or a change request must say something.
-    const something = count > 0 || request.message.trim() !== "" || request.summary !== undefined || request.event === "APPROVE";
+    const something =
+      count > 0 ||
+      request.message.trim() !== "" ||
+      request.summary !== undefined ||
+      request.event === "APPROVE";
     button.disabled = !online || posting || sentReviews.has(dialog) || !something;
   }
 
@@ -202,7 +223,8 @@
     try {
       const saved = {};
       for (const dialog of reviewDialogs()) {
-        if (!sentReviews.has(dialog)) saved[dialog.dataset.review] = { draft: dialog.dataset.draft, ...reviewState(dialog) };
+        if (!sentReviews.has(dialog))
+          saved[dialog.dataset.review] = { draft: dialog.dataset.draft, ...reviewState(dialog) };
       }
       sessionStorage.setItem(REVIEW_KEY, JSON.stringify(saved));
     } catch {
@@ -212,9 +234,16 @@
 
   // Put back what was kept, but only on the very draft it was kept for: a rerun starts clean.
   function restoreReview(dialog, saved) {
-    const was = saved !== null && typeof saved === "object" && Object.hasOwn(saved, dialog.dataset.review) ? saved[dialog.dataset.review] : null;
+    const was =
+      saved !== null && typeof saved === "object" && Object.hasOwn(saved, dialog.dataset.review)
+        ? saved[dialog.dataset.review]
+        : null;
     if (was === null || typeof was !== "object" || was.draft !== dialog.dataset.draft) return;
-    const kept = new Map((Array.isArray(was.picks) ? was.picks : []).filter((entry) => entry && typeof entry === "object").map((entry) => [entry.pick, entry]));
+    const kept = new Map(
+      (Array.isArray(was.picks) ? was.picks : [])
+        .filter((entry) => entry && typeof entry === "object")
+        .map((entry) => [entry.pick, entry]),
+    );
     for (const input of dialog.querySelectorAll("input[data-pick]")) {
       const entry = kept.get(input.dataset.pick);
       if (!entry) continue;
@@ -223,7 +252,8 @@
       if (box && typeof entry.text === "string") box.value = entry.text;
     }
     if (Object.hasOwn(KINDS, was.event)) {
-      for (const radio of dialog.querySelectorAll('input[type="radio"]')) radio.checked = radio.value === was.event;
+      for (const radio of dialog.querySelectorAll('input[type="radio"]'))
+        radio.checked = radio.value === was.event;
     }
     const message = dialog.querySelector("textarea[data-message]");
     if (message && typeof was.message === "string") message.value = was.message;
@@ -269,7 +299,9 @@
     const comments = Number(answer.comments ?? 0);
     const inBody = Number(answer.inBody ?? 0);
     const parts = [
-      ...(comments > 0 ? [comments === 1 ? "1 comment on a line" : `${comments} comments on lines`] : []),
+      ...(comments > 0
+        ? [comments === 1 ? "1 comment on a line" : `${comments} comments on lines`]
+        : []),
       ...(inBody > 0 ? [`${inBody} in the overall comment`] : []),
     ];
     return parts.length > 0 ? `Posted: ${parts.join(", ")}.` : "Posted.";
@@ -299,11 +331,16 @@
       const res = await post("/api/review/post", request);
       const answer = await res.json().catch(() => ({}));
       if (res.ok) say(posted(answer));
-      else if (res.status === 403) notSent("Not posted: this page is out of date. Close the review and open it again; your ticks are kept.");
+      else if (res.status === 403)
+        notSent(
+          "Not posted: this page is out of date. Close the review and open it again; your ticks are kept.",
+        );
       else notSent(`Not posted: ${answer.error ?? `the server said no (${res.status})`}`);
     } catch {
       // No answer is not a no: the request may have reached GitHub before the server went.
-      notSent("The server did not answer, so the review may or may not have been posted. Check the PR before pressing Post again.");
+      notSent(
+        "The server did not answer, so the review may or may not have been posted. Check the PR before pressing Post again.",
+      );
     }
     posting = false;
     refreshReview(dialog);
@@ -329,7 +366,12 @@
   }
 
   function clock(ms, withSeconds = false) {
-    return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", ...(withSeconds ? { second: "2-digit" } : {}), hour12: false });
+    return new Date(ms).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      ...(withSeconds ? { second: "2-digit" } : {}),
+      hour12: false,
+    });
   }
 
   function seconds(ms) {
@@ -345,7 +387,8 @@
     return sources
       .map((s) => {
         const name = s.title.padEnd(width);
-        if (s.state === "running") return `… ${name}  ${s.asking ? "Claude is reading…" : "reading…"}`;
+        if (s.state === "running")
+          return `… ${name}  ${s.asking ? "Claude is reading…" : "reading…"}`;
         if (s.state === "failed") return `✗ ${name}  failed: ${s.error ?? "unknown error"}`;
         if (!s.at) return `✓ ${name}  never read`;
         if (s.byHand) return `✓ ${name}  read by hand at ${clock(s.at)}`;
@@ -358,7 +401,10 @@
   // logged, and the pieces of a line Claude is still writing.
 
   const LOG_MAX = 300; // as many entries as the server keeps
-  const nextFrame = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+  const nextFrame =
+    typeof requestAnimationFrame === "function"
+      ? requestAnimationFrame
+      : (fn) => setTimeout(() => fn(), 16);
   let stream = null; // the open connection to the server's activity stream
   let entries = []; // what it has sent, oldest first
   let connected = false; // the stream has connected at least once
@@ -390,7 +436,9 @@
         })
         .join("\n");
     } else {
-      lines.textContent = unreachable ? "The server is not running, so there is no log to show." : "Nothing has happened since the server started.";
+      lines.textContent = unreachable
+        ? "The server is not running, so there is no log to show."
+        : "Nothing has happened since the server started.";
     }
     if (atBottom) lines.scrollTop = lines.scrollHeight;
   }
@@ -506,12 +554,16 @@
     if (refresh) refresh.disabled = busy;
     // While Claude works for a sparkle button, that button (on any open page) stops the
     // call; every other sparkle button waits.
-    const askingFor = busy && status.job.name.startsWith("enrich:") ? status.job.name.slice("enrich:".length) : null;
+    const askingFor =
+      busy && status.job.name.startsWith("enrich:")
+        ? status.job.name.slice("enrich:".length)
+        : null;
     if (askingFor === null) stopAsked = false;
     for (const button of enrichButtons()) {
       if (`${button.dataset.enrich}:${button.dataset.key}` === askingFor) {
         const pressed = pending && pending.button === button;
-        if (!stopLabels.has(button)) stopLabels.set(button, pressed ? pending.label : button.textContent);
+        if (!stopLabels.has(button))
+          stopLabels.set(button, pressed ? pending.label : button.textContent);
         if (pressed) pending = null; // it is a stop button now, not a pressed one
         button.dataset.stop = "";
         button.textContent = stopAsked ? "Stopping…" : "Stop";
@@ -557,7 +609,9 @@
     const fixing = busy && status.job.name.startsWith("fix:");
     if (fixing) {
       const at = status.fix;
-      setStatus(at ? `fixing ${at.key}${at.total > 1 ? `, ${at.index} of ${at.total}` : ""}` : "fixing…");
+      setStatus(
+        at ? `fixing ${at.key}${at.total > 1 ? `, ${at.index} of ${at.total}` : ""}` : "fixing…",
+      );
     } else if (busy) setStatus(asking ? `asking Claude…${reading}` : `updating…${reading}`);
     else if (status.lastJob && !status.lastJob.ok) setStatus(`failed: ${status.lastJob.error}`);
     else if (!status.live) setStatus("paused");
@@ -627,7 +681,7 @@
     restoreFolds(); // before the scroll positions: a shut section changes how far its panel scrolls
     restoreView();
     restoreReviews();
-    poll();
+    void poll();
     setInterval(poll, POLL_MS);
     // While something is running, look every second so progress is seen as it happens.
     setInterval(() => (working ? poll() : undefined), FAST_POLL_MS);
@@ -671,7 +725,10 @@
     // In a review's dialog: the note as it reads now, edits and all.
     const copyNote = target.closest("button[data-copy-text]");
     if (copyNote) {
-      await copyText(copyNote, copyNote.closest(".finding")?.querySelector("textarea")?.value ?? "");
+      await copyText(
+        copyNote,
+        copyNote.closest(".finding")?.querySelector("textarea")?.value ?? "",
+      );
       return;
     }
 
@@ -736,7 +793,10 @@
     const tick = target.closest("button[data-done]");
     if (tick) {
       tick.disabled = true;
-      const marked = await act("/api/done", { key: tick.dataset.done, done: tick.dataset.state !== "done" });
+      const marked = await act("/api/done", {
+        key: tick.dataset.done,
+        done: tick.dataset.state !== "done",
+      });
       if (!marked) tick.disabled = false;
       return;
     }
@@ -790,7 +850,11 @@
       enrich.disabled = true;
       // A rerun button (data-again) asks for an item that already has an answer.
       const again = "again" in enrich.dataset ? { again: true } : {};
-      const started = await act("/api/enrich", { enricher: enrich.dataset.enrich, key: enrich.dataset.key, ...again });
+      const started = await act("/api/enrich", {
+        enricher: enrich.dataset.enrich,
+        key: enrich.dataset.key,
+        ...again,
+      });
       if (!started) restorePending();
     }
   });

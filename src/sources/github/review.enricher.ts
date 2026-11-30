@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { hashOf } from "../../enrich/cache.ts";
+
+import type { Enricher } from "../../core/pipeline/types.ts";
+import { hashOf } from "../../core/platform/cache.ts";
 import { runClaude } from "../../enrich/claude.ts";
-import type { Enricher } from "../../core/types.ts";
 import { NEEDS_YOU, reviewKey } from "./panel.ts";
 import type { GithubData } from "./types.ts";
 
@@ -36,7 +37,12 @@ const schema = {
 function isReview(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return false;
   const v = value as { summary?: unknown; verdict?: unknown; findings?: unknown };
-  if (typeof v.summary !== "string" || !VERDICTS.includes(v.verdict as string) || !Array.isArray(v.findings)) return false;
+  if (
+    typeof v.summary !== "string" ||
+    !VERDICTS.includes(v.verdict as string) ||
+    !Array.isArray(v.findings)
+  )
+    return false;
   return v.findings.every(
     (f: { file?: unknown; line?: unknown; severity?: unknown; comment?: unknown }) =>
       typeof f === "object" &&
@@ -61,7 +67,11 @@ export const prReview: Enricher<GithubData> = {
       .filter((pr) => NEEDS_YOU.includes(pr.rank.bucket))
       .map((pr) => {
         const key = reviewKey(pr);
-        return { key, hash: hashOf(key), input: { repo: pr.repo, number: pr.number, title: pr.title, request: pr.request } };
+        return {
+          key,
+          hash: hashOf(key),
+          input: { repo: pr.repo, number: pr.number, title: pr.title, request: pr.request },
+        };
       });
   },
 
@@ -77,7 +87,8 @@ export const prReview: Enricher<GithubData> = {
         env: { GH_HOST: ctx.config.github.host },
         timeoutMs: 300_000,
       });
-      if (!isReview(review)) throw new Error(`the review for ${item.key} came back in the wrong shape`);
+      if (!isReview(review))
+        throw new Error(`the review for ${item.key} came back in the wrong shape`);
       out[item.key] = review;
     }
     return out;

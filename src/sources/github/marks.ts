@@ -12,6 +12,7 @@ export function ciMark(value: Ci): string {
 
 /** A PR's size on its meta line: lines added in green, lines removed in red. */
 export function sizeMark(additions: unknown, deletions: unknown): string {
-  const count = (n: unknown) => (typeof n === "number" && Number.isFinite(n) ? n : 0).toLocaleString("en-US");
+  const count = (n: unknown) =>
+    (typeof n === "number" && Number.isFinite(n) ? n : 0).toLocaleString("en-US");
   return `<span class="adds">+${count(additions)}</span> <span class="dels">−${count(deletions)}</span>`;
 }

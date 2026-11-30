@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { Exec } from "../../../core/types.ts";
+
+import type { Exec } from "../../../core/platform/types.ts";
 import { originIs } from "./rules.ts";
 
 // The git a fix does, and all of it: Claude never runs git. Every call names its folder
@@ -37,9 +38,13 @@ export interface Tree {
 type Where = string | Tree;
 
 /** A clone is found by its folder. A worktree is never found: git is told where its own folder is. */
-const at = (where: Where) => (typeof where === "string" ? ["-C", where] : ["-C", where.dir, `--git-dir=${where.gitDir}`, `--work-tree=${where.dir}`]);
+const at = (where: Where) =>
+  typeof where === "string"
+    ? ["-C", where]
+    : ["-C", where.dir, `--git-dir=${where.gitDir}`, `--work-tree=${where.dir}`];
 
-const run = (exec: Exec, where: Where, args: string[], timeoutMs = QUICK): Promise<Ran> => exec("git", [...at(where), ...args], { timeoutMs });
+const run = (exec: Exec, where: Where, args: string[], timeoutMs = QUICK): Promise<Ran> =>
+  exec("git", [...at(where), ...args], { timeoutMs });
 
 /**
  * The same runner, with git's hooks switched off for every git call it makes: git is
@@ -47,16 +52,26 @@ const run = (exec: Exec, where: Where, args: string[], timeoutMs = QUICK): Promi
  * files from the worktree, where Claude can write.
  */
 export function withoutHooks(exec: Exec, noHooks: string): Exec {
-  return (cmd, args, opts) => exec(cmd, cmd === "git" ? ["-c", `core.hooksPath=${noHooks}`, ...args] : args, opts);
+  return (cmd, args, opts) =>
+    exec(cmd, cmd === "git" ? ["-c", `core.hooksPath=${noHooks}`, ...args] : args, opts);
 }
 
 /** What git said, short enough for one line. Its messages hold paths and branch names, never tokens. */
 function said(res: Ran): string {
-  const text = (res.stderr.trim() || res.stdout.trim() || `git exited ${res.code}`).replace(/\s+/g, " ");
+  const text = (res.stderr.trim() || res.stdout.trim() || `git exited ${res.code}`).replace(
+    /\s+/g,
+    " ",
+  );
   return text.length <= SAID_MAX ? text : `${text.slice(0, SAID_MAX - 1)}…`;
 }
 
-async function must(exec: Exec, where: Where, args: string[], what: string, timeoutMs = QUICK): Promise<string> {
+async function must(
+  exec: Exec,
+  where: Where,
+  args: string[],
+  what: string,
+  timeoutMs = QUICK,
+): Promise<string> {
   const res = await run(exec, where, args, timeoutMs);
   if (res.code !== 0) throw new Error(`${what}: ${said(res)}`);
   return res.stdout.trim();
@@ -66,7 +81,12 @@ async function must(exec: Exec, where: Where, args: string[], what: string, time
 const names = (listing: string) => listing.split("\0").filter((name) => name !== "");
 
 /** The clone named in config must be a git repository whose `origin` is this repository on this host. */
-export async function checkClone(exec: Exec, clone: string, host: string, repo: string): Promise<void> {
+export async function checkClone(
+  exec: Exec,
+  clone: string,
+  host: string,
+  repo: string,
+): Promise<void> {
   if (!existsSync(clone) || (await run(exec, clone, ["rev-parse", "--git-dir"])).code !== 0) {
     throw new Error(`${clone} is not a git repository`);
   }
@@ -77,21 +97,55 @@ export async function checkClone(exec: Exec, clone: string, host: string, repo: 
 }
 
 /** Fetch the PR's two branches into the clone's remote-tracking refs, and say where the head branch now is. */
-export async function fetchBranches(exec: Exec, clone: string, headRef: string, baseRef: string): Promise<{ headSha: string }> {
+export async function fetchBranches(
+  exec: Exec,
+  clone: string,
+  headRef: string,
+  baseRef: string,
+): Promise<{ headSha: string }> {
   const spec = (ref: string) => `+refs/heads/${ref}:refs/remotes/origin/${ref}`;
   const refs = headRef === baseRef ? [spec(headRef)] : [spec(headRef), spec(baseRef)];
-  await must(exec, clone, ["fetch", "--no-tags", "origin", ...refs], "could not fetch the PR's branches", SLOW);
-  return { headSha: await must(exec, clone, ["rev-parse", `refs/remotes/origin/${headRef}`], "could not find the fetched branch") };
+  await must(
+    exec,
+    clone,
+    ["fetch", "--no-tags", "origin", ...refs],
+    "could not fetch the PR's branches",
+    SLOW,
+  );
+  return {
+    headSha: await must(
+      exec,
+      clone,
+      ["rev-parse", `refs/remotes/origin/${headRef}`],
+      "could not find the fetched branch",
+    ),
+  };
 }
 
 /**
  * A throwaway worktree at one commit. Detached, because the owner often has the PR's
  * branch checked out already and git will not check a branch out twice.
  */
-export async function addWorktree(exec: Exec, clone: string, dir: string, sha: string): Promise<Tree> {
-  await must(exec, clone, ["worktree", "add", "--detach", dir, sha], "could not make the worktree", SLOW);
+export async function addWorktree(
+  exec: Exec,
+  clone: string,
+  dir: string,
+  sha: string,
+): Promise<Tree> {
+  await must(
+    exec,
+    clone,
+    ["worktree", "add", "--detach", dir, sha],
+    "could not make the worktree",
+    SLOW,
+  );
   // Asked once, now, while everything in the folder is still git's own work.
-  const gitDir = await must(exec, dir, ["rev-parse", "--absolute-git-dir"], "could not find the worktree's git folder");
+  const gitDir = await must(
+    exec,
+    dir,
+    ["rev-parse", "--absolute-git-dir"],
+    "could not find the worktree's git folder",
+  );
   return { dir, gitDir, dotGit: readFileSync(join(dir, ".git"), "utf8") };
 }
 
@@ -109,14 +163,32 @@ export function tampered(tree: Tree): boolean {
 }
 
 /** Start merging the base branch in, without committing. Conflicts are the expected result, not a failure. */
-export async function startMerge(exec: Exec, tree: Tree, baseRef: string): Promise<{ conflicted: string[] }> {
-  const merged = await run(exec, tree, ["merge", "--no-commit", "--no-ff", `origin/${baseRef}`], SLOW);
+export async function startMerge(
+  exec: Exec,
+  tree: Tree,
+  baseRef: string,
+): Promise<{ conflicted: string[] }> {
+  const merged = await run(
+    exec,
+    tree,
+    ["merge", "--no-commit", "--no-ff", `origin/${baseRef}`],
+    SLOW,
+  );
   const merging = (await run(exec, tree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).code === 0;
   if (!merging) {
     if (merged.code === 0) throw new Error(`there is nothing to merge from ${baseRef}`);
     throw new Error(`could not merge ${baseRef}: ${said(merged)}`);
   }
-  return { conflicted: names(await must(exec, tree, ["diff", "--name-only", "--diff-filter=U", "-z"], "could not list the conflicts")) };
+  return {
+    conflicted: names(
+      await must(
+        exec,
+        tree,
+        ["diff", "--name-only", "--diff-filter=U", "-z"],
+        "could not list the conflicts",
+      ),
+    ),
+  };
 }
 
 /** Everything in the worktree as it stands, as a tree id. Ignored files are not part of it. */
@@ -129,14 +201,29 @@ export async function snapshot(exec: Exec, tree: Tree): Promise<string> {
 export async function changedSince(exec: Exec, tree: Tree, earlier: string): Promise<string[]> {
   const now = await snapshot(exec, tree);
   if (now === earlier) return [];
-  return names(await must(exec, tree, ["diff", "--name-only", "-z", earlier, now], "could not list what changed"));
+  return names(
+    await must(
+      exec,
+      tree,
+      ["diff", "--name-only", "-z", earlier, now],
+      "could not list what changed",
+    ),
+  );
 }
 
 /** Which of these files still hold a conflict marker at the start of a line. */
 export async function markersLeft(exec: Exec, tree: Tree, files: string[]): Promise<string[]> {
   if (files.length === 0) return [];
   // `:(literal)` so a name with a star or a bracket in it is that file and not a pattern.
-  const res = await run(exec, tree, ["grep", "-l", "-z", "-E", "^(<<<<<<<|>>>>>>>)", "--", ...files.map((file) => `:(literal)${file}`)]);
+  const res = await run(exec, tree, [
+    "grep",
+    "-l",
+    "-z",
+    "-E",
+    "^(<<<<<<<|>>>>>>>)",
+    "--",
+    ...files.map((file) => `:(literal)${file}`),
+  ]);
   if (res.code === 1) return []; // git grep: nothing matched
   if (res.code !== 0) throw new Error(`could not look for conflict markers: ${said(res)}`);
   return names(res.stdout);
@@ -152,9 +239,15 @@ export async function commitAll(exec: Exec, tree: Tree, message: string): Promis
 
 /** Push the worktree's commit to the PR's branch. Never forced: a branch that moved refuses it. */
 export async function push(exec: Exec, tree: Tree, headRef: string): Promise<void> {
-  const res = await run(exec, tree, ["push", "--no-verify", "origin", `HEAD:refs/heads/${headRef}`], SLOW);
+  const res = await run(
+    exec,
+    tree,
+    ["push", "--no-verify", "origin", `HEAD:refs/heads/${headRef}`],
+    SLOW,
+  );
   if (res.code === 0) return;
-  if (/\[rejected\]|fetch first|non-fast-forward/.test(res.stderr)) throw new Error("the branch moved while the fix was being made");
+  if (/\[rejected\]|fetch first|non-fast-forward/.test(res.stderr))
+    throw new Error("the branch moved while the fix was being made");
   throw new Error(`could not push the fix: ${said(res)}`);
 }
 
@@ -173,7 +266,11 @@ export async function removeWorktree(exec: Exec, clone: string, dir: string): Pr
 }
 
 /** Remove everything under the work folder: worktrees left by a run that was killed. Never throws. */
-export async function sweepWorktrees(exec: Exec, clones: string[], workRoot: string): Promise<void> {
+export async function sweepWorktrees(
+  exec: Exec,
+  clones: string[],
+  workRoot: string,
+): Promise<void> {
   let left: string[];
   try {
     left = readdirSync(workRoot);

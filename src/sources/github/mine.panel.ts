@@ -1,4 +1,4 @@
-import type { Panel, View } from "../../core/types.ts";
+import type { Panel, View } from "../../core/pipeline/types.ts";
 import { doneAccordion, isDone, tick } from "../../render/done.ts";
 import { fold } from "../../render/fold.ts";
 import { esc, link } from "../../render/html.ts";
@@ -14,20 +14,25 @@ const GROUPS: { title: string; on: Waits["on"] }[] = [
   { title: "Drafts", on: "draft" },
 ];
 
-const VERDICT: Record<ReviewState, string> = { approved: "approved", changes_requested: "changes requested", none: "" };
+const VERDICT: Record<ReviewState, string> = {
+  approved: "approved",
+  changes_requested: "changes requested",
+  none: "",
+};
 
 // Already shown on the meta line by the CI mark and the verdict's lozenge.
-const SHOWN_ELSEWHERE = ["CI failing", "CI running", "changes requested"];
+const SHOWN_ELSEWHERE = new Set(["CI failing", "CI running", "changes requested"]);
 
 /**
  * The key that marks one of my PRs done. It includes the head commit and what the PR is
  * waiting on, so a new commit, a new comment or a CI failure brings the PR back.
  */
-export const myDoneKey = (pr: MyPull) => `mine:${pr.key}@${pr.headSha}:${pr.waits.reasons.join(",")}`;
+export const myDoneKey = (pr: MyPull) =>
+  `mine:${pr.key}@${pr.headSha}:${pr.waits.reasons.join(",")}`;
 
 function meta(pr: MyPull): string {
   const verdict = Object.hasOwn(VERDICT, pr.review) ? VERDICT[pr.review] : "";
-  const why = pr.waits.reasons.filter((r) => !SHOWN_ELSEWHERE.includes(r)).join(", ");
+  const why = pr.waits.reasons.filter((r) => !SHOWN_ELSEWHERE.has(r)).join(", ");
   const parts = [
     esc(pr.key),
     sizeMark(pr.additions, pr.deletions),
@@ -41,9 +46,17 @@ function meta(pr: MyPull): string {
 /** A time today as `10:42`, an earlier day as `23 Nov`, in my time zone. */
 function when(at: number, view: View): string {
   const timeZone = view.config.me.timezone;
-  const day = (ms: number) => new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(new Date(ms));
+  const day = (ms: number) =>
+    new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(
+      new Date(ms),
+    );
   if (day(at) !== day(view.now)) return day(at);
-  return new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(at));
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(at));
 }
 
 /** What the latest attempt at fixing this PR did, as one line; and at the limit, that it is over to me. */
@@ -52,7 +65,7 @@ function fixNote(pr: MyPull, view: View): string {
   let words = "";
   if (pr.fix?.spent) {
     const said = tried(view.config.github.fix.maxAttempts);
-    words = `${said[0]!.toUpperCase()}${said.slice(1)}.${last ? ` Last: ${last.text}` : ""}`;
+    words = `${said[0].toUpperCase()}${said.slice(1)}.${last ? ` Last: ${last.text}` : ""}`;
   } else if (last?.outcome === "pushed") {
     words = `Fix pushed ${when(last.at, view)}: ${last.text}${pr.ci === "pending" ? " Waiting on CI." : ""}`;
   } else if (last?.outcome === "gave-up") words = `Could not fix: ${last.text}`;
@@ -61,7 +74,8 @@ function fixNote(pr: MyPull, view: View): string {
 }
 
 /** The button that starts a fix. It calls Claude and pushes, so it carries the sparkle. */
-const fixButton = (pr: MyPull) => (pr.fix?.can ? `\n<button data-fix="${esc(pr.key)}">Fix</button>` : "");
+const fixButton = (pr: MyPull) =>
+  pr.fix?.can ? `\n<button data-fix="${esc(pr.key)}">Fix</button>` : "";
 
 function item(pr: MyPull, view: View): string {
   const key = myDoneKey(pr);
@@ -78,11 +92,14 @@ const MINE_TO_FIX: Waits["on"][] = ["me", "fix"];
  * long-quiet PR is always a deliberate press.
  */
 export function openFixable(mine: MyPull[], view: View): MyPull[] {
-  const open = mine.filter((pr) => pr.fix?.can && !isDone(myDoneKey(pr), view) && !isOld(pr.updatedAt, view));
+  const open = mine.filter(
+    (pr) => pr.fix?.can && !isDone(myDoneKey(pr), view) && !isOld(pr.updatedAt, view),
+  );
   return MINE_TO_FIX.flatMap((on) => open.filter((pr) => pr.waits.on === on));
 }
 
-const list = (prs: MyPull[], view: View) => `<ul class="items">\n${prs.map((pr) => item(pr, view)).join("\n")}\n</ul>`;
+const list = (prs: MyPull[], view: View) =>
+  `<ul class="items">\n${prs.map((pr) => item(pr, view)).join("\n")}\n</ul>`;
 
 /**
  * My own open PRs, grouped by what each is waiting on, one title and one meta line each.
@@ -99,13 +116,22 @@ export function myPrsPanel(data: GithubData, view: View): Panel {
 
   // Fix all sits under the heading of the last group it covers: "To fix", or "Needs you" when that is all there is.
   const toFix = openFixable(all, view);
-  const fixAllUnder = toFix.length < 2 ? undefined : MINE_TO_FIX.findLast((on) => toFix.some((pr) => pr.waits.on === on));
+  const fixAllUnder =
+    toFix.length < 2
+      ? undefined
+      : MINE_TO_FIX.findLast((on) => toFix.some((pr) => pr.waits.on === on));
   const fixAll = `<button data-fix="all" title="Fixes ${toFix.length} PRs, one at a time">Fix all</button>\n`;
 
   // Each group folds shut under its heading, so a long one can be put out of the way.
   const groups = GROUPS.map(({ title, on }) => {
     const prs = fresh.filter((pr) => pr.waits.on === on);
-    return prs.length === 0 ? "" : fold(on, `${title} · ${prs.length}`, `${on === fixAllUnder ? fixAll : ""}${list(prs, view)}`);
+    return prs.length === 0
+      ? ""
+      : fold(
+          on,
+          `${title} · ${prs.length}`,
+          `${on === fixAllUnder ? fixAll : ""}${list(prs, view)}`,
+        );
   }).filter((html) => html !== "");
 
   if (stale.length > 0) groups.push(staleAccordion(stale.length, list(stale, view)));

@@ -1,5 +1,7 @@
-import { enabledSources } from "../../core/pipeline.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { createActivity } from "../../server/activity.ts";
 import { fixJob } from "../../sources/github/fix/job.ts";
 import type { fixOne } from "../../sources/github/fix/run.ts";
@@ -11,13 +13,20 @@ import type { Command } from "../main.ts";
  * typed-by-hand twin of the page's Fix buttons, and the only other way a fix can start.
  * Each step is printed as it happens, in the words the page's activity log uses.
  */
-export function fixCommand(getCtx: () => Context, all: Source<any>[], deps: { fix?: typeof fixOne } = {}): Command {
+export function fixCommand(
+  getCtx: () => Context,
+  all: Source<any>[],
+  deps: { fix?: typeof fixOne } = {},
+): Command {
   return {
-    summary: "fix <key | all>: fix one of your PRs, or every one that can be fixed (this calls Claude and pushes)",
+    summary:
+      "fix <key | all>: fix one of your PRs, or every one that can be fixed (this calls Claude and pushes)",
     async run(args) {
       const [key] = args;
       if (key === undefined) {
-        console.log("Usage: divination fix <key | all>   (a key is owner/repo#number, for example: acme/monolith#501)");
+        console.log(
+          "Usage: divination fix <key | all>   (a key is owner/repo#number, for example: acme/monolith#501)",
+        );
         return 1;
       }
       const base = getCtx();
@@ -37,13 +46,17 @@ export function fixCommand(getCtx: () => Context, all: Source<any>[], deps: { fi
 
       try {
         const totals = await fixJob(ctx, sources, key, deps.fix ? { fix: deps.fix } : {});
-        const counted = [`pushed ${totals.pushed}`, `gave up ${totals.gaveUp}`, `failed ${totals.failed}`];
+        const counted = [
+          `pushed ${totals.pushed}`,
+          `gave up ${totals.gaveUp}`,
+          `failed ${totals.failed}`,
+        ];
         if (totals.refused > 0) counted.push(`not fixed ${totals.refused}`);
         if (totals.skipped > 0) counted.push(`skipped ${totals.skipped}`);
         console.log(counted.join(", "));
         return totals.failed + totals.refused > 0 ? 1 : 0;
       } catch (e) {
-        console.log(`not fixed: ${e instanceof Error ? e.message : String(e)}`);
+        console.log(`not fixed: ${errorMessage(e)}`);
         return 1;
       }
     },

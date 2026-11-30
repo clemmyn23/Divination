@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
-import type { Enricher } from "../../core/types.ts";
-import { hashOf } from "../../enrich/cache.ts";
+
+import type { Enricher } from "../../core/pipeline/types.ts";
+import { hashOf } from "../../core/platform/cache.ts";
 import { runClaude } from "../../enrich/claude.ts";
 import { isShown, threadKey } from "./panel.ts";
 import type { SlackData } from "./types.ts";
@@ -13,7 +14,11 @@ const schema = {
   properties: {
     summaries: {
       type: "array",
-      items: { type: "object", required: ["key", "summary"], properties: { key: { type: "string" }, summary: { type: "string" } } },
+      items: {
+        type: "object",
+        required: ["key", "summary"],
+        properties: { key: { type: "string" }, summary: { type: "string" } },
+      },
     },
   },
 };
@@ -29,14 +34,22 @@ export const slackSummary: Enricher<SlackData> = {
   items(data, ctx) {
     const min = ctx.config.slack.summary.minMessages;
     return data.threads
-      .filter((t) => t.messageCount >= min && t.text !== "" && !t.summary && isShown(t, ctx.now(), ctx.config.me.timezone))
+      .filter(
+        (t) =>
+          t.messageCount >= min &&
+          t.text !== "" &&
+          !t.summary &&
+          isShown(t, ctx.now(), ctx.config.me.timezone),
+      )
       .map((t) => ({ key: threadKey(t), hash: hashOf(t.text), input: { text: t.text } }));
   },
 
   async run(items, ctx) {
     const answer = await runClaude(ctx, {
       promptFile,
-      input: JSON.stringify(items.map((item) => ({ key: item.key, text: (item.input as { text: string }).text }))),
+      input: JSON.stringify(
+        items.map((item) => ({ key: item.key, text: (item.input as { text: string }).text })),
+      ),
       model: ctx.config.slack.summary.model,
       schema,
     });
@@ -47,7 +60,12 @@ export const slackSummary: Enricher<SlackData> = {
     const out: Record<string, unknown> = {};
     for (const entry of summaries as { key?: unknown; summary?: unknown }[]) {
       if (typeof entry !== "object" || entry === null) continue;
-      if (typeof entry.key !== "string" || !asked.has(entry.key) || typeof entry.summary !== "string") continue;
+      if (
+        typeof entry.key !== "string" ||
+        !asked.has(entry.key) ||
+        typeof entry.summary !== "string"
+      )
+        continue;
       const summary = entry.summary.trim();
       if (summary !== "") out[entry.key] = summary;
     }

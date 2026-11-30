@@ -14,15 +14,20 @@ export interface FailingCheck {
   url?: string;
 }
 
-const FAILED_STATUSES = ["failure", "error"];
-const FAILED_RUNS = ["failure", "timed_out", "cancelled"];
+const FAILED_STATUSES = new Set(["failure", "error"]);
+const FAILED_RUNS = new Set(["failure", "timed_out", "cancelled"]);
 
 /** The head commit's failing checks: commit statuses first, then check runs, each in the order given. */
 export function failingChecks(runs: CheckRun[], combined: CombinedStatus): FailingCheck[] {
-  const named = (name: string | undefined, url: string | null | undefined): FailingCheck => ({ name: name || "a check", ...(url ? { url } : {}) });
+  const named = (name: string | undefined, url: string | null | undefined): FailingCheck => ({
+    name: name || "a check",
+    ...(url ? { url } : {}),
+  });
   return [
-    ...(combined.statuses ?? []).filter((s) => FAILED_STATUSES.includes(s.state)).map((s) => named(s.context, s.target_url)),
-    ...runs.filter((r) => FAILED_RUNS.includes(r.conclusion ?? "")).map((r) => named(r.name, undefined)),
+    ...(combined.statuses ?? [])
+      .filter((s) => FAILED_STATUSES.has(s.state))
+      .map((s) => named(s.context, s.target_url)),
+    ...runs.filter((r) => FAILED_RUNS.has(r.conclusion ?? "")).map((r) => named(r.name, undefined)),
   ];
 }
 
@@ -43,8 +48,10 @@ export function whyNot(pull: PullDetail, login: string, repo: string): string | 
   if (pull.draft === true) return "the PR is a draft";
   if (pull.user?.login.toLowerCase() !== login.toLowerCase()) return "the PR is not yours";
   const same = (name: string | undefined) => name?.toLowerCase() === repo.toLowerCase();
-  if (pull.head.repo === null || (pull.head.repo && !same(pull.head.repo.full_name))) return "the PR comes from a fork";
-  if (!pull.head.ref || !pull.base?.ref || !pull.head.repo) return "GitHub did not say which branches the PR is on";
+  if (pull.head.repo === null || (pull.head.repo && !same(pull.head.repo.full_name)))
+    return "the PR comes from a fork";
+  if (!pull.head.ref || !pull.base?.ref || !pull.head.repo)
+    return "GitHub did not say which branches the PR is on";
   if (pull.base.repo && !same(pull.base.repo.full_name)) return "the PR comes from a fork";
   return undefined;
 }

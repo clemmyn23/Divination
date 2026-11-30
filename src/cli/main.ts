@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { ConfigError } from "../core/config.ts";
-import { createContext } from "../core/context.ts";
-import type { Context } from "../core/types.ts";
+
+import { ConfigError } from "../core/config/load.ts";
+import { createContext } from "../core/platform/context.ts";
+import type { Context } from "../core/platform/types.ts";
 import { sources } from "../sources/index.ts";
 import { collectCommand } from "./commands/collect.ts";
 import { doctorCommand } from "./commands/doctor.ts";
@@ -46,7 +47,10 @@ function usage(table: Record<string, Command>): string {
 }
 
 /** Run one command. Returns the process exit code. */
-export async function main(argv: string[], table: Record<string, Command> = commands): Promise<number> {
+export async function main(
+  argv: string[],
+  table: Record<string, Command> = commands,
+): Promise<number> {
   const [name, ...args] = argv;
   if (name === undefined) {
     console.log(usage(table));

@@ -1,4 +1,7 @@
-import type { AttentionItem, Check, Context, Source } from "../../core/types.ts";
+import type { AttentionItem, Check, Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { asRecord } from "../../core/util/guards.ts";
+import { errorMessage } from "../../core/util/text.ts";
 import { claudeCheck } from "../../enrich/claude.ts";
 import { createGithub } from "./client.ts";
 import { collectGithub } from "./collect.ts";
@@ -11,39 +14,46 @@ import type { GithubData, MyPull, PullRequest } from "./types.ts";
 /** The lozenge in Needs you on a PR that I raised, which tells it from one waiting on my review. */
 const MINE = "your PR";
 
-const BUCKETS = ["review_now", "quick_win", "flagged", "blocked", "skip", "excluded"];
+const BUCKETS = new Set(["review_now", "quick_win", "flagged", "blocked", "skip", "excluded"]);
 const CI = ["pass", "fail", "pending", "none"];
-const WAITS_ON = ["me", "fix", "others", "draft"];
+const WAITS_ON = new Set<unknown>(["me", "fix", "others", "draft"]);
 
-const record = (value: unknown) => (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
-const strings = (value: unknown) => Array.isArray(value) && value.every((v) => typeof v === "string");
+const strings = (value: unknown) =>
+  Array.isArray(value) && value.every((v) => typeof v === "string");
 
 /** What is wrong with the list of my own PRs. It may be missing: data collected before they were has none. */
-const FIX_OUTCOMES = ["pushed", "gave-up", "failed"];
+const FIX_OUTCOMES = new Set<unknown>(["pushed", "gave-up", "failed"]);
 
 function validateMine(mine: unknown): string[] {
   if (mine === undefined) return [];
   if (!Array.isArray(mine)) return ["mine must be a list"];
   const problems: string[] = [];
   mine.forEach((raw: unknown, i) => {
-    const pr = record(raw);
-    const waits = record(pr.waits);
+    const pr = asRecord(raw);
+    const waits = asRecord(pr.waits);
     for (const field of ["key", "headSha", "title", "url"]) {
       if (typeof pr[field] !== "string") problems.push(`mine[${i}] needs ${field}`);
     }
     for (const field of ["additions", "deletions", "updatedAt"]) {
-      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field])) problems.push(`mine[${i}].${field} must be a number`);
+      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field]))
+        problems.push(`mine[${i}].${field} must be a number`);
     }
-    if (!CI.includes(pr.ci as string)) problems.push(`mine[${i}].ci must be one of ${CI.join(", ")}`);
-    if (!WAITS_ON.includes(waits.on as string)) problems.push(`mine[${i}] needs waits.on`);
+    if (!CI.includes(pr.ci as string))
+      problems.push(`mine[${i}].ci must be one of ${CI.join(", ")}`);
+    if (!WAITS_ON.has(waits.on)) problems.push(`mine[${i}] needs waits.on`);
     if (!strings(waits.reasons)) problems.push(`mine[${i}] needs waits.reasons`);
     // Missing in data collected before fixes were.
     if (pr.fix !== undefined) {
-      const fix = record(pr.fix);
-      if (typeof fix.can !== "boolean" || typeof fix.spent !== "boolean") problems.push(`mine[${i}].fix must say can and spent as true or false`);
+      const fix = asRecord(pr.fix);
+      if (typeof fix.can !== "boolean" || typeof fix.spent !== "boolean")
+        problems.push(`mine[${i}].fix must say can and spent as true or false`);
       else if (fix.last !== undefined) {
-        const last = record(fix.last);
-        if (typeof last.at !== "number" || !FIX_OUTCOMES.includes(last.outcome as string) || typeof last.text !== "string") {
+        const last = asRecord(fix.last);
+        if (
+          typeof last.at !== "number" ||
+          !FIX_OUTCOMES.has(last.outcome) ||
+          typeof last.text !== "string"
+        ) {
           problems.push(`mine[${i}].fix.last needs at, outcome and text`);
         }
       }
@@ -60,17 +70,20 @@ function validate(data: unknown): string[] {
   if (typeof d.login !== "string") problems.push("login must be a string");
   if (!Array.isArray(d.prs)) return [...problems, "prs must be a list"];
   d.prs.forEach((raw: unknown, i) => {
-    const pr = (typeof raw === "object" && raw !== null ? raw : {}) as Record<string, unknown>;
-    const rank = (typeof pr.rank === "object" && pr.rank !== null ? pr.rank : {}) as Record<string, unknown>;
+    const pr = asRecord(raw);
+    const rank = asRecord(pr.rank);
     for (const field of ["key", "headSha", "title", "url", "author", "request"]) {
       if (typeof pr[field] !== "string") problems.push(`prs[${i}] needs ${field}`);
     }
     for (const field of ["additions", "deletions", "createdAt"]) {
-      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field])) problems.push(`prs[${i}].${field} must be a number`);
+      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field]))
+        problems.push(`prs[${i}].${field} must be a number`);
     }
-    if (!CI.includes(pr.ci as string)) problems.push(`prs[${i}].ci must be one of ${CI.join(", ")}`);
-    if (!BUCKETS.includes(rank.bucket as string)) problems.push(`prs[${i}] needs rank.bucket`);
-    if (!Array.isArray(rank.reasons) || !rank.reasons.every((r) => typeof r === "string")) problems.push(`prs[${i}] needs rank.reasons`);
+    if (!CI.includes(pr.ci as string))
+      problems.push(`prs[${i}].ci must be one of ${CI.join(", ")}`);
+    if (!BUCKETS.has(rank.bucket as string)) problems.push(`prs[${i}] needs rank.bucket`);
+    if (!Array.isArray(rank.reasons) || !rank.reasons.every((r) => typeof r === "string"))
+      problems.push(`prs[${i}] needs rank.reasons`);
   });
   return [...problems, ...validateMine(d.mine)];
 }
@@ -84,7 +97,12 @@ function reviewItem(pr: PullRequest): AttentionItem {
     title: pr.title,
     reason: [...pr.rank.reasons, ...(pr.byCrew ? [CREW] : [])].join(", "),
     // Who raised it comes first, with the crew lozenge beside the name it is about.
-    parts: [{ who: pr.author }, ...(pr.byCrew ? [{ tag: CREW, kind: "crew" as const }] : []), { tag: pr.request }, ...(rest ? [rest] : [])],
+    parts: [
+      { who: pr.author },
+      ...(pr.byCrew ? [{ tag: CREW, kind: "crew" as const }] : []),
+      { tag: pr.request },
+      ...(rest ? [rest] : []),
+    ],
     url: pr.url,
     at: pr.createdAt,
     doneKey: prDoneKey(pr),
@@ -108,13 +126,25 @@ function myItem(pr: MyPull): AttentionItem {
 async function doctor(ctx: Context): Promise<Check[]> {
   const host = ctx.config.github.host;
   if (!host) {
-    return [{ name: "host", ok: false, detail: "github.host is not set", fix: "set github.host in config/local.yaml" }];
+    return [
+      {
+        name: "host",
+        ok: false,
+        detail: "github.host is not set",
+        fix: "set github.host in config/local.yaml",
+      },
+    ];
   }
   const checks: Check[] = [{ name: "host", ok: true, detail: host }];
 
   const token = await ctx.exec("gh", ["auth", "token", "--hostname", host]);
   if (token.code !== 0 || !token.stdout.trim()) {
-    checks.push({ name: "gh login", ok: false, detail: `gh is not logged in to ${host}`, fix: `gh auth login --hostname ${host}` });
+    checks.push({
+      name: "gh login",
+      ok: false,
+      detail: `gh is not logged in to ${host}`,
+      fix: `gh auth login --hostname ${host}`,
+    });
     return checks;
   }
   checks.push({ name: "gh login", ok: true, detail: `gh has a token for ${host}` });
@@ -123,7 +153,7 @@ async function doctor(ctx: Context): Promise<Check[]> {
     const login = await createGithub(ctx).login();
     checks.push({ name: "api", ok: true, detail: `signed in as ${login}` });
   } catch (e) {
-    checks.push({ name: "api", ok: false, detail: e instanceof Error ? e.message : String(e) });
+    checks.push({ name: "api", ok: false, detail: errorMessage(e) });
   }
   return [...checks, ...(await fixChecks(ctx))];
 }
@@ -141,16 +171,22 @@ async function fixChecks(ctx: Context): Promise<Check[]> {
       checks.push({
         name: `fix clone ${repo}`,
         ok: false,
-        detail: e instanceof Error ? e.message : String(e),
+        detail: errorMessage(e),
         fix: `set github.fix.clones in config/local.yaml to the path of your clone of ${repo}`,
       });
     }
   }
-  const signedIn = (await ctx.exec("teamcity", ["auth", "status"], { timeoutMs: 15_000 })).code === 0;
+  const signedIn =
+    (await ctx.exec("teamcity", ["auth", "status"], { timeoutMs: 15_000 })).code === 0;
   checks.push(
     signedIn
       ? { name: "teamcity", ok: true, detail: "the teamcity tool is signed in" }
-      : { name: "teamcity", ok: false, detail: "the teamcity tool is not signed in, so a fix cannot read build logs", fix: "teamcity auth login" },
+      : {
+          name: "teamcity",
+          ok: false,
+          detail: "the teamcity tool is not signed in, so a fix cannot read build logs",
+          fix: "teamcity auth login",
+        },
   );
   checks.push(await claudeCheck(ctx));
   return checks;

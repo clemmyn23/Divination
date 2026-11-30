@@ -2,11 +2,19 @@ import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig } from "../src/core/config.ts";
-import { createContext } from "../src/core/context.ts";
-import { createSecrets } from "../src/core/secrets.ts";
-import { writeJson } from "../src/core/store.ts";
-import type { AttentionItem, Context, Enricher, Envelope, Exec, Http, HttpInit, Source, View } from "../src/core/types.ts";
+
+import { loadConfig } from "../src/core/config/load.ts";
+import type {
+  AttentionItem,
+  Enricher,
+  Envelope,
+  Source,
+  View,
+} from "../src/core/pipeline/types.ts";
+import { createContext } from "../src/core/platform/context.ts";
+import { writeJson } from "../src/core/platform/store.ts";
+import type { Context, Exec, Http, HttpInit } from "../src/core/platform/types.ts";
+import { createSecrets } from "../src/core/secrets/secrets.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -21,7 +29,11 @@ export function tempRoot(local?: object | string): string {
   const root = mkdtempSync(join(tmpdir(), "divination-"));
   mkdirSync(join(root, "config"));
   cpSync(join(repoRoot, "config", "defaults.yaml"), join(root, "config", "defaults.yaml"));
-  if (local !== undefined) writeFileSync(join(root, "config", "local.yaml"), typeof local === "string" ? local : JSON.stringify(local));
+  if (local !== undefined)
+    writeFileSync(
+      join(root, "config", "local.yaml"),
+      typeof local === "string" ? local : JSON.stringify(local),
+    );
   return root;
 }
 
@@ -78,6 +90,7 @@ export function fakeTimers() {
     }) as unknown as typeof clearInterval,
     /** Run every interval that is still scheduled, once. */
     fire() {
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a callback may add or drop a timer while these run.
       for (const fn of [...callbacks.values()]) fn();
     },
   };
@@ -128,21 +141,32 @@ function isWithHeaders(v: unknown): v is { $data: unknown; $headers: Record<stri
  * starts with. A function value is called with the URL. An unknown URL throws.
  * An answer that is an Error is thrown; `{ $data, $headers }` sets response headers.
  */
-export function fakeHttp(
-  routes: Record<string, unknown | ((url: string) => unknown)>,
-): Http & { calls: string[]; sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] } {
+export function fakeHttp(routes: Record<string, unknown | ((url: string) => unknown)>): Http & {
+  calls: string[];
+  sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[];
+} {
   const calls: string[] = [];
-  const sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] = []; // each request as it was made
-  const keys = Object.keys(routes).sort((a, b) => b.length - a.length);
-  async function answerFor<T>(url: string, init: HttpInit = {}): Promise<{ data: T; headers: Headers }> {
+  const sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] =
+    []; // each request as it was made
+  const keys = Object.keys(routes).toSorted((a, b) => b.length - a.length);
+  async function answerFor<T>(
+    url: string,
+    init: HttpInit = {},
+  ): Promise<{ data: T; headers: Headers }> {
     calls.push(url);
-    sent.push({ url, method: init.method ?? "GET", ...(init.headers ? { headers: init.headers } : {}), ...(init.body !== undefined ? { body: init.body } : {}) });
+    sent.push({
+      url,
+      method: init.method ?? "GET",
+      ...(init.headers ? { headers: init.headers } : {}),
+      ...(init.body !== undefined ? { body: init.body } : {}),
+    });
     const key = keys.find((k) => url.startsWith(k));
     if (key === undefined) throw new Error(`fakeHttp: no route for ${url}`);
     const value = routes[key];
     const answer = typeof value === "function" ? (value as (url: string) => unknown)(url) : value;
     if (answer instanceof Error) throw answer;
-    if (isWithHeaders(answer)) return { data: answer.$data as T, headers: new Headers(answer.$headers) };
+    if (isWithHeaders(answer))
+      return { data: answer.$data as T, headers: new Headers(answer.$headers) };
     return { data: answer as T, headers: new Headers() };
   }
   return {
@@ -163,14 +187,14 @@ export function fakeExec(
 ): Exec & { calls: string[][]; opts: (Parameters<Exec>[2] | undefined)[] } {
   const calls: string[][] = [];
   const given: (Parameters<Exec>[2] | undefined)[] = []; // each call's options, in call order
-  const keys = Object.keys(table).sort((a, b) => b.length - a.length);
+  const keys = Object.keys(table).toSorted((a, b) => b.length - a.length);
   const exec: Exec = async (cmd, args, opts) => {
     calls.push([cmd, ...args]);
     given.push(opts);
     const line = [cmd, ...args].join(" ");
     const key = keys.find((k) => line.startsWith(k));
     if (key === undefined) return { code: 1, stdout: "", stderr: `fakeExec: no entry for ${line}` };
-    const entry = table[key]!;
+    const entry = table[key];
     const stdout = entry.stdout ?? (entry.chunks ?? []).join("");
     for (const chunk of entry.chunks ?? (stdout === "" ? [] : [stdout])) opts?.onStdout?.(chunk);
     return { code: entry.code ?? 0, stdout, stderr: entry.stderr ?? "" };

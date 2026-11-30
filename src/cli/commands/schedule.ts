@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import type { Context } from "../../core/types.ts";
+
+import type { Context } from "../../core/platform/types.ts";
 import { LABEL, plist } from "../../schedule/launchd.ts";
 import type { Command } from "../main.ts";
 
@@ -11,7 +12,11 @@ export interface ScheduleDeps {
   node: string;
 }
 
-const realDeps = (): ScheduleDeps => ({ home: homedir(), uid: process.getuid?.() ?? 0, node: process.execPath });
+const realDeps = (): ScheduleDeps => ({
+  home: homedir(),
+  uid: process.getuid?.() ?? 0,
+  node: process.execPath,
+});
 
 /**
  * `schedule install | uninstall | status` manages the launchd agent that keeps
@@ -53,7 +58,9 @@ export function scheduleCommand(getCtx: () => Context, deps: ScheduleDeps = real
         await ctx.exec("launchctl", ["bootout", `${domain}/${LABEL}`]); // fails when it was not loaded; that is fine
         const loaded = await ctx.exec("launchctl", ["bootstrap", domain, file]);
         if (loaded.code !== 0) {
-          console.log(`could not load the agent: ${loaded.stderr.trim() || `launchctl exited ${loaded.code}`}`);
+          console.log(
+            `could not load the agent: ${loaded.stderr.trim() || `launchctl exited ${loaded.code}`}`,
+          );
           return 1;
         }
         console.log(`installed ${file}`);

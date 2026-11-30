@@ -1,4 +1,4 @@
-import { endOfDay, hhmm } from "../../core/time.ts";
+import { endOfDay, hhmm } from "../../core/util/time.ts";
 import { toEpoch, zoneOf } from "./ics.ts";
 import { isSupported, occurrenceOn, untilOf } from "./recur.ts";
 import type { CalEvent, DayClass, RawEvent } from "./types.ts";
@@ -26,7 +26,11 @@ const isOptional = (ev: RawEvent) => ev.myPartstat === "TENTATIVE";
  * stands in for. Repeating events whose rule is not understood are named in
  * `unsupported` instead of being guessed at.
  */
-export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { events: CalEvent[]; unsupported: string[] } {
+export function eventsForDay(
+  raw: RawEvent[],
+  dayStart: number,
+  tz: string,
+): { events: CalEvent[]; unsupported: string[] } {
   const dayEnd = endOfDay(dayStart, tz);
 
   // uid -> the original start of every occurrence that has its own changed copy
@@ -52,7 +56,9 @@ export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { e
       continue;
     }
 
-    const occurrence = single ? occurrenceOn({ ...ev, rrule: undefined }, dayStart, tz) : occurrenceOn(ev, dayStart, tz);
+    const occurrence = single
+      ? occurrenceOn({ ...ev, rrule: undefined }, dayStart, tz)
+      : occurrenceOn(ev, dayStart, tz);
     if (!occurrence) continue;
     if (!single && replaced.get(ev.uid)?.has(occurrence.start)) continue;
     if (isDropped(ev)) continue;
@@ -75,7 +81,9 @@ export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { e
 
 /** The meetings that shape the day: timed, accepted, and not time I blocked out myself. */
 function meetings(events: CalEvent[]): CalEvent[] {
-  return events.filter((e) => !e.allDay && !e.optional && !e.block).sort((a, b) => a.start - b.start);
+  return events
+    .filter((e) => !e.allDay && !e.optional && !e.block)
+    .toSorted((a, b) => a.start - b.start);
 }
 
 /**
@@ -110,11 +118,11 @@ export function headline(cls: DayClass, events: CalEvent[], name: string, tz: st
     const lastEnd = Math.max(...day.map((e) => e.end));
     return `A full one, ${name}: ${n} ${n === 1 ? "meeting" : "meetings"}, the last ends at ${hhmm(lastEnd, tz)}.`;
   }
-  if (n === 1) return `One meeting today, ${name}, at ${hhmm(day[0]!.start, tz)}.`;
+  if (n === 1) return `One meeting today, ${name}, at ${hhmm(day[0].start, tz)}.`;
 
   let gapStart = 0;
   let gap = 0;
-  let lastEnd = day[0]!.end;
+  let lastEnd = day[0].end;
   for (const e of day.slice(1)) {
     if (e.start - lastEnd > gap) {
       gap = e.start - lastEnd;

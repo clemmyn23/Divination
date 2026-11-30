@@ -1,7 +1,10 @@
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { buildView, readEnvelope } from "../core/pipeline.ts";
-import type { Context, Source } from "../core/types.ts";
+
+import { readEnvelope } from "../core/pipeline/sources.ts";
+import type { Source } from "../core/pipeline/types.ts";
+import { buildView } from "../core/pipeline/view.ts";
+import type { Context } from "../core/platform/types.ts";
 import { renderPage } from "./page.ts";
 
 /** Write a page atomically, creating its folder if needed. */

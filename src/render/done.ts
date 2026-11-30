@@ -1,4 +1,4 @@
-import type { View } from "../core/types.ts";
+import type { View } from "../core/pipeline/types.ts";
 import { esc } from "./html.ts";
 
 /** True when the line with this key has been ticked off. */

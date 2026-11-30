@@ -1,8 +1,12 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
-import { collectSource, isClaudeFed, timerMinutes } from "../core/pipeline.ts";
-import { readJson, writeJson } from "../core/store.ts";
-import type { Context, Source } from "../core/types.ts";
+
+import { collectSource } from "../core/pipeline/collect.ts";
+import { isClaudeFed, timerMinutes } from "../core/pipeline/reads.ts";
+import type { Source } from "../core/pipeline/types.ts";
+import { readJson, writeJson } from "../core/platform/store.ts";
+import type { Context } from "../core/platform/types.ts";
+import { errorMessage } from "../core/util/text.ts";
 import { renderSite } from "../render/site.ts";
 
 const MINUTE = 60_000;
@@ -14,7 +18,8 @@ export function claudeFed(ctx: Context, sources: Source<any>[]): Source<any>[] {
 
 // My choices from the page are kept in `out/state.json`, beside the live switch.
 const statePath = (ctx: Context) => join(ctx.paths.out, "state.json");
-const readState = (ctx: Context) => readJson<{ reads?: Record<string, unknown> }>(statePath(ctx), {});
+const readState = (ctx: Context) =>
+  readJson<{ reads?: Record<string, unknown> }>(statePath(ctx), {});
 
 /**
  * Whether Refresh now has Claude read this source: my own choice from the page where I
@@ -28,7 +33,7 @@ export function readsOnRefresh(ctx: Context, id: string): boolean {
 
 export function setReadsOnRefresh(ctx: Context, id: string, on: boolean): void {
   const state = readState(ctx);
-  writeJson(statePath(ctx), { ...state, reads: { ...(state.reads ?? {}), [id]: on } });
+  writeJson(statePath(ctx), { ...state, reads: { ...state.reads, [id]: on } });
 }
 
 /** How often the timer has Claude read this source, in minutes. 0 is never. */
@@ -71,7 +76,11 @@ function inboxTime(ctx: Context, id: string): number | undefined {
  * Returns what went wrong, one line per reason, naming the sources it stopped. A read
  * that was held back is not a failure.
  */
-export function createFeeder(): (ctx: Context, sources: Source<any>[], reading?: Reading) => Promise<string[]> {
+export function createFeeder(): (
+  ctx: Context,
+  sources: Source<any>[],
+  reading?: Reading,
+) => Promise<string[]> {
   const startedAt = new Map<string, number>();
   const finishedAt = new Map<string, number>();
 
@@ -114,7 +123,7 @@ export function createFeeder(): (ctx: Context, sources: Source<any>[], reading?:
         writeJson(ctx.paths.inbox(source.id), dropped);
         ctx.log("feed", { source: source.id, ok: true, ms: elapsed() });
       } catch (e) {
-        const error = e instanceof Error ? e.message : String(e);
+        const error = errorMessage(e);
         ctx.log("feed", { source: source.id, ok: false, ms: elapsed(), error });
         failed.set(error, [...(failed.get(error) ?? []), source.title]);
         continue;

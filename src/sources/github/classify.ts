@@ -21,13 +21,19 @@ function sameBatch(a: TimelineEvent, b: TimelineEvent): boolean {
  * - `team`: I was never requested by name, so I am here through some team.
  * - `ambiguous`: there are no request events to go on.
  */
-export function classifyRequest(events: TimelineEvent[], me: string, rotationTeam: string): Request {
+export function classifyRequest(
+  events: TimelineEvent[],
+  me: string,
+  rotationTeam: string,
+): Request {
   const requests = events.filter((e) => e.event === "review_requested");
   if (requests.length === 0) return "ambiguous";
 
   const mine = requests.filter((e) => e.requested_reviewer?.login === me);
   if (mine.length === 0) return "team";
 
-  const rotation = requests.filter((e) => rotationTeam !== "" && e.requested_team?.slug === rotationTeam);
+  const rotation = requests.filter(
+    (e) => rotationTeam !== "" && e.requested_team?.slug === rotationTeam,
+  );
   return mine.some((m) => rotation.some((r) => sameBatch(m, r))) ? "rotation" : "direct";
 }

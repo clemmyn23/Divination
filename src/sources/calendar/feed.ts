@@ -1,7 +1,8 @@
 import { fileURLToPath } from "node:url";
-import { endOfDay, isoDate, startOfDay } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
-import { runClaude } from "../../enrich/claude.ts";
+
+import type { Context } from "../../core/platform/types.ts";
+import { endOfDay, isoDate, startOfDay } from "../../core/util/time.ts";
+import { claudeRead } from "../../enrich/read.ts";
 
 // The calendar read that Refresh now can start: the same prompt as `/calendar-read`, run
 // headless. It differs from the hand-started read in how it delivers: it is given the day
@@ -28,7 +29,17 @@ const SCHEMA = {
       type: "array",
       items: {
         type: "object",
-        properties: { title: text, start: text, end: text, allDay: flag, response: text, optional: flag, type: text, cancelled: flag, calendar: text },
+        properties: {
+          title: text,
+          start: text,
+          end: text,
+          allDay: flag,
+          response: text,
+          optional: flag,
+          type: text,
+          cancelled: flag,
+          calendar: text,
+        },
         required: ["start"],
       },
     },
@@ -43,20 +54,16 @@ export async function feed(ctx: Context): Promise<unknown> {
   const date = isoDate(dayStart, timezone);
   const { model, tools } = ctx.config.calendar.read;
 
-  const answer = (await runClaude(ctx, {
+  const events = await claudeRead(ctx, {
+    what: "the calendar",
+    list: "events",
     promptFile,
     note: NOTE,
-    input: JSON.stringify({ date, next: isoDate(endOfDay(dayStart, timezone), timezone), timezone }),
+    input: { date, next: isoDate(endOfDay(dayStart, timezone), timezone), timezone },
     model,
+    tools,
     schema: SCHEMA,
-    allowedTools: tools,
-    connectors: true,
-    timeoutMs: ctx.config.claudeReads.timeoutMinutes * 60_000,
-  })) as { events?: unknown; error?: unknown };
-
-  const failed = (why: string) => new Error(`could not read the calendar: ${why}`);
-  if (typeof answer.error === "string" && answer.error.trim() !== "") throw failed(answer.error.trim());
-  if (!Array.isArray(answer.events)) throw failed("the answer had no events list");
+  });
   // The day is the one that was asked for, whatever the answer says.
-  return { date, events: answer.events };
+  return { date, events };
 }

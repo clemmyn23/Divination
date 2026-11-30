@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
-import type { Context } from "../../core/types.ts";
-import { runClaude } from "../../enrich/claude.ts";
+
+import type { Context } from "../../core/platform/types.ts";
+import { asRecord } from "../../core/util/guards.ts";
+import { claudeRead, readFailed } from "../../enrich/read.ts";
 import { sweepPlan } from "./inbox.ts";
 
 // The Slack sweep that Refresh now can start: the same prompt as `/slack-sweep`, run
@@ -50,7 +52,10 @@ const SCHEMA = {
               required: ["ts"],
             },
           },
-          alerts: { type: "array", items: { type: "object", properties: { ts: text, title: text }, required: ["ts"] } },
+          alerts: {
+            type: "array",
+            items: { type: "object", properties: { ts: text, title: text }, required: ["ts"] },
+          },
         },
         required: ["id"],
       },
@@ -65,22 +70,18 @@ export async function feed(ctx: Context): Promise<unknown> {
   if (plan.conversations.length === 0) return { conversations: [] }; // nothing is followed, so there is nothing to ask
   const { model, tools } = ctx.config.slack.sweep;
 
-  const answer = (await runClaude(ctx, {
+  const conversations = await claudeRead(ctx, {
+    what: "Slack",
+    list: "conversations",
     promptFile,
     note: NOTE,
-    input: JSON.stringify(plan),
+    input: plan,
     model,
+    tools,
     schema: SCHEMA,
-    allowedTools: tools,
-    connectors: true,
-    timeoutMs: ctx.config.claudeReads.timeoutMinutes * 60_000,
-  })) as { conversations?: unknown; error?: unknown };
-
-  const failed = (why: string) => new Error(`could not read Slack: ${why}`);
-  if (typeof answer.error === "string" && answer.error.trim() !== "") throw failed(answer.error.trim());
-  if (!Array.isArray(answer.conversations)) throw failed("the answer had no conversations list");
-  const planned = new Set(plan.conversations.map((c) => c.id));
-  const covered = answer.conversations.some((c) => typeof c === "object" && c !== null && planned.has((c as { id?: unknown }).id as string));
-  if (!covered) throw failed(`the answer covered none of the ${planned.size} conversations`);
-  return { conversations: answer.conversations };
+  });
+  const planned = new Set<unknown>(plan.conversations.map((c) => c.id));
+  if (!conversations.some((c) => planned.has(asRecord(c).id)))
+    throw readFailed("Slack", `the answer covered none of the ${planned.size} conversations`);
+  return { conversations };
 }

@@ -11,7 +11,7 @@ export function buildIdOf(url: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
-  const last = path.split("/").filter(Boolean).at(-1) ?? "";
+  const last = path.split("/").findLast(Boolean) ?? "";
   return /^\d+$/.test(last) ? last : undefined;
 }
 
@@ -48,7 +48,7 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
 
   const lines = text.split("\n").map((line) => clip(line, Math.min(LINE_MAX_BYTES, maxBytes)));
   // What a kept line costs: itself, its line break, and a gap marker it may sit behind.
-  const cost = (i: number) => bytes(lines[i]!) + 1 + bytes(GAP) + 1;
+  const cost = (i: number) => bytes(lines[i]) + 1 + bytes(GAP) + 1;
 
   const keep = new Set<number>();
   let used = 0;
@@ -61,9 +61,10 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
   const wanted = new Set<number>();
   lines.forEach((line, i) => {
     if (!FAILURE.test(line)) return;
-    for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++) wanted.add(j);
+    for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++)
+      wanted.add(j);
   });
-  for (const i of [...wanted].sort((a, b) => a - b)) {
+  for (const i of [...wanted].toSorted((a, b) => a - b)) {
     if (keep.has(i)) continue;
     if (used + cost(i) > maxBytes) break;
     keep.add(i);
@@ -72,9 +73,9 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
 
   const out: string[] = [];
   let previous = -1;
-  for (const i of [...keep].sort((a, b) => a - b)) {
+  for (const i of [...keep].toSorted((a, b) => a - b)) {
     if (i !== previous + 1) out.push(GAP);
-    out.push(lines[i]!);
+    out.push(lines[i]);
     previous = i;
   }
   return out.join("\n");
@@ -112,7 +113,9 @@ export function commitMessage(
  * glob alone lets dot files and dot folders through.
  */
 export function touched(paths: string[], patterns: string[]): string | undefined {
-  const covers = (pattern: string, path: string) => (pattern.endsWith("/**") && path.startsWith(pattern.slice(0, -2))) || matchesGlob(path, pattern);
+  const covers = (pattern: string, path: string) =>
+    (pattern.endsWith("/**") && path.startsWith(pattern.slice(0, -2))) ||
+    matchesGlob(path, pattern);
   return paths.find((path) => patterns.some((pattern) => covers(pattern, path)));
 }
 
@@ -135,12 +138,18 @@ export function originIs(url: string, host: string, repo: string): boolean {
     foundHost = short[1]!;
     path = short[2]!;
   }
-  const found = path.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.git$/i, "");
-  return foundHost.toLowerCase() === host.toLowerCase() && found.toLowerCase() === repo.toLowerCase();
+  const found = path
+    .replace(/^\/+/, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/i, "");
+  return (
+    foundHost.toLowerCase() === host.toLowerCase() && found.toLowerCase() === repo.toLowerCase()
+  );
 }
 
 /** How many attempts a PR has had, in the words used at the limit: "tried twice". */
-export const tried = (times: number): string => `tried ${times === 1 ? "once" : times === 2 ? "twice" : `${times} times`}, over to you`;
+export const tried = (times: number): string =>
+  `tried ${times === 1 ? "once" : times === 2 ? "twice" : `${times} times`}, over to you`;
 
 /** A folder name for a PR's worktree: `acme/monolith#501` becomes `acme-monolith-501`. */
 export function worktreeName(key: string): string {

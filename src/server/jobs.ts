@@ -1,3 +1,4 @@
+import { errorMessage } from "../core/util/text.ts";
 export interface RunningJob {
   name: string;
   startedAt: number;
@@ -37,7 +38,12 @@ export function createJobs(now: () => number) {
             last = { name, ok: true, finishedAt: now() };
           },
           (e: unknown) => {
-            last = { name, ok: false, error: e instanceof Error ? e.message : String(e), finishedAt: now() };
+            last = {
+              name,
+              ok: false,
+              error: errorMessage(e),
+              finishedAt: now(),
+            };
           },
         )
         .finally(() => {
