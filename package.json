@@ -12,10 +12,8 @@
     "divination": "node bin/divination.ts",
     "test": "node --test \"src/**/__test__/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint",
-    "lint:fix": "oxlint --fix",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check"
+    "lint": "oxlint && oxfmt --check",
+    "lint:fix": "oxlint --fix && oxfmt"
   },
   "dependencies": {
     "yaml": "^2.9.1"

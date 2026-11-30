@@ -55,8 +55,8 @@ All are run as `pnpm divination <command>`.
 | `secret set <name>` | Store a token in this computer's token store |
 | `sweep-plan` | Print what a hand-started Slack sweep should read |
 
-`pnpm test` runs the tests, `pnpm typecheck` checks the types, `pnpm lint` lints with oxlint
-and `pnpm fmt` formats with oxfmt.
+`pnpm test` runs the tests and `pnpm typecheck` checks the types. `pnpm lint` checks the
+code with oxlint and its formatting with oxfmt; `pnpm lint:fix` fixes what it can of both.
 
 ## The page
 
