@@ -33,7 +33,7 @@
   "overrides": [
     {
       // node:test's `test()` returns a promise that the runner awaits itself.
-      "files": ["**/*.test.ts", "test/**/*.ts"],
+      "files": ["**/__test__/**/*.ts", "test/**/*.ts"],
       "rules": {
         "typescript/no-floating-promises": "off",
         "no-shadow": "off",
