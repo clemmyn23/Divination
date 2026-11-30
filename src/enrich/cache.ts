@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+
 import { readJson, writeJson } from "../core/store.ts";
 import type { Context } from "../core/types.ts";
 
@@ -6,7 +7,8 @@ const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 function fileFor(ctx: Context, enricherId: string, hash: string): string {
   for (const name of [enricherId, hash]) {
-    if (!SAFE_NAME.test(name) || name.includes("..")) throw new Error(`invalid cache name: ${JSON.stringify(name)}`);
+    if (!SAFE_NAME.test(name) || name.includes(".."))
+      throw new Error(`invalid cache name: ${JSON.stringify(name)}`);
   }
   return ctx.paths.cache("enrich", enricherId, `${hash}.json`);
 }

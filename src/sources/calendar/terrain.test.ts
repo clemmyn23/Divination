@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { terrainPath } from "./terrain.ts";
 import type { CalEvent } from "./types.ts";
 
@@ -32,7 +33,13 @@ test("terrain", () => {
   const p = pairs(d);
   assert.ok(Math.abs(Math.min(...p.map((q) => q[1])) - 30) <= 1);
   assert.ok(p.every((q) => q[0] >= 0 && q[0] <= 840));
-  const clamped = terrainPath([{ ...mins(360, 60), weight: 1 }, { ...mins(1050, 150), weight: 2 }], opts);
+  const clamped = terrainPath(
+    [
+      { ...mins(360, 60), weight: 1 },
+      { ...mins(1050, 150), weight: 2 },
+    ],
+    opts,
+  );
   assert.ok(pairs(clamped).every((q) => q[0] >= 0 && q[0] <= 840));
 });
 
@@ -46,14 +53,23 @@ test("a meeting lifts the line over its own span and nowhere else", () => {
 });
 
 test("the line never doubles back, even when meetings overlap or arrive out of order", () => {
-  const d = terrainPath([mins(780, 60), { ...mins(600, 120), weight: 3 }, mins(660, 30, { weight: 1 }), mins(720, 30)], opts);
+  const d = terrainPath(
+    [mins(780, 60), { ...mins(600, 120), weight: 3 }, mins(660, 30, { weight: 1 }), mins(720, 30)],
+    opts,
+  );
   const xs = pairs(d).map((q) => q[0]);
-  assert.deepEqual(xs, [...xs].toSorted((a, b) => a - b));
+  assert.deepEqual(
+    xs,
+    [...xs].toSorted((a, b) => a - b),
+  );
   assert.ok(Math.abs(Math.min(...pairs(d).map((q) => q[1])) - 30) <= 1); // the tallest of an overlapping group wins
 });
 
 test("all-day events and meetings wholly outside the day draw nothing", () => {
-  assert.equal(terrainPath([mins(0, 1440, { allDay: true }), mins(360, 60), mins(1090, 30)], opts), "M0,150 L840,150");
+  assert.equal(
+    terrainPath([mins(0, 1440, { allDay: true }), mins(360, 60), mins(1090, 30)], opts),
+    "M0,150 L840,150",
+  );
 });
 
 test("width and height can be changed", () => {

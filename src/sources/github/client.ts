@@ -105,7 +105,10 @@ export function createGithub(ctx: Context) {
   async function get<T>(pathOrUrl: string) {
     const url = pathOrUrl.startsWith("https://") ? pathOrUrl : base + pathOrUrl;
     return ctx.http.json<T>(url, {
-      headers: { authorization: `Bearer ${await getToken()}`, accept: "application/vnd.github+json" },
+      headers: {
+        authorization: `Bearer ${await getToken()}`,
+        accept: "application/vnd.github+json",
+      },
     });
   }
 
@@ -113,7 +116,11 @@ export function createGithub(ctx: Context) {
   async function post<T>(path: string, body: unknown) {
     return ctx.http.json<T>(base + path, {
       method: "POST",
-      headers: { authorization: `Bearer ${await getToken()}`, accept: "application/vnd.github+json", "content-type": "application/json" },
+      headers: {
+        authorization: `Bearer ${await getToken()}`,
+        accept: "application/vnd.github+json",
+        "content-type": "application/json",
+      },
       body: JSON.stringify(body),
     });
   }
@@ -134,7 +141,9 @@ export function createGithub(ctx: Context) {
   /** Open PRs matching the search, as the API orders them. */
   async function search(query: string): Promise<QueueHit[]> {
     const q = encodeURIComponent(`is:open is:pr ${query} archived:false`);
-    const { data } = await get<{ items: SearchItem[] }>(`/search/issues?q=${q}&per_page=${QUEUE_LIMIT}`);
+    const { data } = await get<{ items: SearchItem[] }>(
+      `/search/issues?q=${q}&per_page=${QUEUE_LIMIT}`,
+    );
     return data.items.map((item) => {
       const repo = item.repository_url.split("/").slice(-2).join("/");
       return {
@@ -169,14 +178,23 @@ export function createGithub(ctx: Context) {
     },
 
     async files(repo: string, number: number): Promise<string[]> {
-      const files = await paged<{ filename: string }>(`/repos/${repo}/pulls/${number}/files?per_page=100`, MAX_FILES);
+      const files = await paged<{ filename: string }>(
+        `/repos/${repo}/pulls/${number}/files?per_page=100`,
+        MAX_FILES,
+      );
       return files.map((f) => f.filename);
     },
 
     /** The PR's files with their patches. A binary or very large file has no patch. */
     async patches(repo: string, number: number): Promise<{ filename: string; patch?: string }[]> {
-      const files = await paged<{ filename: string; patch?: string }>(`/repos/${repo}/pulls/${number}/files?per_page=100`, MAX_PATCHES);
-      return files.map((f) => ({ filename: f.filename, ...(typeof f.patch === "string" ? { patch: f.patch } : {}) }));
+      const files = await paged<{ filename: string; patch?: string }>(
+        `/repos/${repo}/pulls/${number}/files?per_page=100`,
+        MAX_PATCHES,
+      );
+      return files.map((f) => ({
+        filename: f.filename,
+        ...(typeof f.patch === "string" ? { patch: f.patch } : {}),
+      }));
     },
 
     /**
@@ -184,7 +202,8 @@ export function createGithub(ctx: Context) {
      * of Post in a review's dialog leads here (see review/post.ts).
      */
     async review(repo: string, number: number, review: NewReview): Promise<{ html_url?: string }> {
-      return (await post<{ html_url?: string }>(`/repos/${repo}/pulls/${number}/reviews`, review)).data;
+      return (await post<{ html_url?: string }>(`/repos/${repo}/pulls/${number}/reviews`, review))
+        .data;
     },
 
     async ci(repo: string, sha: string): Promise<{ runs: CheckRun[]; combined: CombinedStatus }> {
@@ -197,7 +216,10 @@ export function createGithub(ctx: Context) {
 
     /** The PR's `review_requested` events, oldest first. */
     async timeline(repo: string, number: number): Promise<TimelineEvent[]> {
-      const events = await paged<TimelineEvent>(`/repos/${repo}/issues/${number}/timeline?per_page=100`, 1000);
+      const events = await paged<TimelineEvent>(
+        `/repos/${repo}/issues/${number}/timeline?per_page=100`,
+        1000,
+      );
       return events
         .filter((e) => e.event === "review_requested")
         .map((e) => ({
@@ -205,7 +227,9 @@ export function createGithub(ctx: Context) {
           created_at: e.created_at,
           ...(e.actor ? { actor: { login: e.actor.login } } : {}),
           ...(e.requested_team ? { requested_team: { slug: e.requested_team.slug } } : {}),
-          ...(e.requested_reviewer ? { requested_reviewer: { login: e.requested_reviewer.login } } : {}),
+          ...(e.requested_reviewer
+            ? { requested_reviewer: { login: e.requested_reviewer.login } }
+            : {}),
         }));
     },
 
@@ -220,7 +244,9 @@ export function createGithub(ctx: Context) {
 
     /** When the commit was made. A rebase or an amend moves it, so for a head commit it stands for the last push. */
     async committedAt(repo: string, sha: string): Promise<number> {
-      const { data } = await get<{ commit: { committer?: { date?: string } } }>(`/repos/${repo}/commits/${sha}`);
+      const { data } = await get<{ commit: { committer?: { date?: string } } }>(
+        `/repos/${repo}/commits/${sha}`,
+      );
       return Date.parse(data.commit.committer?.date ?? "") || 0;
     },
   };

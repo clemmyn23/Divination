@@ -11,7 +11,8 @@ import { slackPanels, threadDoneKey, threadKey, tsMs } from "./panel.ts";
 import { slackSummary } from "./summary.enricher.ts";
 import type { SlackData } from "./types.ts";
 
-const SET_IT = "create the app from docs/slack-app-manifest.json, install it, then run: divination secret set slack";
+const SET_IT =
+  "create the app from docs/slack-app-manifest.json, install it, then run: divination secret set slack";
 
 function validate(data: unknown): string[] {
   if (typeof data !== "object" || data === null) return ["slack data must be an object"];
@@ -19,7 +20,8 @@ function validate(data: unknown): string[] {
   const problems: string[] = [];
   if (!Array.isArray(d.conversations)) problems.push("conversations must be a list");
   if (!Array.isArray(d.threads)) problems.push("threads must be a list");
-  if (typeof d.alerts !== "object" || d.alerts === null || Array.isArray(d.alerts)) problems.push("alerts must be an object");
+  if (typeof d.alerts !== "object" || d.alerts === null || Array.isArray(d.alerts))
+    problems.push("alerts must be an object");
   return problems;
 }
 
@@ -28,21 +30,44 @@ function inboxCheck(ctx: Context): Check {
   const fix = "run /slack-sweep in Claude, in this folder";
   try {
     const dropped = readDropped(ctx.paths.inbox("slack"), "out/inbox/slack.json");
-    if (dropped === undefined) return { name: "inbox file", ok: false, detail: "nothing has been swept into out/inbox/slack.json yet", fix };
+    if (dropped === undefined)
+      return {
+        name: "inbox file",
+        ok: false,
+        detail: "nothing has been swept into out/inbox/slack.json yet",
+        fix,
+      };
     const data = fromInbox(dropped, ctx);
     const followed = new Set(data.conversations.map((c) => c.id));
-    const swept = ((dropped as { conversations: { id: string }[] }).conversations ?? []).filter((c) => followed.has(c.id)).length;
-    const alerts = Object.values(data.alerts).reduce((sum, rows) => sum + rows.reduce((n, row) => n + row.count, 0), 0);
+    const swept = ((dropped as { conversations: { id: string }[] }).conversations ?? []).filter(
+      (c) => followed.has(c.id),
+    ).length;
+    const alerts = Object.values(data.alerts).reduce(
+      (sum, rows) => sum + rows.reduce((n, row) => n + row.count, 0),
+      0,
+    );
     const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-    return { name: "inbox file", ok: true, detail: `${count(data.threads.length, "thread")} and ${count(alerts, "alert")} from ${count(swept, "conversation")}` };
+    return {
+      name: "inbox file",
+      ok: true,
+      detail: `${count(data.threads.length, "thread")} and ${count(alerts, "alert")} from ${count(swept, "conversation")}`,
+    };
   } catch (e) {
-    return { name: "inbox file", ok: false, detail: e instanceof Error ? e.message : String(e), fix };
+    return {
+      name: "inbox file",
+      ok: false,
+      detail: e instanceof Error ? e.message : String(e),
+      fix,
+    };
   }
 }
 
 async function doctor(ctx: Context): Promise<Check[]> {
   if (ctx.config.slack.transport === "inbox") {
-    return [inboxCheck(ctx), ...(claudeReadsUnasked(ctx.config, "slack") ? [await claudeCheck(ctx)] : [])];
+    return [
+      inboxCheck(ctx),
+      ...(claudeReadsUnasked(ctx.config, "slack") ? [await claudeCheck(ctx)] : []),
+    ];
   }
   if (!(await ctx.secrets.get("slack"))) {
     return [{ name: "token", ok: false, detail: "no Slack token is stored", fix: SET_IT }];
@@ -54,16 +79,29 @@ async function doctor(ctx: Context): Promise<Check[]> {
     const who = await slack.authTest();
     checks.push({ name: "sign-in", ok: true, detail: `signed in as ${who.user} in ${who.team}` });
   } catch (e) {
-    checks.push({ name: "sign-in", ok: false, detail: e instanceof Error ? e.message : String(e), fix: SET_IT });
+    checks.push({
+      name: "sign-in",
+      ok: false,
+      detail: e instanceof Error ? e.message : String(e),
+      fix: SET_IT,
+    });
     return checks;
   }
 
   const { userId, workspaceUrl } = ctx.config.slack;
-  const missing = [...(userId ? [] : ["slack.userId"]), ...(workspaceUrl ? [] : ["slack.workspaceUrl"])];
+  const missing = [
+    ...(userId ? [] : ["slack.userId"]),
+    ...(workspaceUrl ? [] : ["slack.workspaceUrl"]),
+  ];
   checks.push(
     missing.length === 0
       ? { name: "config", ok: true, detail: `${userId} at ${workspaceUrl}` }
-      : { name: "config", ok: false, detail: `${missing.join(" and ")} not set`, fix: "set them under slack in config/local.yaml" },
+      : {
+          name: "config",
+          ok: false,
+          detail: `${missing.join(" and ")} not set`,
+          fix: "set them under slack in config/local.yaml",
+        },
   );
 
   const conversations = conversationsFromConfig(ctx.config);
@@ -77,8 +115,17 @@ async function doctor(ctx: Context): Promise<Check[]> {
   }
   checks.push(
     failed.length === 0
-      ? { name: "conversations", ok: true, detail: `${conversations.length} conversations can be read` }
-      : { name: "conversations", ok: false, detail: `cannot read: ${failed.join(", ")}`, fix: "check the ids under slack.groups in config/local.yaml" },
+      ? {
+          name: "conversations",
+          ok: true,
+          detail: `${conversations.length} conversations can be read`,
+        }
+      : {
+          name: "conversations",
+          ok: false,
+          detail: `cannot read: ${failed.join(", ")}`,
+          fix: "check the ids under slack.groups in config/local.yaml",
+        },
   );
   return checks;
 }
@@ -102,8 +149,19 @@ export const slack: Source<SlackData> = {
       .filter((t) => t.needsYou !== undefined)
       .map((t) => {
         const conversation = byId.get(t.channelId);
-        const title = conversation ? (conversation.kind === "dm" ? conversation.name : `#${conversation.name}`) : t.channelId;
-        return { key: threadKey(t), title, reason: t.needsYou!, url: appLink(t.url, view.config.slack.teamId), at: tsMs(t.latestTs), doneKey: threadDoneKey(t) };
+        const title = conversation
+          ? conversation.kind === "dm"
+            ? conversation.name
+            : `#${conversation.name}`
+          : t.channelId;
+        return {
+          key: threadKey(t),
+          title,
+          reason: t.needsYou!,
+          url: appLink(t.url, view.config.slack.teamId),
+          at: tsMs(t.latestTs),
+          doneKey: threadDoneKey(t),
+        };
       });
   },
   panels: slackPanels,

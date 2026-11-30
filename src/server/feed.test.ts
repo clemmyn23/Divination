@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { NOW, contextWith, fakeSource } from "../../test/helpers.ts";
 import { readEnvelope } from "../core/pipeline.ts";
 import { readJson, writeJson } from "../core/store.ts";
@@ -14,10 +15,20 @@ function setup(local: object = {}) {
   let now = NOW;
   const logged: [string, Record<string, unknown>][] = [];
   const ctx = contextWith(
-    { fake: { transport: "inbox" }, other: { transport: "inbox" }, claudeReads: { onRefresh: true }, ...local },
+    {
+      fake: { transport: "inbox" },
+      other: { transport: "inbox" },
+      claudeReads: { onRefresh: true },
+      ...local,
+    },
     { now: () => now, log: (event, fields) => logged.push([event, { ...(fields as object) }]) },
   );
-  return { ctx, logged, events: () => logged.map(([event]) => event), wait: (ms: number) => (now += ms) };
+  return {
+    ctx,
+    logged,
+    events: () => logged.map(([event]) => event),
+    wait: (ms: number) => (now += ms),
+  };
 }
 
 /** A source whose Claude read answers `{ n }` and counts how often it was asked. */
@@ -33,7 +44,9 @@ function fed(over: Partial<Source<any>> = {}) {
       if (typeof n !== "number") throw new Error("fake inbox: n must be a number");
       return { doubled: n * 2 };
     },
-    panels: (data: { doubled: number }) => [{ id: "fake", title: "Fake", tint: "mint", html: `<p>doubled ${data.doubled}</p>` }],
+    panels: (data: { doubled: number }) => [
+      { id: "fake", title: "Fake", tint: "mint", html: `<p>doubled ${data.doubled}</p>` },
+    ],
     ...over,
   });
   return { source, calls };
@@ -70,7 +83,10 @@ test("what Claude read is checked, written to the inbox, collected and drawn", a
   const [event, end] = logged[1];
   assert.equal(event, "feed");
   assert.deepEqual({ ...end, ms: 0 }, { source: "fake", ok: true, ms: 0 });
-  assert.deepEqual(logged.slice(2).map(([e]) => e), ["collect-start", "collect"]);
+  assert.deepEqual(
+    logged.slice(2).map(([e]) => e),
+    ["collect-start", "collect"],
+  );
 });
 
 test("an answer in the wrong shape is reported and leaves the last good inbox file alone", async () => {
@@ -92,7 +108,9 @@ test("a read that fails is reported by its source's title and does not stop the 
     },
   });
   const fine = fed({ id: "other", title: "Other" });
-  assert.deepEqual(await createFeeder()(ctx, [broken.source, fine.source]), ["Fake: claude failed: Failed to authenticate"]);
+  assert.deepEqual(await createFeeder()(ctx, [broken.source, fine.source]), [
+    "Fake: claude failed: Failed to authenticate",
+  ]);
   assert.equal(fine.calls.length, 1);
   assert.deepEqual(readJson(ctx.paths.inbox("other"), null), { n: 1 });
 });
@@ -106,7 +124,10 @@ test("pressing again within the throttle does not ask Claude again; once it has 
   wait(30_000);
   assert.deepEqual(await feed(ctx, [source]), []); // not a failure: the refresh itself still happened
   assert.equal(calls.length, 1);
-  assert.deepEqual(logged.at(-1), ["feed-skip", { source: "fake", waitMs: 90_000, throttleMinutes: 2 }]);
+  assert.deepEqual(logged.at(-1), [
+    "feed-skip",
+    { source: "fake", waitMs: 90_000, throttleMinutes: 2 },
+  ]);
 
   wait(89_000);
   await feed(ctx, [source]);
@@ -150,7 +171,10 @@ test("sources that fail for the same reason are reported together, once", async 
   const boom = async () => {
     throw new Error("claude failed: Failed to authenticate");
   };
-  const failures = await createFeeder()(ctx, [fed({ feed: boom }).source, fed({ id: "other", title: "Other", feed: boom }).source]);
+  const failures = await createFeeder()(ctx, [
+    fed({ feed: boom }).source,
+    fed({ id: "other", title: "Other", feed: boom }).source,
+  ]);
   assert.deepEqual(failures, ["Fake, Other: claude failed: Failed to authenticate"]);
 });
 
@@ -161,10 +185,20 @@ function timed(local: object = {}) {
   let now = Date.now();
   const logged: [string, Record<string, unknown>][] = [];
   const ctx = contextWith(
-    { fake: { transport: "inbox" }, other: { transport: "inbox" }, claudeReads: { everyMinutes: { fake: 30 } }, ...local },
+    {
+      fake: { transport: "inbox" },
+      other: { transport: "inbox" },
+      claudeReads: { everyMinutes: { fake: 30 } },
+      ...local,
+    },
     { now: () => now, log: (event, fields) => logged.push([event, { ...(fields as object) }]) },
   );
-  return { ctx, logged, events: () => logged.map(([event]) => event), wait: (ms: number) => (now += ms) };
+  return {
+    ctx,
+    logged,
+    events: () => logged.map(([event]) => event),
+    wait: (ms: number) => (now += ms),
+  };
 }
 const TIMER = { on: "timer" } as const;
 
@@ -268,8 +302,14 @@ test("a forced read asks Claude for that one source now, whatever the settings a
   const mine = fed();
   const other = fed({ id: "other", title: "Other" });
   const feed = createFeeder();
-  assert.deepEqual(await feed(ctx, [mine.source, other.source], { on: "force", source: "fake" }), []);
-  assert.deepEqual(await feed(ctx, [mine.source, other.source], { on: "force", source: "fake" }), []); // no throttle
+  assert.deepEqual(
+    await feed(ctx, [mine.source, other.source], { on: "force", source: "fake" }),
+    [],
+  );
+  assert.deepEqual(
+    await feed(ctx, [mine.source, other.source], { on: "force", source: "fake" }),
+    [],
+  ); // no throttle
   assert.deepEqual([mine.calls.length, other.calls.length], [2, 0]);
   assert.deepEqual(readJson(ctx.paths.inbox("fake"), null), { n: 2 });
 });
@@ -307,6 +347,12 @@ test("the sources Claude can read are the ones fed through their inbox that know
   const fetched = fed(); // not on the inbox transport
   const silent = fakeSource({ id: "other" }); // on it, but with no way to ask
   const asks = fed({ id: "other", title: "Other" });
-  assert.deepEqual(claudeFed(ctx, [fetched.source, silent]).map((s) => s.id), []);
-  assert.deepEqual(claudeFed(ctx, [fetched.source, asks.source]).map((s) => s.id), ["other"]);
+  assert.deepEqual(
+    claudeFed(ctx, [fetched.source, silent]).map((s) => s.id),
+    [],
+  );
+  assert.deepEqual(
+    claudeFed(ctx, [fetched.source, asks.source]).map((s) => s.id),
+    ["other"],
+  );
 });

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+
 import type { Context } from "../../core/types.ts";
 import { runClaude } from "../../enrich/claude.ts";
 import { sweepPlan } from "./inbox.ts";
@@ -50,7 +51,10 @@ const SCHEMA = {
               required: ["ts"],
             },
           },
-          alerts: { type: "array", items: { type: "object", properties: { ts: text, title: text }, required: ["ts"] } },
+          alerts: {
+            type: "array",
+            items: { type: "object", properties: { ts: text, title: text }, required: ["ts"] },
+          },
         },
         required: ["id"],
       },
@@ -77,10 +81,13 @@ export async function feed(ctx: Context): Promise<unknown> {
   })) as { conversations?: unknown; error?: unknown };
 
   const failed = (why: string) => new Error(`could not read Slack: ${why}`);
-  if (typeof answer.error === "string" && answer.error.trim() !== "") throw failed(answer.error.trim());
+  if (typeof answer.error === "string" && answer.error.trim() !== "")
+    throw failed(answer.error.trim());
   if (!Array.isArray(answer.conversations)) throw failed("the answer had no conversations list");
   const planned = new Set(plan.conversations.map((c) => c.id));
-  const covered = answer.conversations.some((c) => typeof c === "object" && c !== null && planned.has((c as { id?: unknown }).id as string));
+  const covered = answer.conversations.some(
+    (c) => typeof c === "object" && c !== null && planned.has((c as { id?: unknown }).id as string),
+  );
   if (!covered) throw failed(`the answer covered none of the ${planned.size} conversations`);
   return { conversations: answer.conversations };
 }

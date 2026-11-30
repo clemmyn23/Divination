@@ -1,11 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { contextWith, fakeExec } from "../../../test/helpers.ts";
 import { feed } from "./feed.ts";
 import { fromInbox } from "./inbox.ts";
 
-const result = (answer: object) => JSON.stringify({ type: "result", subtype: "success", is_error: false, structured_output: answer }) + "\n";
-const EVENT = { title: "Standup", start: "2026-11-25T09:30:00+11:00", end: "2026-11-25T09:45:00+11:00", response: "accepted", calendar: "primary" };
+const result = (answer: object) =>
+  JSON.stringify({
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    structured_output: answer,
+  }) + "\n";
+const EVENT = {
+  title: "Standup",
+  start: "2026-11-25T09:30:00+11:00",
+  end: "2026-11-25T09:45:00+11:00",
+  response: "accepted",
+  calendar: "primary",
+};
 
 function reading(answer: object, local: object = {}) {
   const exec = fakeExec({ "claude -p": { stdout: result(answer) } });
@@ -20,7 +33,13 @@ function reading(answer: object, local: object = {}) {
 }
 
 test("a calendar read asks Claude, on the configured model, with only the calendar's read tools", async () => {
-  const { ctx, exec, inputs } = reading({ date: "2026-11-25", events: [EVENT] }, { calendar: { read: { model: "sonnet", tools: ["mcp__x__list_events"] } }, claudeReads: { timeoutMinutes: 3 } });
+  const { ctx, exec, inputs } = reading(
+    { date: "2026-11-25", events: [EVENT] },
+    {
+      calendar: { read: { model: "sonnet", tools: ["mcp__x__list_events"] } },
+      claudeReads: { timeoutMinutes: 3 },
+    },
+  );
   const dropped = await feed(ctx);
   assert.deepEqual(dropped, { date: "2026-11-25", events: [EVENT] });
   assert.equal(fromInbox(dropped, ctx).events.length, 1); // it is what the inbox reader takes
@@ -33,7 +52,11 @@ test("a calendar read asks Claude, on the configured model, with only the calend
   assert.match(args[2], /^You are reading one person's Google Calendar/); // the same prompt as /calendar-read
   assert.match(args[2], /## This run/);
   // The day is worked out here, in my time zone, not by the model.
-  assert.deepEqual(JSON.parse(inputs[0]!), { date: "2026-11-25", next: "2026-11-26", timezone: "Australia/Sydney" });
+  assert.deepEqual(JSON.parse(inputs[0]!), {
+    date: "2026-11-25",
+    next: "2026-11-26",
+    timezone: "Australia/Sydney",
+  });
 });
 
 test("the day in the answer is the day that was asked for, whatever the model wrote", async () => {
@@ -42,7 +65,16 @@ test("the day in the answer is the day that was asked for, whatever the model wr
 });
 
 test("a read that could not reach the calendar is an error, not an empty day", async () => {
-  await assert.rejects(feed(reading({ error: "the connector is not available" }).ctx), /could not read the calendar: the connector is not available/);
-  await assert.rejects(feed(reading({ error: "tool denied", events: [] }).ctx), /could not read the calendar: tool denied/);
-  await assert.rejects(feed(reading({ date: "2026-11-25" }).ctx), /could not read the calendar: the answer had no events list/);
+  await assert.rejects(
+    feed(reading({ error: "the connector is not available" }).ctx),
+    /could not read the calendar: the connector is not available/,
+  );
+  await assert.rejects(
+    feed(reading({ error: "tool denied", events: [] }).ctx),
+    /could not read the calendar: tool denied/,
+  );
+  await assert.rejects(
+    feed(reading({ date: "2026-11-25" }).ctx),
+    /could not read the calendar: the answer had no events list/,
+  );
 });

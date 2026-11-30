@@ -41,7 +41,9 @@ function matches(pattern: string, text: string): boolean {
 export function alertState(m: SlackMessage, patterns: Patterns): AlertCount["state"] {
   const text = `${(m.attachments ?? []).map((a) => a.title ?? "").join(" ")} ${m.text}`;
   if (matches(patterns.resolved, text)) return "resolved";
-  const red = (m.attachments ?? []).some((a) => a.color === "danger" || /^#[de]/i.test(a.color ?? ""));
+  const red = (m.attachments ?? []).some(
+    (a) => a.color === "danger" || /^#[de]/i.test(a.color ?? ""),
+  );
   return matches(patterns.firing, text) || red ? "firing" : "info";
 }
 
@@ -50,7 +52,13 @@ export function alertState(m: SlackMessage, patterns: Patterns): AlertCount["sta
  * row's state and link come from its newest message; firing rows come first, then the
  * most frequent.
  */
-export function countAlerts(messages: SlackMessage[], patterns: Patterns, workspaceUrl: string, channelId: string, since: number): AlertCount[] {
+export function countAlerts(
+  messages: SlackMessage[],
+  patterns: Patterns,
+  workspaceUrl: string,
+  channelId: string,
+  since: number,
+): AlertCount[] {
   const rows = new Map<string, { count: number; newest: SlackMessage }>();
   for (const m of messages) {
     if (tsMs(m.ts) < since) continue;
@@ -70,5 +78,8 @@ export function countAlerts(messages: SlackMessage[], patterns: Patterns, worksp
       latestTs: newest.ts,
       url: permalink(workspaceUrl, channelId, newest.ts),
     }))
-    .toSorted((a, b) => ORDER[a.state] - ORDER[b.state] || b.count - a.count || a.title.localeCompare(b.title));
+    .toSorted(
+      (a, b) =>
+        ORDER[a.state] - ORDER[b.state] || b.count - a.count || a.title.localeCompare(b.title),
+    );
 }

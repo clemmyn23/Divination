@@ -19,7 +19,8 @@ const PLAIN_DAY = /^(SU|MO|TU|WE|TH|FR|SA)$/;
 const NTH_DAY = /^([+-]?[1-5])(SU|MO|TU|WE|TH|FR|SA)$/;
 const WHOLE = /^[1-9]\d*$/;
 
-const list = (value: string | undefined): string[] => (value ? value.split(",").map((v) => v.trim()) : []);
+const list = (value: string | undefined): string[] =>
+  value ? value.split(",").map((v) => v.trim()) : [];
 
 /**
  * Whether this tool can work out when a repeating event falls. Understood: daily;
@@ -44,7 +45,11 @@ export function isSupported(rrule: Record<string, string>): boolean {
     return byDay.every((d) => NTH_DAY.test(d)) && byMonthDay.every((d) => /^-?[1-9]\d?$/.test(d));
   }
   if (freq === "YEARLY") {
-    return (rrule.BYMONTH === undefined || WHOLE.test(rrule.BYMONTH)) && byMonthDay.length <= 1 && byMonthDay.every((d) => WHOLE.test(d));
+    return (
+      (rrule.BYMONTH === undefined || WHOLE.test(rrule.BYMONTH)) &&
+      byMonthDay.length <= 1 &&
+      byMonthDay.every((d) => WHOLE.test(d))
+    );
   }
   return true;
 }
@@ -60,11 +65,19 @@ interface Civil {
 
 function civil(n: number): Civil {
   const d = new Date(n * DAY);
-  return { n, year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate(), weekday: d.getUTCDay() };
+  return {
+    n,
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+    weekday: d.getUTCDay(),
+  };
 }
 
-const dayNumber = (year: number, month: number, day: number) => Math.floor(Date.UTC(year, month - 1, day) / DAY);
-const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+const dayNumber = (year: number, month: number, day: number) =>
+  Math.floor(Date.UTC(year, month - 1, day) / DAY);
+const daysInMonth = (year: number, month: number) =>
+  new Date(Date.UTC(year, month, 0)).getUTCDate();
 
 /** Whether the rule lands on date `d`, for a series whose first date is `s`. COUNT, UNTIL and EXDATE are checked elsewhere. */
 function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
@@ -77,7 +90,8 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
 
     case "WEEKLY": {
       const days = list(rrule.BYDAY);
-      if (days.length > 0 ? !days.includes(WEEKDAYS[d.weekday]) : d.weekday !== s.weekday) return false;
+      if (days.length > 0 ? !days.includes(WEEKDAYS[d.weekday]) : d.weekday !== s.weekday)
+        return false;
       // 1 January 1970 was a Thursday, so day n is weekday (n + 4) % 7.
       const weekStart = WEEKDAYS.indexOf(rrule.WKST ?? "MO");
       const week = (c: Civil) => Math.floor((c.n + 4 - weekStart) / 7);
@@ -95,7 +109,11 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
         const nthFromEnd = -Math.ceil(-fromEnd / 7);
         return byDay.some((entry) => {
           const m = NTH_DAY.exec(entry);
-          return m !== null && m[2] === WEEKDAYS[d.weekday] && (Number(m[1]) === nth || Number(m[1]) === nthFromEnd);
+          return (
+            m !== null &&
+            m[2] === WEEKDAYS[d.weekday] &&
+            (Number(m[1]) === nth || Number(m[1]) === nthFromEnd)
+          );
         });
       }
       return d.day === s.day;
@@ -111,7 +129,8 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
   return false;
 }
 
-const yyyymmdd = (c: Civil) => `${c.year}${String(c.month).padStart(2, "0")}${String(c.day).padStart(2, "0")}`;
+const yyyymmdd = (c: Civil) =>
+  `${c.year}${String(c.month).padStart(2, "0")}${String(c.day).padStart(2, "0")}`;
 
 function lengthOf(ev: RawEvent, tz: string): number {
   return Math.max(0, ev.durationMs ?? toEpoch(ev.end, tz) - toEpoch(ev.start, tz));
@@ -131,13 +150,18 @@ export function untilOf(rrule: Record<string, string>, zone: string): number | u
  * is one. A repeating event keeps the clock time it was given in its own timezone, so it
  * does not drift when daylight saving changes. A rule that is not understood gives nothing.
  */
-export function occurrenceOn(ev: RawEvent, dayStart: number, tz: string): { start: number; end: number } | undefined {
+export function occurrenceOn(
+  ev: RawEvent,
+  dayStart: number,
+  tz: string,
+): { start: number; end: number } | undefined {
   const dayEnd = endOfDay(dayStart, tz);
   const first = toEpoch(ev.start, tz);
   const length = lengthOf(ev, tz);
   if (Number.isNaN(first)) return undefined;
 
-  const touches = (start: number) => start < dayEnd && (start + length > dayStart || (length === 0 && start >= dayStart));
+  const touches = (start: number) =>
+    start < dayEnd && (start + length > dayStart || (length === 0 && start >= dayStart));
 
   if (!ev.rrule) return touches(first) ? { start: first, end: first + length } : undefined;
   if (!isSupported(ev.rrule)) return undefined;
@@ -159,7 +183,17 @@ export function occurrenceOn(ev: RawEvent, dayStart: number, tz: string): { star
 
     const start = ev.start.dateOnly
       ? fromZoned({ year: d.year, month: d.month, day: d.day }, zone)
-      : fromZoned({ year: d.year, month: d.month, day: d.day, hour: wall.hour, minute: wall.minute, second: wall.second }, zone);
+      : fromZoned(
+          {
+            year: d.year,
+            month: d.month,
+            day: d.day,
+            hour: wall.hour,
+            minute: wall.minute,
+            second: wall.second,
+          },
+          zone,
+        );
     if (!touches(start)) continue;
     if (until !== undefined && start > until) continue;
 
@@ -169,7 +203,9 @@ export function occurrenceOn(ev: RawEvent, dayStart: number, tz: string): { star
       if (before >= count) continue;
     }
 
-    const excluded = ev.exdates.some((x) => (x.dateOnly ? x.value.slice(0, 8) === yyyymmdd(d) : toEpoch(x, tz) === start));
+    const excluded = ev.exdates.some((x) =>
+      x.dateOnly ? x.value.slice(0, 8) === yyyymmdd(d) : toEpoch(x, tz) === start,
+    );
     if (excluded) continue;
 
     return { start, end: start + length };

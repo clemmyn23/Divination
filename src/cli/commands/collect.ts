@@ -13,12 +13,16 @@ export function collectCommand(getCtx: () => Context, all: Source<any>[]): Comma
       if (only !== undefined) {
         chosen = chosen.filter((s) => s.id === only);
         if (chosen.length === 0) {
-          console.log(`${only} is not an enabled source (enabled: ${ctx.config.sources.join(", ") || "none"})`);
+          console.log(
+            `${only} is not an enabled source (enabled: ${ctx.config.sources.join(", ") || "none"})`,
+          );
           return 1;
         }
       }
       for (const envelope of await collectAll(chosen, ctx)) {
-        console.log(envelope.ok ? `${envelope.source}: ok` : `${envelope.source}: failed: ${envelope.error}`);
+        console.log(
+          envelope.ok ? `${envelope.source}: ok` : `${envelope.source}: failed: ${envelope.error}`,
+        );
       }
       return 0;
     },

@@ -2,11 +2,22 @@ import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
 import { loadConfig } from "../src/core/config.ts";
 import { createContext } from "../src/core/context.ts";
 import { createSecrets } from "../src/core/secrets.ts";
 import { writeJson } from "../src/core/store.ts";
-import type { AttentionItem, Context, Enricher, Envelope, Exec, Http, HttpInit, Source, View } from "../src/core/types.ts";
+import type {
+  AttentionItem,
+  Context,
+  Enricher,
+  Envelope,
+  Exec,
+  Http,
+  HttpInit,
+  Source,
+  View,
+} from "../src/core/types.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -21,7 +32,11 @@ export function tempRoot(local?: object | string): string {
   const root = mkdtempSync(join(tmpdir(), "divination-"));
   mkdirSync(join(root, "config"));
   cpSync(join(repoRoot, "config", "defaults.yaml"), join(root, "config", "defaults.yaml"));
-  if (local !== undefined) writeFileSync(join(root, "config", "local.yaml"), typeof local === "string" ? local : JSON.stringify(local));
+  if (local !== undefined)
+    writeFileSync(
+      join(root, "config", "local.yaml"),
+      typeof local === "string" ? local : JSON.stringify(local),
+    );
   return root;
 }
 
@@ -79,7 +94,7 @@ export function fakeTimers() {
     /** Run every interval that is still scheduled, once. */
     fire() {
       // oxlint-disable-next-line unicorn/no-useless-spread -- a callback may add or drop a timer while these run.
-    for (const fn of [...callbacks.values()]) fn();
+      for (const fn of [...callbacks.values()]) fn();
     },
   };
   return timers;
@@ -131,19 +146,32 @@ function isWithHeaders(v: unknown): v is { $data: unknown; $headers: Record<stri
  */
 export function fakeHttp(
   routes: Record<string, unknown | ((url: string) => unknown)>,
-): Http & { calls: string[]; sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] } {
+): Http & {
+  calls: string[];
+  sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[];
+} {
   const calls: string[] = [];
-  const sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] = []; // each request as it was made
+  const sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] =
+    []; // each request as it was made
   const keys = Object.keys(routes).toSorted((a, b) => b.length - a.length);
-  async function answerFor<T>(url: string, init: HttpInit = {}): Promise<{ data: T; headers: Headers }> {
+  async function answerFor<T>(
+    url: string,
+    init: HttpInit = {},
+  ): Promise<{ data: T; headers: Headers }> {
     calls.push(url);
-    sent.push({ url, method: init.method ?? "GET", ...(init.headers ? { headers: init.headers } : {}), ...(init.body !== undefined ? { body: init.body } : {}) });
+    sent.push({
+      url,
+      method: init.method ?? "GET",
+      ...(init.headers ? { headers: init.headers } : {}),
+      ...(init.body !== undefined ? { body: init.body } : {}),
+    });
     const key = keys.find((k) => url.startsWith(k));
     if (key === undefined) throw new Error(`fakeHttp: no route for ${url}`);
     const value = routes[key];
     const answer = typeof value === "function" ? (value as (url: string) => unknown)(url) : value;
     if (answer instanceof Error) throw answer;
-    if (isWithHeaders(answer)) return { data: answer.$data as T, headers: new Headers(answer.$headers) };
+    if (isWithHeaders(answer))
+      return { data: answer.$data as T, headers: new Headers(answer.$headers) };
     return { data: answer as T, headers: new Headers() };
   }
   return {

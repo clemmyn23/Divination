@@ -3,11 +3,16 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import type { Context } from "../core/types.ts";
+
 import { contextWith, fakeExec, tempRoot } from "../../test/helpers.ts";
+import type { Context } from "../core/types.ts";
 import { claudeCheck, runClaude } from "./claude.ts";
 
-const fixture = (name: string) => readFileSync(fileURLToPath(new URL(`../../test/fixtures/enrich/${name}`, import.meta.url)), "utf8");
+const fixture = (name: string) =>
+  readFileSync(
+    fileURLToPath(new URL(`../../test/fixtures/enrich/${name}`, import.meta.url)),
+    "utf8",
+  );
 
 const promptFile = join(tempRoot(), "prompt.md");
 writeFileSync(promptFile, "Return the number doubled.");
@@ -24,7 +29,14 @@ test("runClaude builds the command and reads the structured field", async () => 
 
   const args = exec.calls[0];
   assert.deepEqual(args.slice(0, 3), ["claude", "-p", "Return the number doubled."]);
-  for (const flag of ["--output-format", "--verbose", "--include-partial-messages", "--strict-mcp-config", "--no-session-persistence", "--json-schema"]) {
+  for (const flag of [
+    "--output-format",
+    "--verbose",
+    "--include-partial-messages",
+    "--strict-mcp-config",
+    "--no-session-persistence",
+    "--json-schema",
+  ]) {
     assert.ok(args.includes(flag), flag);
   }
   assert.equal(args[args.indexOf("--output-format") + 1], "stream-json");
@@ -37,42 +49,82 @@ test("runClaude builds the command and reads the structured field", async () => 
 test("allowed tools go last, so they cannot swallow another argument", async () => {
   const { ctx, exec } = withClaude(fixture("claude-output.json"));
   await runClaude(ctx, { ...req, allowedTools: ["Bash(gh pr diff:*)", "Bash(gh pr view:*)"] });
-  assert.deepEqual(exec.calls[0].slice(-3), ["--allowedTools", "Bash(gh pr diff:*)", "Bash(gh pr view:*)"]);
+  assert.deepEqual(exec.calls[0].slice(-3), [
+    "--allowedTools",
+    "Bash(gh pr diff:*)",
+    "Bash(gh pr view:*)",
+  ]);
 });
 
 test("without a structured field the result text is parsed, code fences and all", async () => {
-  const plain = JSON.stringify({ type: "result", is_error: false, result: '```json\n{"doubled": 4}\n```' });
+  const plain = JSON.stringify({
+    type: "result",
+    is_error: false,
+    result: '```json\n{"doubled": 4}\n```',
+  });
   assert.deepEqual(await runClaude(withClaude(plain).ctx, req), { doubled: 4 });
 });
 
 test("runClaude rejects on failure or unparseable output", async () => {
   await assert.rejects(runClaude(withClaude("", 1).ctx, req), /claude failed/);
   await assert.rejects(runClaude(withClaude("not json").ctx, req), /claude failed/);
-  const prose = JSON.stringify({ type: "result", is_error: false, result: "Sure! The answer is 4." });
+  const prose = JSON.stringify({
+    type: "result",
+    is_error: false,
+    result: "Sure! The answer is 4.",
+  });
   await assert.rejects(runClaude(withClaude(prose).ctx, req), /claude failed/);
 });
 
 test("an expired login is reported in the CLI's own words", async () => {
   // This fixture is the real output from a machine whose CLI login had lapsed (exit code 1).
-  await assert.rejects(runClaude(withClaude(fixture("claude-auth-failure.json"), 1).ctx, req), /Failed to authenticate/);
+  await assert.rejects(
+    runClaude(withClaude(fixture("claude-auth-failure.json"), 1).ctx, req),
+    /Failed to authenticate/,
+  );
 });
 
 test("a run stopped at its spending limit says so and names the setting", async () => {
   // The shape seen from real runs: exit code 1, a result line with no text, the cost just past the limit.
-  const stopped = JSON.stringify({ type: "result", subtype: "error_max_budget_usd", is_error: true, total_cost_usd: 0.5072767, num_turns: 15 });
+  const stopped = JSON.stringify({
+    type: "result",
+    subtype: "error_max_budget_usd",
+    is_error: true,
+    total_cost_usd: 0.5072767,
+    num_turns: 15,
+  });
   const exec = fakeExec({ "claude -p": { stdout: stopped, code: 1 } });
   const ctx = contextWith({ enrich: { maxBudgetUsd: 0.5 } }, { exec });
-  await assert.rejects(runClaude(ctx, req), { message: "claude failed: stopped at the $0.50 spending limit for one call (enrich.maxBudgetUsd)" });
+  await assert.rejects(runClaude(ctx, req), {
+    message:
+      "claude failed: stopped at the $0.50 spending limit for one call (enrich.maxBudgetUsd)",
+  });
 
   // Without the CLI naming the reason, a cost at or past the limit and no answer says the same.
-  const unnamed = JSON.stringify({ type: "result", is_error: true, total_cost_usd: 0.5, num_turns: 9 });
-  const ctx2 = contextWith({ enrich: { maxBudgetUsd: 0.5 } }, { exec: fakeExec({ "claude -p": { stdout: unnamed, code: 1 } }) });
+  const unnamed = JSON.stringify({
+    type: "result",
+    is_error: true,
+    total_cost_usd: 0.5,
+    num_turns: 9,
+  });
+  const ctx2 = contextWith(
+    { enrich: { maxBudgetUsd: 0.5 } },
+    { exec: fakeExec({ "claude -p": { stdout: unnamed, code: 1 } }) },
+  );
   await assert.rejects(runClaude(ctx2, req), /stopped at the \$0\.50 spending limit/);
 });
 
 test("a failure the CLI gives a reason code for, and no words, is reported by that code", async () => {
-  const stopped = JSON.stringify({ type: "result", subtype: "error_max_turns", is_error: true, total_cost_usd: 0.01, num_turns: 40 });
-  await assert.rejects(runClaude(withClaude(stopped, 1).ctx, req), { message: "claude failed: error_max_turns" });
+  const stopped = JSON.stringify({
+    type: "result",
+    subtype: "error_max_turns",
+    is_error: true,
+    total_cost_usd: 0.01,
+    num_turns: 40,
+  });
+  await assert.rejects(runClaude(withClaude(stopped, 1).ctx, req), {
+    message: "claude failed: error_max_turns",
+  });
 });
 
 test("a timeout says so", async () => {
@@ -81,30 +133,62 @@ test("a timeout says so", async () => {
 
 test("a run that was stopped says so, and is logged as stopped, not as a failure", async () => {
   const logged: [string, Record<string, unknown>][] = [];
-  const ctx = contextWith({}, { exec: fakeExec({ "claude -p": { stdout: "", code: 130 } }), log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
+  const ctx = contextWith(
+    {},
+    {
+      exec: fakeExec({ "claude -p": { stdout: "", code: 130 } }),
+      log: (event, fields) => logged.push([event, { ...(fields as object) }]),
+    },
+  );
   await assert.rejects(runClaude(ctx, req), { message: "claude was stopped" });
   const [event, end] = logged.at(-1)!;
   assert.deepEqual([event, end.ok, end.stopped, "error" in end], ["llm", false, true, false]);
 });
 
 test("a Claude call is logged at start and end with its model, tools, time, cost and answer, and never its input", async () => {
-  const stdout = JSON.stringify({ type: "result", is_error: false, structured_output: { doubled: 4 }, duration_ms: 4200, total_cost_usd: 0.0312, num_turns: 3 });
+  const stdout = JSON.stringify({
+    type: "result",
+    is_error: false,
+    structured_output: { doubled: 4 },
+    duration_ms: 4200,
+    total_cost_usd: 0.0312,
+    num_turns: 3,
+  });
   const exec = fakeExec({ "claude -p": { stdout } });
   const logged: [string, Record<string, unknown>][] = [];
-  const ctx = contextWith({}, { exec, log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
-  await runClaude(ctx, { ...req, input: "private thread text", allowedTools: ["Bash(gh pr view:*)"] });
+  const ctx = contextWith(
+    {},
+    { exec, log: (event, fields) => logged.push([event, { ...(fields as object) }]) },
+  );
+  await runClaude(ctx, {
+    ...req,
+    input: "private thread text",
+    allowedTools: ["Bash(gh pr view:*)"],
+  });
 
-  assert.deepEqual(logged[0], ["llm-start", { model: "haiku", prompt: "prompt.md", tools: ["Bash(gh pr view:*)"] }]);
+  assert.deepEqual(logged[0], [
+    "llm-start",
+    { model: "haiku", prompt: "prompt.md", tools: ["Bash(gh pr view:*)"] },
+  ]);
   const [event, end] = logged[1];
   assert.equal(event, "llm");
-  assert.deepEqual({ ...end, ms: 0 }, { ok: true, ms: 0, model: "haiku", costUsd: 0.0312, turns: 3, output: '{\n  "doubled": 4\n}' });
+  assert.deepEqual(
+    { ...end, ms: 0 },
+    { ok: true, ms: 0, model: "haiku", costUsd: 0.0312, turns: 3, output: '{\n  "doubled": 4\n}' },
+  );
   assert.equal(typeof end.ms, "number");
   assert.ok(!JSON.stringify(logged).includes("private thread text"));
 });
 
 test("a failed Claude call is logged with its error, and a very long answer is cut", async () => {
   const logged: [string, Record<string, unknown>][] = [];
-  const failing = contextWith({}, { exec: fakeExec({ "claude -p": { stdout: fixture("claude-auth-failure.json"), code: 1 } }), log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
+  const failing = contextWith(
+    {},
+    {
+      exec: fakeExec({ "claude -p": { stdout: fixture("claude-auth-failure.json"), code: 1 } }),
+      log: (event, fields) => logged.push([event, { ...(fields as object) }]),
+    },
+  );
   await assert.rejects(runClaude(failing, req));
   const end = logged.find(([event]) => event === "llm")![1];
   assert.equal(end.ok, false);
@@ -113,7 +197,16 @@ test("a failed Claude call is logged with its error, and a very long answer is c
 
   const long: [string, Record<string, unknown>][] = [];
   const stdout = JSON.stringify({ is_error: false, structured_output: { text: "x".repeat(9000) } });
-  await runClaude(contextWith({}, { exec: fakeExec({ "claude -p": { stdout } }), log: (event, fields) => long.push([event, { ...(fields as object) }]) }), req);
+  await runClaude(
+    contextWith(
+      {},
+      {
+        exec: fakeExec({ "claude -p": { stdout } }),
+        log: (event, fields) => long.push([event, { ...(fields as object) }]),
+      },
+    ),
+    req,
+  );
   const output = String(long.find(([event]) => event === "llm")![1].output);
   assert.equal(output.length, 4000);
   assert.ok(output.endsWith("…"));
@@ -127,7 +220,10 @@ test("a Claude run is given only the built-in tools its prompt names, and none w
   assert.equal(bare[bare.indexOf("--tools") + 1], "");
 
   const some = fakeExec({ "claude -p": { stdout } });
-  await runClaude(contextWith({}, { exec: some }), { ...req, allowedTools: ["Bash(gh pr diff:*)", "Bash(gh pr view:*)", "Read"] });
+  await runClaude(contextWith({}, { exec: some }), {
+    ...req,
+    allowedTools: ["Bash(gh pr diff:*)", "Bash(gh pr view:*)", "Read"],
+  });
   const args = some.calls[0];
   assert.equal(args[args.indexOf("--tools") + 1], "Bash,Read");
   assert.ok(args.indexOf("--tools") < args.indexOf("--allowedTools")); // --allowedTools takes everything after it
@@ -137,14 +233,37 @@ test("a Claude run is given only the built-in tools its prompt names, and none w
 
 const events = (...list: object[]) => list.map((e) => JSON.stringify(e)).join("\n") + "\n";
 const INIT = { type: "system", subtype: "init", model: "claude-haiku-4-5" };
-const RESULT = { type: "result", subtype: "success", is_error: false, structured_output: { doubled: 4 }, total_cost_usd: 0.01, num_turns: 2 };
-const delta = (text: string) => ({ type: "stream_event", event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } } });
-const said = (...content: object[]) => ({ type: "assistant", message: { role: "assistant", content } });
+const RESULT = {
+  type: "result",
+  subtype: "success",
+  is_error: false,
+  structured_output: { doubled: 4 },
+  total_cost_usd: 0.01,
+  num_turns: 2,
+};
+const delta = (text: string) => ({
+  type: "stream_event",
+  event: { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } },
+});
+const said = (...content: object[]) => ({
+  type: "assistant",
+  message: { role: "assistant", content },
+});
 
 function watched(table: Parameters<typeof fakeExec>[0][string]) {
   const logged: [string, Record<string, unknown>][] = [];
-  const ctx = contextWith({}, { exec: fakeExec({ "claude -p": table }), log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
-  return { ctx, logged, during: () => logged.filter(([event]) => event === "llm-text" || event === "llm-tool") };
+  const ctx = contextWith(
+    {},
+    {
+      exec: fakeExec({ "claude -p": table }),
+      log: (event, fields) => logged.push([event, { ...(fields as object) }]),
+    },
+  );
+  return {
+    ctx,
+    logged,
+    during: () => logged.filter(([event]) => event === "llm-text" || event === "llm-tool"),
+  };
 }
 
 test("the answer is the result line at the end of the stream", async () => {
@@ -159,13 +278,24 @@ test("what Claude writes and the tools it uses are reported as they arrive", asy
     delta("the diff."),
     said({ type: "text", text: "Reading the diff." }),
     said({ type: "tool_use", id: "t1", name: "Bash", input: { command: "gh pr diff 12" } }),
-    { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "diff --git a/x b/x" }] } },
+    {
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "t1", content: "diff --git a/x b/x" }],
+      },
+    },
     delta("Done."),
     said({ type: "text", text: "Done." }),
     RESULT,
   );
   // Cut in awkward places: a chunk can end in the middle of a line.
-  const chunks = [stdout.slice(0, 70), stdout.slice(70, 71), stdout.slice(71, 400), stdout.slice(400)];
+  const chunks = [
+    stdout.slice(0, 70),
+    stdout.slice(70, 71),
+    stdout.slice(71, 400),
+    stdout.slice(400),
+  ];
   const { ctx, during } = watched({ chunks });
   assert.deepEqual(await runClaude(ctx, req), { doubled: 4 });
   assert.deepEqual(during(), [
@@ -177,7 +307,16 @@ test("what Claude writes and the tools it uses are reported as they arrive", asy
 });
 
 test("when no partial chunks come, each whole message is reported once", async () => {
-  const { ctx, during } = watched({ stdout: events(INIT, said({ type: "text", text: "Hello." }, { type: "tool_use", id: "t1", name: "Read", input: { file_path: "a.md" } }), RESULT) });
+  const { ctx, during } = watched({
+    stdout: events(
+      INIT,
+      said(
+        { type: "text", text: "Hello." },
+        { type: "tool_use", id: "t1", name: "Read", input: { file_path: "a.md" } },
+      ),
+      RESULT,
+    ),
+  });
   await runClaude(ctx, req);
   assert.deepEqual(during(), [
     ["llm-text", { text: "Hello.", start: true }],
@@ -188,7 +327,13 @@ test("when no partial chunks come, each whole message is reported once", async (
 test("a tool's input is cut short in the log, and what a tool returned is never logged", async () => {
   const stdout = events(
     said({ type: "tool_use", id: "t1", name: "Read", input: { file_path: "x".repeat(500) } }),
-    { type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t1", content: "secret file body" }] } },
+    {
+      type: "user",
+      message: {
+        role: "user",
+        content: [{ type: "tool_result", tool_use_id: "t1", content: "secret file body" }],
+      },
+    },
     RESULT,
   );
   const { ctx, logged, during } = watched({ stdout });
@@ -201,7 +346,10 @@ test("a tool's input is cut short in the log, and what a tool returned is never 
 
 test("a logged-out stream fails in the CLI's own words, and the error is not shown as something Claude wrote", async () => {
   // The first three lines are cut down from the real output of a CLI whose login had lapsed (exit code 1).
-  const { ctx, logged, during } = watched({ stdout: fixture("claude-stream-auth-failure.jsonl"), code: 1 });
+  const { ctx, logged, during } = watched({
+    stdout: fixture("claude-stream-auth-failure.jsonl"),
+    code: 1,
+  });
   await assert.rejects(runClaude(ctx, req), /Failed to authenticate/);
   assert.deepEqual(during(), []);
   assert.equal(logged.find(([event]) => event === "llm")![1].turns, 1);
@@ -211,7 +359,10 @@ test("a logged-out stream fails in the CLI's own words, and the error is not sho
 
 test("a run that may use connectors is not started with --strict-mcp-config, which shuts connectors out too, and still gets no built-in tools", async () => {
   const exec = fakeExec({ "claude -p": { stdout: events(RESULT) } });
-  const tools = ["mcp__claude_ai_Slack__slack_read_channel", "mcp__claude_ai_Slack__slack_read_thread"];
+  const tools = [
+    "mcp__claude_ai_Slack__slack_read_channel",
+    "mcp__claude_ai_Slack__slack_read_thread",
+  ];
   await runClaude(contextWith({}, { exec }), { ...req, connectors: true, allowedTools: tools });
   const args = exec.calls.find((call) => call[1] === "-p")!;
   assert.ok(!args.includes("--strict-mcp-config"));
@@ -236,11 +387,21 @@ const MCP_LIST = [
   "playwright: npx @playwright/mcp@latest - ✗ Failed to connect",
   "",
 ].join("\n");
-const SLACK_TOOLS = ["mcp__claude_ai_Slack__slack_read_channel", "mcp__claude_ai_Slack__slack_read_thread"];
+const SLACK_TOOLS = [
+  "mcp__claude_ai_Slack__slack_read_channel",
+  "mcp__claude_ai_Slack__slack_read_thread",
+];
 type Settings = { disableAllHooks?: boolean; deniedMcpServers?: { serverName: string }[] };
 const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]) as Settings;
-const shutOut = (args: string[]) => (settingsOf(args).deniedMcpServers ?? []).map((s) => s.serverName);
-const listing = (...names: string[]) => ["Checking MCP server health…", "", ...names.map((name) => `${name}: https://example.test/mcp - ✔ Connected`), ""].join("\n");
+const shutOut = (args: string[]) =>
+  (settingsOf(args).deniedMcpServers ?? []).map((s) => s.serverName);
+const listing = (...names: string[]) =>
+  [
+    "Checking MCP server health…",
+    "",
+    ...names.map((name) => `${name}: https://example.test/mcp - ✔ Connected`),
+    "",
+  ].join("\n");
 
 /**
  * A stand-in for the CLI: `mcp list` answers with whatever `servers` says is left once the
@@ -252,18 +413,34 @@ function cli(servers: (shutOut: string[]) => string | undefined) {
     calls.push({ args, env: opts?.env });
     if (args.includes("-p")) return { code: 0, stdout: events(RESULT), stderr: "" };
     const stdout = servers(args.includes("--settings") ? shutOut(args) : []);
-    return stdout === undefined ? { code: 1, stdout: "", stderr: "" } : { code: 0, stdout, stderr: "" };
+    return stdout === undefined
+      ? { code: 1, stdout: "", stderr: "" }
+      : { code: 0, stdout, stderr: "" };
   };
-  return { exec, calls, runs: () => calls.filter((c) => c.args.includes("-p")), lists: () => calls.filter((c) => !c.args.includes("-p")) };
+  return {
+    exec,
+    calls,
+    runs: () => calls.filter((c) => c.args.includes("-p")),
+    lists: () => calls.filter((c) => !c.args.includes("-p")),
+  };
 }
 
 test("a connector run shuts out every MCP server but the one its tools belong to", async () => {
   const c = cli((gone) => (gone.length === 0 ? MCP_LIST : listing("claude.ai Slack")));
-  await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS });
+  await runClaude(contextWith({}, { exec: c.exec }), {
+    ...req,
+    connectors: true,
+    allowedTools: SLACK_TOOLS,
+  });
 
   assert.deepEqual(c.calls[0].args, ["mcp", "list"]);
   const args = c.runs()[0].args;
-  assert.deepEqual(shutOut(args), ["claude.ai Ada - Agency Custom Connector", "claude.ai Google Calendar", "code-knowledge-graph", "playwright"]);
+  assert.deepEqual(shutOut(args), [
+    "claude.ai Ada - Agency Custom Connector",
+    "claude.ai Google Calendar",
+    "code-knowledge-graph",
+    "playwright",
+  ]);
   assert.ok(!args.includes("--strict-mcp-config"));
   assert.ok(args.indexOf("--settings") < args.indexOf("--allowedTools")); // --allowedTools takes everything after it
 });
@@ -272,12 +449,22 @@ test("servers that only appear once others are shut out are found by listing aga
   // Shutting out one server can uncover another of the same service that it had been standing in for.
   const c = cli((gone) => {
     if (gone.length === 0) return listing("claude.ai Slack", "figma", "playwright");
-    if (!gone.includes("plugin:figma:figma")) return listing("claude.ai Slack", "plugin:figma:figma");
+    if (!gone.includes("plugin:figma:figma"))
+      return listing("claude.ai Slack", "plugin:figma:figma");
     if (!gone.includes("claude.ai Figma")) return listing("claude.ai Slack", "claude.ai Figma");
     return listing("claude.ai Slack");
   });
-  await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS });
-  assert.deepEqual(shutOut(c.runs()[0].args), ["figma", "playwright", "plugin:figma:figma", "claude.ai Figma"]);
+  await runClaude(contextWith({}, { exec: c.exec }), {
+    ...req,
+    connectors: true,
+    allowedTools: SLACK_TOOLS,
+  });
+  assert.deepEqual(shutOut(c.runs()[0].args), [
+    "figma",
+    "playwright",
+    "plugin:figma:figma",
+    "claude.ai Figma",
+  ]);
   assert.equal(c.lists().length, 4);
 });
 
@@ -291,15 +478,28 @@ test("the servers are listed once and remembered for the next connector run", as
   assert.deepEqual(shutOut(c.runs()[1].args), shutOut(c.runs()[0].args));
 
   // A run that needs a different server works its own list out.
-  await runClaude(ctx, { ...req, connectors: true, allowedTools: ["mcp__claude_ai_Google_Calendar__list_events"] });
+  await runClaude(ctx, {
+    ...req,
+    connectors: true,
+    allowedTools: ["mcp__claude_ai_Google_Calendar__list_events"],
+  });
   assert.ok(c.lists().length > listed);
   assert.ok(shutOut(c.runs()[2].args).includes("claude.ai Slack"));
 });
 
 test("a connector run waits for its connector before the first turn, so its tools are there", async () => {
   const c = cli(() => listing("claude.ai Slack"));
-  await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS, env: { EXTRA: "1" } });
-  assert.deepEqual(c.runs()[0].env, { EXTRA: "1", MCP_CONNECTION_NONBLOCKING: "0", MCP_CONNECT_TIMEOUT_MS: "30000" });
+  await runClaude(contextWith({}, { exec: c.exec }), {
+    ...req,
+    connectors: true,
+    allowedTools: SLACK_TOOLS,
+    env: { EXTRA: "1" },
+  });
+  assert.deepEqual(c.runs()[0].env, {
+    EXTRA: "1",
+    MCP_CONNECTION_NONBLOCKING: "0",
+    MCP_CONNECT_TIMEOUT_MS: "30000",
+  });
 
   const plain = cli(() => undefined);
   await runClaude(contextWith({}, { exec: plain.exec }), req);
@@ -316,18 +516,33 @@ test("a run with no connectors does not list the MCP servers: it loads none anyw
 
 test("when the servers cannot be listed, or none matches the run's tools, none is shut out", async () => {
   const unlisted = cli(() => undefined);
-  assert.deepEqual(await runClaude(contextWith({}, { exec: unlisted.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS }), { doubled: 4 });
+  assert.deepEqual(
+    await runClaude(contextWith({}, { exec: unlisted.exec }), {
+      ...req,
+      connectors: true,
+      allowedTools: SLACK_TOOLS,
+    }),
+    { doubled: 4 },
+  );
   assert.equal(settingsOf(unlisted.runs()[0].args).deniedMcpServers, undefined);
 
   // Shutting out everything would leave the run with no way to do its job.
   const renamed = cli(() => MCP_LIST);
-  await runClaude(contextWith({}, { exec: renamed.exec }), { ...req, connectors: true, allowedTools: ["mcp__some_other_name__read"] });
+  await runClaude(contextWith({}, { exec: renamed.exec }), {
+    ...req,
+    connectors: true,
+    allowedTools: ["mcp__some_other_name__read"],
+  });
   assert.equal(settingsOf(renamed.runs()[0].args).deniedMcpServers, undefined);
 });
 
 test("a listing that fails part-way keeps what was already found", async () => {
   const c = cli((gone) => (gone.length === 0 ? MCP_LIST : undefined));
-  await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS });
+  await runClaude(contextWith({}, { exec: c.exec }), {
+    ...req,
+    connectors: true,
+    allowedTools: SLACK_TOOLS,
+  });
   assert.equal(shutOut(c.runs()[0].args).length, 4);
 });
 
@@ -346,21 +561,55 @@ test("a note for this run is added after the prompt file's text", async () => {
 });
 
 test("tools the run was refused are named in the log, so a wrong tool name in config can be found", async () => {
-  const stdout = events({ ...RESULT, permission_denials: [{ tool_name: "mcp__claude_ai_Slack__slack_send_message" }, { tool_name: "Bash" }, { tool_name: "Bash" }] });
+  const stdout = events({
+    ...RESULT,
+    permission_denials: [
+      { tool_name: "mcp__claude_ai_Slack__slack_send_message" },
+      { tool_name: "Bash" },
+      { tool_name: "Bash" },
+    ],
+  });
   const { ctx, logged } = watched({ stdout });
   await runClaude(ctx, req);
-  assert.deepEqual(logged.find(([event]) => event === "llm")![1].denied, ["mcp__claude_ai_Slack__slack_send_message", "Bash"]);
+  assert.deepEqual(logged.find(([event]) => event === "llm")![1].denied, [
+    "mcp__claude_ai_Slack__slack_send_message",
+    "Bash",
+  ]);
 });
 
 test("the tokens a run used are logged, on a failure too", async () => {
-  const usage = { input_tokens: 1200, cache_creation_input_tokens: 30_000, cache_read_input_tokens: 400_000, output_tokens: 950 };
+  const usage = {
+    input_tokens: 1200,
+    cache_creation_input_tokens: 30_000,
+    cache_read_input_tokens: 400_000,
+    output_tokens: 950,
+  };
   const ok = watched({ stdout: events(INIT, { ...RESULT, usage }) });
   await runClaude(ok.ctx, req);
-  assert.deepEqual(ok.logged.find(([event]) => event === "llm")![1].tokens, { in: 1200, cacheWrite: 30_000, cacheRead: 400_000, out: 950 });
+  assert.deepEqual(ok.logged.find(([event]) => event === "llm")![1].tokens, {
+    in: 1200,
+    cacheWrite: 30_000,
+    cacheRead: 400_000,
+    out: 950,
+  });
 
-  const stopped = watched({ stdout: events(INIT, { type: "result", subtype: "error_max_budget_usd", is_error: true, total_cost_usd: 9, usage }), code: 1 });
+  const stopped = watched({
+    stdout: events(INIT, {
+      type: "result",
+      subtype: "error_max_budget_usd",
+      is_error: true,
+      total_cost_usd: 9,
+      usage,
+    }),
+    code: 1,
+  });
   await assert.rejects(runClaude(stopped.ctx, req));
-  assert.deepEqual(stopped.logged.find(([event]) => event === "llm")![1].tokens, { in: 1200, cacheWrite: 30_000, cacheRead: 400_000, out: 950 });
+  assert.deepEqual(stopped.logged.find(([event]) => event === "llm")![1].tokens, {
+    in: 1200,
+    cacheWrite: 30_000,
+    cacheRead: 400_000,
+    out: 950,
+  });
 
   const none = watched({ stdout: events(INIT, RESULT) });
   await runClaude(none.ctx, req);
@@ -370,27 +619,49 @@ test("the tokens a run used are logged, on a failure too", async () => {
 test("what a run loaded before it began is logged as counts, with the MCP servers by name", async () => {
   const init = {
     ...INIT,
-    tools: ["mcp__claude_ai_Slack__slack_read_channel", "mcp__claude_ai_Slack__slack_read_thread", "mcp__playwright__browser_click"],
-    mcp_servers: [{ name: "claude.ai Slack", status: "connected" }, { name: "playwright", status: "connected" }],
+    tools: [
+      "mcp__claude_ai_Slack__slack_read_channel",
+      "mcp__claude_ai_Slack__slack_read_thread",
+      "mcp__playwright__browser_click",
+    ],
+    mcp_servers: [
+      { name: "claude.ai Slack", status: "connected" },
+      { name: "playwright", status: "connected" },
+    ],
     skills: ["review-queue", "start-coding"],
     plugins: [{ name: "figma", path: "/somewhere/private" }],
   };
   const { ctx, logged } = watched({ stdout: events(init, RESULT) });
   await runClaude(ctx, req);
-  assert.deepEqual(logged.find(([event]) => event === "llm-loaded")![1], { tools: 3, servers: ["claude.ai Slack", "playwright"], skills: 2, plugins: 1 });
+  assert.deepEqual(logged.find(([event]) => event === "llm-loaded")![1], {
+    tools: 3,
+    servers: ["claude.ai Slack", "playwright"],
+    skills: 2,
+    plugins: 1,
+  });
 
   // The start-up line of a run that names nothing still counts as nothing loaded.
   const bare = watched({ stdout: events(INIT, RESULT) });
   await runClaude(bare.ctx, req);
-  assert.deepEqual(bare.logged.find(([event]) => event === "llm-loaded")![1], { tools: 0, servers: [], skills: 0, plugins: 0 });
+  assert.deepEqual(bare.logged.find(([event]) => event === "llm-loaded")![1], {
+    tools: 0,
+    servers: [],
+    skills: 0,
+    plugins: 0,
+  });
 });
 
 // Doctor: can Refresh now's Claude reads run at all
 
 test("the doctor's Claude check says whether the CLI is signed in, and how to fix it", async () => {
-  const check = (entry: Parameters<typeof fakeExec>[0][string]) => claudeCheck(contextWith({}, { exec: fakeExec({ "claude auth status": entry }) }));
+  const check = (entry: Parameters<typeof fakeExec>[0][string]) =>
+    claudeCheck(contextWith({}, { exec: fakeExec({ "claude auth status": entry }) }));
 
-  assert.deepEqual(await check({ stdout: '{"loggedIn": true, "authMethod": "claude.ai"}' }), { name: "claude", ok: true, detail: "the claude CLI is signed in" });
+  assert.deepEqual(await check({ stdout: '{"loggedIn": true, "authMethod": "claude.ai"}' }), {
+    name: "claude",
+    ok: true,
+    detail: "the claude CLI is signed in",
+  });
   assert.deepEqual(await check({ stdout: '{"loggedIn": false, "authMethod": "none"}', code: 1 }), {
     name: "claude",
     ok: false,
@@ -403,7 +674,14 @@ test("the doctor's Claude check says whether the CLI is signed in, and how to fi
 
 test("a run can be given a folder, its own budget and restricted mode", async () => {
   const { ctx, exec } = withClaude(fixture("claude-output.json"));
-  await runClaude(ctx, { ...req, cwd: "/work/tree", maxBudgetUsd: 3, budgetSetting: "github.fix.maxBudgetUsd", restricted: true, allowedTools: ["Read", "Edit"] });
+  await runClaude(ctx, {
+    ...req,
+    cwd: "/work/tree",
+    maxBudgetUsd: 3,
+    budgetSetting: "github.fix.maxBudgetUsd",
+    restricted: true,
+    allowedTools: ["Read", "Edit"],
+  });
   const args = exec.calls[0];
   assert.equal(exec.opts[0]!.cwd, "/work/tree");
   assert.ok(args.includes("--restricted"));
@@ -420,11 +698,21 @@ test("without those the run is as before: no folder, the usual budget, not restr
 });
 
 test("a run stopped at its own budget names that budget's setting", async () => {
-  const stopped = JSON.stringify({ type: "result", subtype: "error_max_budget_usd", is_error: true, total_cost_usd: 3.01, num_turns: 30 });
-  const ctx = contextWith({}, { exec: fakeExec({ "claude -p": { stdout: stopped, code: 1 } }) });
-  await assert.rejects(runClaude(ctx, { ...req, maxBudgetUsd: 3, budgetSetting: "github.fix.maxBudgetUsd" }), {
-    message: "claude failed: stopped at the $3.00 spending limit for one call (github.fix.maxBudgetUsd)",
+  const stopped = JSON.stringify({
+    type: "result",
+    subtype: "error_max_budget_usd",
+    is_error: true,
+    total_cost_usd: 3.01,
+    num_turns: 30,
   });
+  const ctx = contextWith({}, { exec: fakeExec({ "claude -p": { stdout: stopped, code: 1 } }) });
+  await assert.rejects(
+    runClaude(ctx, { ...req, maxBudgetUsd: 3, budgetSetting: "github.fix.maxBudgetUsd" }),
+    {
+      message:
+        "claude failed: stopped at the $3.00 spending limit for one call (github.fix.maxBudgetUsd)",
+    },
+  );
 });
 
 test("a quiet run reports a tool by its file path only, and none of what Claude writes", async () => {
@@ -432,8 +720,22 @@ test("a quiet run reports a tool by its file path only, and none of what Claude 
     INIT,
     delta("The log says line 223 "),
     said({ type: "text", text: "The log says line 223 is wrong." }),
-    said({ type: "tool_use", id: "t1", name: "Edit", input: { file_path: "src/Writer.cs", old_string: "private secret body", new_string: "other secret body" } }),
-    said({ type: "tool_use", id: "t2", name: "Grep", input: { pattern: "secret pattern", path: "src" } }),
+    said({
+      type: "tool_use",
+      id: "t1",
+      name: "Edit",
+      input: {
+        file_path: "src/Writer.cs",
+        old_string: "private secret body",
+        new_string: "other secret body",
+      },
+    }),
+    said({
+      type: "tool_use",
+      id: "t2",
+      name: "Grep",
+      input: { pattern: "secret pattern", path: "src" },
+    }),
     said({ type: "tool_use", id: "t3", name: "Glob", input: { pattern: "**/*.cs" } }),
     RESULT,
   );
@@ -452,7 +754,12 @@ test("the cost is reported when the run ends, whether it worked or not", async (
   const seen: { costUsd?: number }[] = [];
   const good = events({ ...RESULT, total_cost_usd: 0.42 });
   await runClaude(withClaude(good).ctx, { ...req, onUsage: (u) => seen.push(u) });
-  const bad = JSON.stringify({ type: "result", subtype: "error_max_turns", is_error: true, total_cost_usd: 0.07 });
+  const bad = JSON.stringify({
+    type: "result",
+    subtype: "error_max_turns",
+    is_error: true,
+    total_cost_usd: 0.07,
+  });
   await assert.rejects(runClaude(withClaude(bad, 1).ctx, { ...req, onUsage: (u) => seen.push(u) }));
   assert.deepEqual(seen, [{ costUsd: 0.42 }, { costUsd: 0.07 }]);
 });

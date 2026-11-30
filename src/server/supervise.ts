@@ -76,7 +76,9 @@ export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop: (
         end();
         resolve(code);
       } else {
-        deps.log(`divination: the server stopped (exit ${code}); waiting for a change to start it again`);
+        deps.log(
+          `divination: the server stopped (exit ${code}); waiting for a change to start it again`,
+        );
       }
     });
   }

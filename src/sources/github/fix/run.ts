@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+
 import type { Context } from "../../../core/types.ts";
 import { type Github, createGithub } from "../client.ts";
 import { ciState } from "../collect.ts";
@@ -70,7 +71,11 @@ class Stop extends Error {
  * it (see git.ts). However it ends, the worktree is removed. Nothing a log or a file
  * says reaches `ctx.log`: only step names, check names and Claude's own summary.
  */
-export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> = {}): Promise<FixResult> {
+export async function fixOne(
+  ctx: Context,
+  key: string,
+  deps: Partial<FixDeps> = {},
+): Promise<FixResult> {
   const ask = deps.ask ?? askForFix;
   const fix = ctx.config.github.fix;
   const noHooks = noHooksDir(ctx);
@@ -111,7 +116,9 @@ export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> =
     what = found;
     checks = what === "ci" ? failingChecks(runs, combined) : [];
 
-    const used = chain(readAttempts(ctx)[key] ?? [], headSha).filter((attempt) => attempt.ranClaude).length;
+    const used = chain(readAttempts(ctx)[key] ?? [], headSha).filter(
+      (attempt) => attempt.ranClaude,
+    ).length;
     if (used >= fix.maxAttempts) return refuse(tried(fix.maxAttempts));
     mkdirSync(noHooks, { recursive: true });
     await checkClone(git, clone, ctx.config.github.host, repo);
@@ -122,7 +129,15 @@ export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> =
   // ---- The attempt. From here on, whatever happens is recorded. ----
   ctx.log("fix-start", { key, what });
   const step = (name: string) => ctx.log("fix-step", { key, step: name });
-  const attempt: Attempt = { at: ctx.now(), what, checks: checks.map((check) => check.name), startSha: headSha, outcome: "failed", text: "", ranClaude: false };
+  const attempt: Attempt = {
+    at: ctx.now(),
+    what,
+    checks: checks.map((check) => check.name),
+    startSha: headSha,
+    outcome: "failed",
+    text: "",
+    ranClaude: false,
+  };
   const dir = join(workRoot(ctx), worktreeName(key));
   let made = false;
 
@@ -132,12 +147,14 @@ export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> =
     let logs: CheckLog[] = [];
     if (what === "ci") {
       logs = await readLogs(ctx, checks, key);
-      if (!logs.some((entry) => entry.log !== undefined)) throw new Stop("failed", "could not read any failing log");
+      if (!logs.some((entry) => entry.log !== undefined))
+        throw new Stop("failed", "could not read any failing log");
     }
 
     step("making the worktree");
     const fetched = await fetchBranches(git, clone, headRef, baseRef);
-    if (fetched.headSha !== headSha) throw new Stop("failed", "the branch moved before the fix started");
+    if (fetched.headSha !== headSha)
+      throw new Stop("failed", "the branch moved before the fix started");
     mkdirSync(workRoot(ctx), { recursive: true });
     made = true; // from here a half-made worktree is removed too
     const tree = await addWorktree(git, clone, dir, headSha);
@@ -165,7 +182,8 @@ export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> =
     });
     // Git never reads the worktree's .git file again, so a changed one can do nothing. It
     // still means something tried to steer git, and nothing from this run is kept.
-    if (tampered(tree)) throw new Stop("failed", "the worktree's .git file was changed, so the fix was thrown away");
+    if (tampered(tree))
+      throw new Stop("failed", "the worktree's .git file was changed, so the fix was thrown away");
     if (answer.outcome === "cannot") throw new Stop("gave-up", answer.reason);
 
     step("checking the change");
@@ -174,11 +192,20 @@ export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> =
     const marked = await markersLeft(git, tree, conflicted);
     if (marked.length > 0) throw new Stop("failed", `${marked[0]} still has conflict markers`);
     const forbidden = touched(changed, fix.neverTouch);
-    if (forbidden) throw new Stop("failed", `the fix changed ${forbidden}, which a fix may not touch`);
-    if (changed.length > fix.maxFiles) throw new Stop("failed", `the fix changed ${changed.length} files; the limit is ${fix.maxFiles}`);
+    if (forbidden)
+      throw new Stop("failed", `the fix changed ${forbidden}, which a fix may not touch`);
+    if (changed.length > fix.maxFiles)
+      throw new Stop(
+        "failed",
+        `the fix changed ${changed.length} files; the limit is ${fix.maxFiles}`,
+      );
 
     step("committing");
-    const sha = await commitAll(git, tree, commitMessage(what, { title, headRef, baseRef }, attempt.checks, answer.summary));
+    const sha = await commitAll(
+      git,
+      tree,
+      commitMessage(what, { title, headRef, baseRef }, attempt.checks, answer.summary),
+    );
     step("pushing");
     await push(git, tree, headRef);
 

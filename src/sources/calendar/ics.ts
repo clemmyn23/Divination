@@ -55,7 +55,11 @@ const TIME = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/;
 
 function icsTime(value: string, params: Record<string, string>): IcsTime {
   const v = value.trim();
-  return { value: v, ...(params.TZID ? { tzid: params.TZID } : {}), dateOnly: params.VALUE === "DATE" || /^\d{8}$/.test(v) };
+  return {
+    value: v,
+    ...(params.TZID ? { tzid: params.TZID } : {}),
+    dateOnly: params.VALUE === "DATE" || /^\d{8}$/.test(v),
+  };
 }
 
 const zoneKnown = new Map<string, boolean>();
@@ -114,7 +118,11 @@ function parseRule(value: string): Record<string, string> {
   const rule: Record<string, string> = {};
   for (const part of value.split(";")) {
     const eq = part.indexOf("=");
-    if (eq > 0) rule[part.slice(0, eq).trim().toUpperCase()] = part.slice(eq + 1).trim().toUpperCase();
+    if (eq > 0)
+      rule[part.slice(0, eq).trim().toUpperCase()] = part
+        .slice(eq + 1)
+        .trim()
+        .toUpperCase();
   }
   return rule;
 }
@@ -156,7 +164,10 @@ function finish(draft: Draft): RawEvent | undefined {
  * is skipped. `myEmail` finds my own answer on the attendee list.
  */
 export function parseIcs(text: string, myEmail: string): RawEvent[] {
-  const lines = text.replace(/\r\n?/g, "\n").replace(/\n[ \t]/g, "").split("\n");
+  const lines = text
+    .replace(/\r\n?/g, "\n")
+    .replace(/\n[ \t]/g, "")
+    .split("\n");
   const me = myEmail.trim().toLowerCase();
   const events: RawEvent[] = [];
   let draft: Draft | undefined;
@@ -213,7 +224,14 @@ export function parseIcs(text: string, myEmail: string): RawEvent[] {
         draft.status = line.value.trim().toUpperCase();
         break;
       case "ATTENDEE":
-        if (me && line.value.trim().toLowerCase().replace(/^mailto:/, "") === me && line.params.PARTSTAT) {
+        if (
+          me &&
+          line.value
+            .trim()
+            .toLowerCase()
+            .replace(/^mailto:/, "") === me &&
+          line.params.PARTSTAT
+        ) {
           draft.myPartstat = line.params.PARTSTAT.toUpperCase();
         }
         break;

@@ -1,5 +1,6 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
+
 import { collectSource, isClaudeFed, timerMinutes } from "../core/pipeline.ts";
 import { readJson, writeJson } from "../core/store.ts";
 import type { Context, Source } from "../core/types.ts";
@@ -14,7 +15,8 @@ export function claudeFed(ctx: Context, sources: Source<any>[]): Source<any>[] {
 
 // My choices from the page are kept in `out/state.json`, beside the live switch.
 const statePath = (ctx: Context) => join(ctx.paths.out, "state.json");
-const readState = (ctx: Context) => readJson<{ reads?: Record<string, unknown> }>(statePath(ctx), {});
+const readState = (ctx: Context) =>
+  readJson<{ reads?: Record<string, unknown> }>(statePath(ctx), {});
 
 /**
  * Whether Refresh now has Claude read this source: my own choice from the page where I
@@ -71,7 +73,11 @@ function inboxTime(ctx: Context, id: string): number | undefined {
  * Returns what went wrong, one line per reason, naming the sources it stopped. A read
  * that was held back is not a failure.
  */
-export function createFeeder(): (ctx: Context, sources: Source<any>[], reading?: Reading) => Promise<string[]> {
+export function createFeeder(): (
+  ctx: Context,
+  sources: Source<any>[],
+  reading?: Reading,
+) => Promise<string[]> {
   const startedAt = new Map<string, number>();
   const finishedAt = new Map<string, number>();
 

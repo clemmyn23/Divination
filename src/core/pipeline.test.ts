@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test } from "node:test";
+
 import { NOW, contextWith, fakeSource } from "../../test/helpers.ts";
 import { ConfigError } from "./config.ts";
 import { collectAll, collectSource, enabledSources, readEnvelope } from "./pipeline.ts";
@@ -34,14 +35,24 @@ test("failed collect keeps last good data", async () => {
 
 test("a later success clears the error", async () => {
   const ctx = contextWith();
-  await collectSource(fakeSource({ collect: async () => { throw new Error("boom"); } }), ctx);
+  await collectSource(
+    fakeSource({
+      collect: async () => {
+        throw new Error("boom");
+      },
+    }),
+    ctx,
+  );
   const env = await collectSource(fakeSource({ collect: async () => ({ n: 2 }) }), ctx);
   assert.deepEqual([env.ok, env.error, env.data], [true, undefined, { n: 2 }]);
 });
 
 test("invalid data is rejected like a failure", async () => {
   const ctx = contextWith();
-  const source = fakeSource({ collect: async () => ({}), validate: () => ["prs missing", "login missing"] });
+  const source = fakeSource({
+    collect: async () => ({}),
+    validate: () => ["prs missing", "login missing"],
+  });
   const env = await collectSource(source, ctx);
   assert.deepEqual([env.ok, env.error, env.data], [false, "prs missing; login missing", null]);
 });
@@ -95,14 +106,29 @@ test("inbox data is as old as its file, not as new as the last look at it", asyn
 
 test("one failing source does not stop the others", async () => {
   const ctx = contextWith();
-  const a = fakeSource({ id: "a", collect: async () => { throw new Error("boom"); } });
+  const a = fakeSource({
+    id: "a",
+    collect: async () => {
+      throw new Error("boom");
+    },
+  });
   const b = fakeSource({ id: "b", collect: async () => 1 });
-  assert.deepEqual((await collectAll([a, b], ctx)).map((e) => e.ok), [false, true]);
+  assert.deepEqual(
+    (await collectAll([a, b], ctx)).map((e) => e.ok),
+    [false, true],
+  );
 });
 
 test("something thrown that is not an Error still gives a readable message", async () => {
   const ctx = contextWith();
-  const env = await collectSource(fakeSource({ collect: async () => { throw "plain string"; } }), ctx);
+  const env = await collectSource(
+    fakeSource({
+      collect: async () => {
+        throw "plain string";
+      },
+    }),
+    ctx,
+  );
   assert.equal(env.error, "plain string");
 });
 
@@ -123,7 +149,10 @@ test("enabled sources follow the config order", () => {
   const a = fakeSource({ id: "a" });
   const b = fakeSource({ id: "b" });
   const c = fakeSource({ id: "c" });
-  assert.deepEqual(enabledSources(ctx.config, [a, b, c]).map((s) => s.id), ["b", "a"]);
+  assert.deepEqual(
+    enabledSources(ctx.config, [a, b, c]).map((s) => s.id),
+    ["b", "a"],
+  );
 });
 
 test("unknown source id in config is a config error", () => {
@@ -136,15 +165,28 @@ test("unknown source id in config is a config error", () => {
 
 test("collecting a source is logged when it starts and when it ends, with how long it took", async () => {
   const logged: [string, Record<string, unknown>][] = [];
-  const ctx = contextWith({}, { log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
+  const ctx = contextWith(
+    {},
+    { log: (event, fields) => logged.push([event, { ...(fields as object) }]) },
+  );
   await collectSource(fakeSource({ collect: async () => ({ n: 1 }) }), ctx);
-  await collectSource(fakeSource({ collect: async () => { throw new Error("boom"); } }), ctx);
-  assert.deepEqual(logged.map(([event, f]) => [event, f.source, f.ok, f.error]), [
-    ["collect-start", "fake", undefined, undefined],
-    ["collect", "fake", true, undefined],
-    ["collect-start", "fake", undefined, undefined],
-    ["collect", "fake", false, "boom"],
-  ]);
+  await collectSource(
+    fakeSource({
+      collect: async () => {
+        throw new Error("boom");
+      },
+    }),
+    ctx,
+  );
+  assert.deepEqual(
+    logged.map(([event, f]) => [event, f.source, f.ok, f.error]),
+    [
+      ["collect-start", "fake", undefined, undefined],
+      ["collect", "fake", true, undefined],
+      ["collect-start", "fake", undefined, undefined],
+      ["collect", "fake", false, "boom"],
+    ],
+  );
   assert.equal(typeof logged[1][1].ms, "number");
   assert.equal(logged[1][1].at, NOW);
 });

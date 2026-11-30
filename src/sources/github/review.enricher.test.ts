@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { NOW, contextWith, fakeExec } from "../../../test/helpers.ts";
 import { hashOf } from "../../enrich/cache.ts";
 import { github } from "./index.ts";
@@ -31,24 +32,45 @@ function pr(number: number, bucket: Bucket): PullRequest {
 
 const DATA: GithubData = { login: "me", prs: [pr(1, "review_now"), pr(2, "blocked")] };
 
-const good = { summary: "Fine.", verdict: "comment", findings: [{ file: "a.ts", line: "3", severity: "nit", comment: "Rename `x`." }] };
+const good = {
+  summary: "Fine.",
+  verdict: "comment",
+  findings: [{ file: "a.ts", line: "3", severity: "nit", comment: "Rename `x`." }],
+};
 
 function withReview(output: unknown) {
   const stdout = JSON.stringify({ type: "result", is_error: false, structured_output: output });
   const exec = fakeExec({ "claude -p": { stdout } });
-  return { ctx: contextWith({ github: { host: "git.example.com", review: { model: "sonnet" } } }, { exec }), exec };
+  return {
+    ctx: contextWith(
+      { github: { host: "git.example.com", review: { model: "sonnet" } } },
+      { exec },
+    ),
+    exec,
+  };
 }
 
 test("review items are the PRs that need you, keyed by head", () => {
   const { ctx } = withReview(good);
   const items = prReview.items(DATA, ctx);
-  assert.deepEqual(items.map((i) => i.key), ["o/r#1@aaa111"]);
+  assert.deepEqual(
+    items.map((i) => i.key),
+    ["o/r#1@aaa111"],
+  );
   assert.equal(items[0].hash, hashOf("o/r#1@aaa111"));
-  assert.deepEqual(items[0].input, { repo: "o/r", number: 1, title: "Change 1", request: "rotation" });
+  assert.deepEqual(items[0].input, {
+    repo: "o/r",
+    number: 1,
+    title: "Change 1",
+    request: "rotation",
+  });
 });
 
 test("the GitHub source offers the review enricher", () => {
-  assert.deepEqual(github.enrichers?.map((e) => e.id), ["pr-review"]);
+  assert.deepEqual(
+    github.enrichers?.map((e) => e.id),
+    ["pr-review"],
+  );
 });
 
 test("a review is asked for with read-only gh tools on the configured host", async () => {
@@ -65,14 +87,28 @@ test("a review is asked for with read-only gh tools on the configured host", asy
 
 test("a review in the wrong shape is an error to report, never something to show", async () => {
   // Dropping it silently would leave the button doing nothing after a long wait.
-  for (const bad of [{ summary: "x" }, { ...good, verdict: "merge it" }, { ...good, findings: [{ file: "a.ts" }] }, "text"]) {
+  for (const bad of [
+    { summary: "x" },
+    { ...good, verdict: "merge it" },
+    { ...good, findings: [{ file: "a.ts" }] },
+    "text",
+  ]) {
     const { ctx } = withReview(bad);
-    await assert.rejects(prReview.run(prReview.items(DATA, ctx), ctx), /wrong shape|claude failed/, JSON.stringify(bad));
+    await assert.rejects(
+      prReview.run(prReview.items(DATA, ctx), ctx),
+      /wrong shape|claude failed/,
+      JSON.stringify(bad),
+    );
   }
 });
 
 test("a failing call is an error for the button to report", async () => {
-  const exec = fakeExec({ "claude -p": { code: 1, stdout: JSON.stringify({ is_error: true, result: "Failed to authenticate" }) } });
+  const exec = fakeExec({
+    "claude -p": {
+      code: 1,
+      stdout: JSON.stringify({ is_error: true, result: "Failed to authenticate" }),
+    },
+  });
   const ctx = contextWith({ github: { host: "git.example.com" } }, { exec });
   await assert.rejects(prReview.run(prReview.items(DATA, ctx), ctx), /Failed to authenticate/);
 });

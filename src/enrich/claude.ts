@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
+
 import type { Check, Context } from "../core/types.ts";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
@@ -70,7 +71,12 @@ interface CliOutput {
   /** Tool calls the run tried and was refused. */
   permission_denials?: { tool_name?: unknown }[];
   /** Tokens over the whole run. Most of what is read usually comes from the cache. */
-  usage?: { input_tokens?: unknown; cache_creation_input_tokens?: unknown; cache_read_input_tokens?: unknown; output_tokens?: unknown };
+  usage?: {
+    input_tokens?: unknown;
+    cache_creation_input_tokens?: unknown;
+    cache_read_input_tokens?: unknown;
+    output_tokens?: unknown;
+  };
 }
 
 /** One line of the CLI's `stream-json` output. Only the parts read here are named. */
@@ -88,17 +94,26 @@ interface CliEvent {
   event?: { type?: string; delta?: { type?: string; text?: string } };
 }
 
-const cut = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 1)}…`);
+const cut = (text: string, max: number) =>
+  text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 
 /** A tool call in a few words: the command for Bash, otherwise its input as JSON, cut short. */
 function toolDetail(name: string, input: unknown, quiet = false): string {
   if (quiet) {
     const given = input as { file_path?: unknown; path?: unknown } | null;
-    const path = typeof given?.file_path === "string" ? given.file_path : typeof given?.path === "string" ? given.path : "";
+    const path =
+      typeof given?.file_path === "string"
+        ? given.file_path
+        : typeof given?.path === "string"
+          ? given.path
+          : "";
     return cut(path, TOOL_DETAIL_MAX);
   }
   const command = (input as { command?: unknown } | null)?.command;
-  return cut(name === "Bash" && typeof command === "string" ? command : (JSON.stringify(input) ?? ""), TOOL_DETAIL_MAX);
+  return cut(
+    name === "Bash" && typeof command === "string" ? command : (JSON.stringify(input) ?? ""),
+    TOOL_DETAIL_MAX,
+  );
 }
 
 /**
@@ -115,20 +130,32 @@ function watchStream(log: Context["log"], quiet = false): (chunk: string) => voi
   /** The names in a list whose entries are names or objects with one. */
   const names = (list: unknown) =>
     (Array.isArray(list) ? list : [])
-      .map((entry) => (typeof entry === "string" ? entry : (entry as { name?: unknown } | null)?.name))
+      .map((entry) =>
+        typeof entry === "string" ? entry : (entry as { name?: unknown } | null)?.name,
+      )
       .filter((name): name is string => typeof name === "string");
 
   const onEvent = (event: CliEvent) => {
     if (event.type === "system") {
       // Counts only, and the servers by name: a plugin's entry carries paths on this machine.
       if (event.subtype === "init") {
-        log("llm-loaded", { tools: count(event.tools), servers: names(event.mcp_servers), skills: count(event.skills), plugins: count(event.plugins) });
+        log("llm-loaded", {
+          tools: count(event.tools),
+          servers: names(event.mcp_servers),
+          skills: count(event.skills),
+          plugins: count(event.plugins),
+        });
       }
       return;
     }
     if (event.type === "stream_event") {
       const delta = event.event?.delta;
-      if (!quiet && event.event?.type === "content_block_delta" && delta?.type === "text_delta" && delta.text) {
+      if (
+        !quiet &&
+        event.event?.type === "content_block_delta" &&
+        delta?.type === "text_delta" &&
+        delta.text
+      ) {
         log("llm-text", midText ? { text: delta.text } : { text: delta.text, start: true });
         midText = true;
       }
@@ -137,8 +164,10 @@ function watchStream(log: Context["log"], quiet = false): (chunk: string) => voi
     if (event.type !== "assistant" || event.is_api_error_message) return;
     for (const block of event.message?.content ?? []) {
       // Text that already arrived in pieces is not repeated when the whole message follows.
-      if (block.type === "text" && block.text && !midText && !quiet) log("llm-text", { text: block.text, start: true });
-      if (block.type === "tool_use" && block.name) log("llm-tool", { name: block.name, detail: toolDetail(block.name, block.input, quiet) });
+      if (block.type === "text" && block.text && !midText && !quiet)
+        log("llm-text", { text: block.text, start: true });
+      if (block.type === "tool_use" && block.name)
+        log("llm-tool", { name: block.name, detail: toolDetail(block.name, block.input, quiet) });
     }
     midText = false;
   };
@@ -156,7 +185,8 @@ function watchStream(log: Context["log"], quiet = false): (chunk: string) => voi
 
 /** The run's result: the last `result` line of a stream, or the output as one JSON value. */
 function resultOf(stdout: string): CliOutput | undefined {
-  const isObject = (v: unknown): v is CliOutput => typeof v === "object" && v !== null && !Array.isArray(v);
+  const isObject = (v: unknown): v is CliOutput =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
   const whole = parseJson(stdout);
   if (isObject(whole)) return whole;
   const lines = stdout.split("\n");
@@ -183,7 +213,13 @@ const shutOutCache = new Map<string, { at: number; names: string[] }>();
 
 /** The servers `claude mcp list` shows once the given ones are shut out, or nothing when it fails. */
 async function listServers(ctx: Context, shutOut: string[]): Promise<string[] | undefined> {
-  const settings = shutOut.length > 0 ? ["--settings", JSON.stringify({ deniedMcpServers: shutOut.map((serverName) => ({ serverName })) })] : [];
+  const settings =
+    shutOut.length > 0
+      ? [
+          "--settings",
+          JSON.stringify({ deniedMcpServers: shutOut.map((serverName) => ({ serverName })) }),
+        ]
+      : [];
   const res = await ctx.exec("claude", [...settings, "mcp", "list"], { timeoutMs: 60_000 });
   if (res.code !== 0) return undefined;
   // Each server is one line: "<name>: <address or command> - <state>".
@@ -205,7 +241,8 @@ async function listServers(ctx: Context, shutOut: string[]): Promise<string[] | 
  */
 async function serversToShutOut(ctx: Context, tools: string[]): Promise<string[]> {
   // A tool is named mcp__<server>__<tool>, with the server's name spelt in letters, digits, _ and -.
-  const wanted = (server: string) => tools.some((tool) => tool.startsWith(`mcp__${server.replace(/[^a-zA-Z0-9_-]/g, "_")}__`));
+  const wanted = (server: string) =>
+    tools.some((tool) => tool.startsWith(`mcp__${server.replace(/[^a-zA-Z0-9_-]/g, "_")}__`));
   const key = `${ctx.root}\n${[...tools].toSorted().join(" ")}`;
   const known = shutOutCache.get(key);
   if (known && ctx.now() - known.at < HOUR) return known.names;
@@ -229,15 +266,24 @@ async function serversToShutOut(ctx: Context, tools: string[]): Promise<string[]
  * Why a run failed, in the most useful words there are: the CLI's own, else that it ran
  * into the spending limit, else its reason code, else what it wrote as an error.
  */
-function whyItFailed(out: CliOutput | undefined, res: { code: number; stderr: string }, budgetUsd: number, setting: string): string {
+function whyItFailed(
+  out: CliOutput | undefined,
+  res: { code: number; stderr: string },
+  budgetUsd: number,
+  setting: string,
+): string {
   if (typeof out?.result === "string" && out.result !== "") return out.result;
   // A run that reaches the limit is stopped with no answer and no words of its own.
   const spent = typeof out?.total_cost_usd === "number" ? out.total_cost_usd : 0;
   if (out?.subtype === "error_max_budget_usd" || (out !== undefined && spent >= budgetUsd)) {
     return `stopped at the $${budgetUsd.toFixed(2)} spending limit for one call (${setting})`;
   }
-  if (typeof out?.subtype === "string" && out.subtype !== "" && out.subtype !== "success") return out.subtype;
-  return res.stderr.trim().slice(0, 200) || (res.code !== 0 ? `exit code ${res.code}` : "its output had no result");
+  if (typeof out?.subtype === "string" && out.subtype !== "" && out.subtype !== "success")
+    return out.subtype;
+  return (
+    res.stderr.trim().slice(0, 200) ||
+    (res.code !== 0 ? `exit code ${res.code}` : "its output had no result")
+  );
 }
 
 /** JSON from a model's text answer, which may be wrapped in a code fence. */
@@ -284,23 +330,44 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
   ];
   // Only the built-in tools the prompt names exist for the run ("" means none at all), so
   // text in a PR or a thread cannot talk it into reading local files.
-  const builtIn = [...new Set((req.allowedTools ?? []).map((tool) => tool.split("(")[0]).filter((name) => !name.startsWith("mcp__")))];
+  const builtIn = [
+    ...new Set(
+      (req.allowedTools ?? [])
+        .map((tool) => tool.split("(")[0])
+        .filter((name) => !name.startsWith("mcp__")),
+    ),
+  ];
   args.push("--tools", builtIn.join(","));
 
   // Logged for the page's activity view: what was asked of which model, how long it took,
   // what it cost and what came back. The input is never logged.
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
-  ctx.log("llm-start", { model: req.model, prompt: basename(req.promptFile), tools: req.allowedTools ?? [] });
+  ctx.log("llm-start", {
+    model: req.model,
+    prompt: basename(req.promptFile),
+    tools: req.allowedTools ?? [],
+  });
 
   // The machine's hooks add their own text to a run, and none of it is for these prompts.
   const shutOut = req.connectors ? await serversToShutOut(ctx, req.allowedTools ?? []) : [];
-  args.push("--settings", JSON.stringify({ disableAllHooks: true, ...(shutOut.length > 0 ? { deniedMcpServers: shutOut.map((serverName) => ({ serverName })) } : {}) }));
+  args.push(
+    "--settings",
+    JSON.stringify({
+      disableAllHooks: true,
+      ...(shutOut.length > 0
+        ? { deniedMcpServers: shutOut.map((serverName) => ({ serverName })) }
+        : {}),
+    }),
+  );
   // Last on purpose: this flag takes every argument that follows it.
-  if (req.allowedTools && req.allowedTools.length > 0) args.push("--allowedTools", ...req.allowedTools);
+  if (req.allowedTools && req.allowedTools.length > 0)
+    args.push("--allowedTools", ...req.allowedTools);
   // A lean run starts before its connector has connected, and would begin with no tools at
   // all. These make it wait, for up to half a minute.
-  const env = req.connectors ? { ...req.env, MCP_CONNECTION_NONBLOCKING: "0", MCP_CONNECT_TIMEOUT_MS: "30000" } : req.env;
+  const env = req.connectors
+    ? { ...req.env, MCP_CONNECTION_NONBLOCKING: "0", MCP_CONNECT_TIMEOUT_MS: "30000" }
+    : req.env;
 
   let out: CliOutput | undefined;
   const usage = () => ({
@@ -314,11 +381,20 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     const u = out?.usage;
     if (typeof u !== "object" || u === null) return undefined;
     const n = (v: unknown) => (typeof v === "number" ? v : 0);
-    return { in: n(u.input_tokens), cacheWrite: n(u.cache_creation_input_tokens), cacheRead: n(u.cache_read_input_tokens), out: n(u.output_tokens) };
+    return {
+      in: n(u.input_tokens),
+      cacheWrite: n(u.cache_creation_input_tokens),
+      cacheRead: n(u.cache_read_input_tokens),
+      out: n(u.output_tokens),
+    };
   };
   /** Each tool the run was refused, once. A name here that the prompt needs means `allowedTools` is wrong. */
   const denied = () => [
-    ...new Set((Array.isArray(out?.permission_denials) ? out.permission_denials : []).map((d) => d?.tool_name).filter((name): name is string => typeof name === "string")),
+    ...new Set(
+      (Array.isArray(out?.permission_denials) ? out.permission_denials : [])
+        .map((d) => d?.tool_name)
+        .filter((name): name is string => typeof name === "string"),
+    ),
   ];
 
   try {
@@ -339,17 +415,27 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     }
 
     let answer: unknown;
-    if (typeof out.structured_output === "object" && out.structured_output !== null) answer = out.structured_output;
+    if (typeof out.structured_output === "object" && out.structured_output !== null)
+      answer = out.structured_output;
     else {
       answer = typeof out.result === "string" ? jsonFromText(out.result) : undefined;
       if (answer === undefined) throw new Error("claude failed: the answer was not JSON");
     }
 
     const text = JSON.stringify(answer, null, 2);
-    ctx.log("llm", { ok: true, ms: elapsed(), model: req.model, ...usage(), output: cut(text, LOG_MAX) });
+    ctx.log("llm", {
+      ok: true,
+      ms: elapsed(),
+      model: req.model,
+      ...usage(),
+      output: cut(text, LOG_MAX),
+    });
     return answer;
   } catch (e) {
-    const how = e instanceof Stopped ? { stopped: true } : { error: e instanceof Error ? e.message : String(e) };
+    const how =
+      e instanceof Stopped
+        ? { stopped: true }
+        : { error: e instanceof Error ? e.message : String(e) };
     ctx.log("llm", { ok: false, ms: elapsed(), model: req.model, ...usage(), ...how });
     throw e;
   } finally {
@@ -364,7 +450,13 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
 export async function claudeCheck(ctx: Context): Promise<Check> {
   const res = await ctx.exec("claude", ["auth", "status"], { timeoutMs: 15_000 });
   const status = parseJson(res.stdout) as { loggedIn?: unknown } | undefined;
-  if (typeof status?.loggedIn !== "boolean") return { name: "claude", ok: false, detail: "the claude CLI could not be run", fix: "install Claude Code, then run claude in a terminal" };
+  if (typeof status?.loggedIn !== "boolean")
+    return {
+      name: "claude",
+      ok: false,
+      detail: "the claude CLI could not be run",
+      fix: "install Claude Code, then run claude in a terminal",
+    };
   if (status.loggedIn) return { name: "claude", ok: true, detail: "the claude CLI is signed in" };
   return {
     name: "claude",

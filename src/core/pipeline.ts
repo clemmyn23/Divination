@@ -1,4 +1,5 @@
 import { statSync } from "node:fs";
+
 import { cacheGet } from "../enrich/cache.ts";
 import { ConfigError } from "./config.ts";
 import { readDone } from "./done.ts";
@@ -11,7 +12,9 @@ export function enabledSources(config: Config, all: Source<any>[]): Source<any>[
     const source = all.find((s) => s.id === id);
     if (!source) {
       const known = all.map((s) => s.id).join(", ") || "none";
-      throw new ConfigError(`config problems:\n- sources names "${id}", which is not a known source (known: ${known})`);
+      throw new ConfigError(
+        `config problems:\n- sources names "${id}", which is not a known source (known: ${known})`,
+      );
     }
     return source;
   });
@@ -54,11 +57,15 @@ export function claudeReadsUnasked(config: Config, id: string): boolean {
 
 /** The source's data and when it was gathered. Inbox data is as old as the file it came from. */
 async function gather(source: Source<any>, ctx: Context): Promise<{ data: unknown; at: number }> {
-  if (transportOf(ctx.config, source.id) !== "inbox") return { data: await source.collect(ctx), at: ctx.now() };
+  if (transportOf(ctx.config, source.id) !== "inbox")
+    return { data: await source.collect(ctx), at: ctx.now() };
   const path = ctx.paths.inbox(source.id);
   const dropped = readDropped(path, "inbox file");
   if (dropped === undefined || dropped === null) throw new Error("inbox file missing");
-  return { data: source.fromInbox ? source.fromInbox(dropped, ctx) : dropped, at: Math.round(statSync(path).mtimeMs) };
+  return {
+    data: source.fromInbox ? source.fromInbox(dropped, ctx) : dropped,
+    at: Math.round(statSync(path).mtimeMs),
+  };
 }
 
 /**

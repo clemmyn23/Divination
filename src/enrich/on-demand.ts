@@ -26,10 +26,14 @@ export async function enrichOnDemand(
   const envelope = readEnvelope(source, ctx);
   if (envelope.data === null) throw new Error(`no data for ${source.id}`);
 
-  const items = enricher.items(envelope.data, ctx).filter((item) => key === "all" || item.key === key);
+  const items = enricher
+    .items(envelope.data, ctx)
+    .filter((item) => key === "all" || item.key === key);
   if (items.length === 0) throw new Error(`nothing to enrich for ${key}`);
 
-  const waiting = opts.again ? items : items.filter((item) => cacheGet(ctx, enricher.id, item.hash) === undefined);
+  const waiting = opts.again
+    ? items
+    : items.filter((item) => cacheGet(ctx, enricher.id, item.hash) === undefined);
   const cached = items.length - waiting.length;
   if (waiting.length === 0) return { ran: 0, cached };
 

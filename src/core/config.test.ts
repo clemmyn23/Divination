@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+
 import { tempRoot } from "../../test/helpers.ts";
 import { loadConfig } from "./config.ts";
 
@@ -35,18 +36,31 @@ test("config problems are all listed", () => {
 
 test("inboxStaleAfterMinutes defaults to twelve hours and must be a positive number", () => {
   assert.equal(loadConfig(tempRoot()).inboxStaleAfterMinutes, 720);
-  assert.throws(() => loadConfig(tempRoot({ inboxStaleAfterMinutes: 0 })), /inboxStaleAfterMinutes/);
-  assert.throws(() => loadConfig(tempRoot({ inboxStaleAfterMinutes: "720" })), /inboxStaleAfterMinutes/);
+  assert.throws(
+    () => loadConfig(tempRoot({ inboxStaleAfterMinutes: 0 })),
+    /inboxStaleAfterMinutes/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ inboxStaleAfterMinutes: "720" })),
+    /inboxStaleAfterMinutes/,
+  );
 });
 
-const NO_CREW = { rotationTeam: "", members: [], reviewChannel: { channelId: "", skipReactions: ["octagonal_sign", "eyes"] } };
+const NO_CREW = {
+  rotationTeam: "",
+  members: [],
+  reviewChannel: { channelId: "", skipReactions: ["octagonal_sign", "eyes"] },
+};
 
 test("the review crew is one block, and by default there is no crew", () => {
   assert.deepEqual(loadConfig(tempRoot()).github.crew, NO_CREW);
 });
 
 test("the crew block is optional: left out, emptied or set to nothing all mean no crew", () => {
-  assert.deepEqual(loadConfig(tempRoot({ github: { host: "git.example.com" } })).github.crew, NO_CREW);
+  assert.deepEqual(
+    loadConfig(tempRoot({ github: { host: "git.example.com" } })).github.crew,
+    NO_CREW,
+  );
   assert.deepEqual(loadConfig(tempRoot({ github: { crew: {} } })).github.crew, NO_CREW);
   assert.deepEqual(loadConfig(tempRoot({ github: { crew: null } })).github.crew, NO_CREW);
   assert.deepEqual(loadConfig(tempRoot("github:\n  crew:\n")).github.crew, NO_CREW);
@@ -55,28 +69,62 @@ test("the crew block is optional: left out, emptied or set to nothing all mean n
 test("a crew may be given in part", () => {
   const crew = loadConfig(tempRoot({ github: { crew: { members: ["sha", "kit"] } } })).github.crew;
   assert.deepEqual(crew, { ...NO_CREW, members: ["sha", "kit"] });
-  const whole = { rotationTeam: "frontend-crew", members: ["ana"], reviewChannel: { channelId: "C1", skipReactions: ["no_entry"] } };
+  const whole = {
+    rotationTeam: "frontend-crew",
+    members: ["ana"],
+    reviewChannel: { channelId: "C1", skipReactions: ["no_entry"] },
+  };
   assert.deepEqual(loadConfig(tempRoot({ github: { crew: whole } })).github.crew, whole);
 });
 
 test("the crew's settings are checked", () => {
-  assert.throws(() => loadConfig(tempRoot({ github: { crew: "javascript" } })), /github\.crew must be a block of settings/);
-  assert.throws(() => loadConfig(tempRoot({ github: { crew: { members: "sha" } } })), /github\.crew\.members/);
-  assert.throws(() => loadConfig(tempRoot({ github: { crew: { members: ["sha", 7] } } })), /github\.crew\.members/);
-  assert.throws(() => loadConfig(tempRoot({ github: { crew: { rotationTeam: 7 } } })), /github\.crew\.rotationTeam/);
-  assert.throws(() => loadConfig(tempRoot({ github: { crew: { reviewChannel: { channelId: 7 } } } })), /github\.crew\.reviewChannel\.channelId/);
-  assert.throws(() => loadConfig(tempRoot({ github: { crew: { reviewChannel: { skipReactions: "eyes" } } } })), /github\.crew\.reviewChannel\.skipReactions/);
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crew: "javascript" } })),
+    /github\.crew must be a block of settings/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crew: { members: "sha" } } })),
+    /github\.crew\.members/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crew: { members: ["sha", 7] } } })),
+    /github\.crew\.members/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crew: { rotationTeam: 7 } } })),
+    /github\.crew\.rotationTeam/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crew: { reviewChannel: { channelId: 7 } } } })),
+    /github\.crew\.reviewChannel\.channelId/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crew: { reviewChannel: { skipReactions: "eyes" } } } })),
+    /github\.crew\.reviewChannel\.skipReactions/,
+  );
 });
 
 test("a crew setting left at its old place is pointed to its new one", () => {
-  assert.throws(() => loadConfig(tempRoot({ github: { rotationTeam: "frontend-crew" } })), /github\.rotationTeam has moved to github\.crew\.rotationTeam/);
-  assert.throws(() => loadConfig(tempRoot({ github: { crewMembers: ["sha"] } })), /github\.crewMembers has moved to github\.crew\.members/);
-  assert.throws(() => loadConfig(tempRoot({ github: { slackSignal: { channelId: "C1" } } })), /github\.slackSignal has moved to github\.crew\.reviewChannel/);
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { rotationTeam: "frontend-crew" } })),
+    /github\.rotationTeam has moved to github\.crew\.rotationTeam/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { crewMembers: ["sha"] } })),
+    /github\.crewMembers has moved to github\.crew\.members/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { slackSignal: { channelId: "C1" } } })),
+    /github\.slackSignal has moved to github\.crew\.reviewChannel/,
+  );
 });
 
 test("muted Slack authors default to none and must be a list of names", () => {
   assert.deepEqual(loadConfig(tempRoot()).slack.muteAuthors, []);
-  assert.throws(() => loadConfig(tempRoot({ slack: { muteAuthors: "Google Calendar" } })), /slack\.muteAuthors/);
+  assert.throws(
+    () => loadConfig(tempRoot({ slack: { muteAuthors: "Google Calendar" } })),
+    /slack\.muteAuthors/,
+  );
 });
 
 test("the Slack team id defaults to empty and must be a string", () => {
@@ -114,15 +162,24 @@ test("a local config holding only comments changes nothing", () => {
 });
 
 test("a YAML mistake names the file and the line", () => {
-  assert.throws(() => loadConfig(tempRoot("me:\n  name: Sam\n name: again\n")), /config\/local\.yaml is not valid YAML: .*line 3/s);
+  assert.throws(
+    () => loadConfig(tempRoot("me:\n  name: Sam\n name: again\n")),
+    /config\/local\.yaml is not valid YAML: .*line 3/s,
+  );
 });
 
 test("a setting given twice is a mistake, not a silent overwrite", () => {
-  assert.throws(() => loadConfig(tempRoot("sources: [github]\nsources: [slack]\n")), /config\/local\.yaml is not valid YAML/);
+  assert.throws(
+    () => loadConfig(tempRoot("sources: [github]\nsources: [slack]\n")),
+    /config\/local\.yaml is not valid YAML/,
+  );
 });
 
 test("a local config that is not a set of settings is refused", () => {
-  assert.throws(() => loadConfig(tempRoot("- github\n- slack\n")), /config\/local\.yaml must hold settings/);
+  assert.throws(
+    () => loadConfig(tempRoot("- github\n- slack\n")),
+    /config\/local\.yaml must hold settings/,
+  );
 });
 
 test("the example config in the repo loads over the defaults", () => {
@@ -136,15 +193,46 @@ test("the example config in the repo loads over the defaults", () => {
 
 test("asking Claude on Refresh now is off by default, throttled to two minutes, and its settings are checked", () => {
   const cfg = loadConfig(tempRoot());
-  assert.deepEqual(cfg.claudeReads, { onRefresh: false, throttleMinutes: 2, timeoutMinutes: 10, everyMinutes: {} }); // nothing is read on the timer unless asked for
-  assert.deepEqual(loadConfig(tempRoot({ claudeReads: { everyMinutes: { slack: 30, calendar: 60 } } })).claudeReads.everyMinutes, { slack: 30, calendar: 60 });
-  assert.throws(() => loadConfig(tempRoot({ claudeReads: { everyMinutes: 30 } })), /claudeReads\.everyMinutes/);
-  assert.throws(() => loadConfig(tempRoot({ claudeReads: { everyMinutes: { slack: -5 } } })), /claudeReads\.everyMinutes\.slack/);
-  assert.throws(() => loadConfig(tempRoot({ claudeReads: { everyMinutes: { slack: "often" } } })), /claudeReads\.everyMinutes\.slack/);
-  assert.equal(loadConfig(tempRoot({ claudeReads: { onRefresh: true, throttleMinutes: 0 } })).claudeReads.throttleMinutes, 0);
-  assert.throws(() => loadConfig(tempRoot({ claudeReads: { onRefresh: "yes" } })), /claudeReads\.onRefresh/);
-  assert.throws(() => loadConfig(tempRoot({ claudeReads: { throttleMinutes: -1 } })), /claudeReads\.throttleMinutes/);
-  assert.throws(() => loadConfig(tempRoot({ claudeReads: { timeoutMinutes: 0 } })), /claudeReads\.timeoutMinutes/);
+  assert.deepEqual(cfg.claudeReads, {
+    onRefresh: false,
+    throttleMinutes: 2,
+    timeoutMinutes: 10,
+    everyMinutes: {},
+  }); // nothing is read on the timer unless asked for
+  assert.deepEqual(
+    loadConfig(tempRoot({ claudeReads: { everyMinutes: { slack: 30, calendar: 60 } } })).claudeReads
+      .everyMinutes,
+    { slack: 30, calendar: 60 },
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ claudeReads: { everyMinutes: 30 } })),
+    /claudeReads\.everyMinutes/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ claudeReads: { everyMinutes: { slack: -5 } } })),
+    /claudeReads\.everyMinutes\.slack/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ claudeReads: { everyMinutes: { slack: "often" } } })),
+    /claudeReads\.everyMinutes\.slack/,
+  );
+  assert.equal(
+    loadConfig(tempRoot({ claudeReads: { onRefresh: true, throttleMinutes: 0 } })).claudeReads
+      .throttleMinutes,
+    0,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ claudeReads: { onRefresh: "yes" } })),
+    /claudeReads\.onRefresh/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ claudeReads: { throttleMinutes: -1 } })),
+    /claudeReads\.throttleMinutes/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ claudeReads: { timeoutMinutes: 0 } })),
+    /claudeReads\.timeoutMinutes/,
+  );
 });
 
 test("the tools a Claude read may use default to read-only connector tools and must be a list", () => {
@@ -155,8 +243,14 @@ test("the tools a Claude read may use default to read-only connector tools and m
     assert.match(tool, /^mcp__claude_ai_(Slack|Google_Calendar)__[a-z_]+$/);
     assert.doesNotMatch(tool, /send|create|update|delete|respond|schedule|reaction|draft|canvas/);
   }
-  assert.throws(() => loadConfig(tempRoot({ slack: { sweep: { tools: "all" } } })), /slack\.sweep\.tools/);
-  assert.throws(() => loadConfig(tempRoot({ calendar: { read: { tools: [7] } } })), /calendar\.read\.tools/);
+  assert.throws(
+    () => loadConfig(tempRoot({ slack: { sweep: { tools: "all" } } })),
+    /slack\.sweep\.tools/,
+  );
+  assert.throws(
+    () => loadConfig(tempRoot({ calendar: { read: { tools: [7] } } })),
+    /calendar\.read\.tools/,
+  );
 });
 
 const FIX_OFF = {
@@ -174,17 +268,31 @@ test("the fix settings default to off", () => {
 });
 
 test("a clone is named per repository and the rest keep their defaults", () => {
-  const fix = loadConfig(tempRoot({ github: { fix: { clones: { "acme/monolith": "/work/monolith" } } } })).github.fix;
+  const fix = loadConfig(
+    tempRoot({ github: { fix: { clones: { "acme/monolith": "/work/monolith" } } } }),
+  ).github.fix;
   assert.deepEqual(fix, { ...FIX_OFF, clones: { "acme/monolith": "/work/monolith" } });
 });
 
 test("fix settings in the wrong shape are reported", () => {
   const cases: [object, string][] = [
-    [{ clones: ["x"] }, 'github.fix.clones must map "owner/repo" to the absolute path of its clone (got ["x"])'],
-    [{ clones: { "acme/monolith": "relative/path" } }, 'github.fix.clones must map "owner/repo" to the absolute path of its clone (got {"acme/monolith":"relative/path"})'],
-    [{ clones: { monolith: "/work/monolith" } }, 'github.fix.clones must map "owner/repo" to the absolute path of its clone'],
+    [
+      { clones: ["x"] },
+      'github.fix.clones must map "owner/repo" to the absolute path of its clone (got ["x"])',
+    ],
+    [
+      { clones: { "acme/monolith": "relative/path" } },
+      'github.fix.clones must map "owner/repo" to the absolute path of its clone (got {"acme/monolith":"relative/path"})',
+    ],
+    [
+      { clones: { monolith: "/work/monolith" } },
+      'github.fix.clones must map "owner/repo" to the absolute path of its clone',
+    ],
     [{ maxBudgetUsd: 0 }, "github.fix.maxBudgetUsd must be a number above 0 (got 0)"],
-    [{ timeoutMinutes: "20" }, 'github.fix.timeoutMinutes must be a number of minutes above 0 (got "20")'],
+    [
+      { timeoutMinutes: "20" },
+      'github.fix.timeoutMinutes must be a number of minutes above 0 (got "20")',
+    ],
     [{ maxAttempts: 0 }, "github.fix.maxAttempts must be a whole number, 1 or more (got 0)"],
     [{ maxAttempts: 1.5 }, "github.fix.maxAttempts must be a whole number, 1 or more (got 1.5)"],
     [{ neverTouch: "x" }, 'github.fix.neverTouch must be a list of path patterns (got "x")'],
@@ -198,5 +306,8 @@ test("fix settings in the wrong shape are reported", () => {
       problem,
     );
   }
-  assert.throws(() => loadConfig(tempRoot({ github: { fix: null } })), /github\.fix must be a block of settings/);
+  assert.throws(
+    () => loadConfig(tempRoot({ github: { fix: null } })),
+    /github\.fix must be a block of settings/,
+  );
 });

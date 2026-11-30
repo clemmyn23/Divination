@@ -32,12 +32,19 @@ const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(reso
  * A small client for JSON and plain text. A 429 waits for `Retry-After` (one second if
  * absent) and tries again, up to three retries. Anything else outside 2xx is an HttpError.
  */
-export function createHttp(fetchImpl: typeof fetch = fetch, sleep: (ms: number) => Promise<void> = realSleep): Http {
+export function createHttp(
+  fetchImpl: typeof fetch = fetch,
+  sleep: (ms: number) => Promise<void> = realSleep,
+): Http {
   async function request(url: string, init: HttpInit): Promise<Response> {
     for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {
-        res = await fetchImpl(url, { method: init.method ?? "GET", headers: init.headers, body: init.body });
+        res = await fetchImpl(url, {
+          method: init.method ?? "GET",
+          headers: init.headers,
+          body: init.body,
+        });
       } catch (e) {
         // Only the host is named, and the cause is left behind: an address can hold a secret.
         // oxlint-disable-next-line preserve-caught-error

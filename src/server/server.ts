@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
+
 import { tick } from "../cli/commands/tick.ts";
 import { DONE_KEY_MAX, setDone } from "../core/done.ts";
 import { HttpError } from "../core/http.ts";
@@ -13,7 +14,13 @@ import { type FixProgress, fixJob } from "../sources/github/fix/job.ts";
 import { type fixOne, workRoot } from "../sources/github/fix/run.ts";
 import { Refusal, parsePost, postReview } from "../sources/github/review/post.ts";
 import { type ActivityUpdate, createActivity } from "./activity.ts";
-import { claudeFed, createFeeder, everyMinutes, readsOnRefresh, setReadsOnRefresh } from "./feed.ts";
+import {
+  claudeFed,
+  createFeeder,
+  everyMinutes,
+  readsOnRefresh,
+  setReadsOnRefresh,
+} from "./feed.ts";
 import { createJobs } from "./jobs.ts";
 import { type Timers, createLive } from "./live.ts";
 
@@ -59,7 +66,8 @@ export interface AppResponse {
 
 /** One update in the form a page's EventSource reads. Only a whole line carries an id to resume from. */
 function sseEvent(update: ActivityUpdate): string {
-  if (update.type === "line") return `event: line\nid: ${update.line.id}\ndata: ${JSON.stringify(update.line)}\n\n`;
+  if (update.type === "line")
+    return `event: line\nid: ${update.line.id}\ndata: ${JSON.stringify(update.line)}\n\n`;
   return `event: more\ndata: ${JSON.stringify({ id: update.id, text: update.text })}\n\n`;
 }
 
@@ -189,7 +197,8 @@ export function createApp(
     if (req.method !== method) return refuse(405, "method not allowed");
 
     if (req.method === "POST") {
-      if (token === "" || req.headers["x-divination-token"] !== token) return refuse(403, "missing or wrong token");
+      if (token === "" || req.headers["x-divination-token"] !== token)
+        return refuse(403, "missing or wrong token");
     }
 
     let body: unknown = {};
@@ -200,7 +209,8 @@ export function createApp(
       } catch {
         return refuse(400, "body must be JSON");
       }
-      if (typeof body !== "object" || body === null) return refuse(400, "body must be a JSON object");
+      if (typeof body !== "object" || body === null)
+        return refuse(400, "body must be a JSON object");
     }
     const fields = body as Record<string, unknown>;
 
@@ -236,11 +246,15 @@ export function createApp(
         const seen = Number(req.headers["last-event-id"] ?? Number.NaN);
         return {
           status: 200,
-          headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store" },
+          headers: {
+            "content-type": "text/event-stream; charset=utf-8",
+            "cache-control": "no-store",
+          },
           body: "",
           stream(write) {
             const send = (update: ActivityUpdate) => write(sseEvent(update));
-            for (const line of Number.isFinite(seen) ? activity.linesAfter(seen) : activity.lines()) send({ type: "line", line });
+            for (const line of Number.isFinite(seen) ? activity.linesAfter(seen) : activity.lines())
+              send({ type: "line", line });
             return activity.subscribe(send);
           },
         };
@@ -267,7 +281,8 @@ export function createApp(
       // A source's own Read now button: Claude reads that one source at once.
       case "/api/feed": {
         const id = fields.source;
-        const source = typeof id === "string" ? claudeFed(ctx, sources).find((s) => s.id === id) : undefined;
+        const source =
+          typeof id === "string" ? claudeFed(ctx, sources).find((s) => s.id === id) : undefined;
         if (!source) return refuse(400, '"source" must be a source that Claude reads');
         const started = jobs.run(`feed:${source.id}`, async () => {
           const failures = await feed(ctx, sources, { on: "force", source: source.id });
@@ -280,7 +295,8 @@ export function createApp(
       case "/api/reads": {
         const { source: id, on } = fields;
         const known = typeof id === "string" && claudeFed(ctx, sources).some((s) => s.id === id);
-        if (!known || typeof on !== "boolean") return refuse(400, '"source" must be a source that Claude reads and "on" true or false');
+        if (!known || typeof on !== "boolean")
+          return refuse(400, '"source" must be a source that Claude reads and "on" true or false');
         setReadsOnRefresh(ctx, id, on);
         ctx.log("reads", { source: id, on });
         return json(200, status());
@@ -288,7 +304,12 @@ export function createApp(
 
       case "/api/done": {
         const { key, done } = fields;
-        if (typeof key !== "string" || key === "" || key.length > DONE_KEY_MAX || typeof done !== "boolean") {
+        if (
+          typeof key !== "string" ||
+          key === "" ||
+          key.length > DONE_KEY_MAX ||
+          typeof done !== "boolean"
+        ) {
           return refuse(400, '"key" must be a short string and "done" true or false');
         }
         setDone(ctx, key, done);
@@ -298,15 +319,21 @@ export function createApp(
 
       case "/api/enrich": {
         const { enricher, key, again } = fields;
-        const valid = (v: unknown): v is string => typeof v === "string" && v !== "" && v.length <= MAX_FIELD;
-        if (!valid(enricher) || !valid(key)) return refuse(400, '"enricher" and "key" must be short strings');
+        const valid = (v: unknown): v is string =>
+          typeof v === "string" && v !== "" && v.length <= MAX_FIELD;
+        if (!valid(enricher) || !valid(key))
+          return refuse(400, '"enricher" and "key" must be short strings');
         // A rerun button: send the item to Claude even though it has an answer already.
-        if (again !== undefined && typeof again !== "boolean") return refuse(400, '"again" must be true or false');
+        if (again !== undefined && typeof again !== "boolean")
+          return refuse(400, '"again" must be true or false');
         const started = jobs.run(`enrich:${enricher}:${key}`, async () => {
           // Every program this call runs can be stopped from the page.
           const stop = new AbortController();
           asking = stop;
-          const stoppable: Context = { ...ctx, exec: (cmd, args, opts) => ctx.exec(cmd, args, { ...opts, signal: stop.signal }) };
+          const stoppable: Context = {
+            ...ctx,
+            exec: (cmd, args, opts) => ctx.exec(cmd, args, { ...opts, signal: stop.signal }),
+          };
           try {
             await enrichOnDemand(stoppable, sources, enricher, key, { again: again === true });
           } catch (e) {
@@ -335,7 +362,8 @@ export function createApp(
       // result to that PR's branch. Like enrich, nothing but a press reaches it.
       case "/api/fix": {
         const { key } = fields;
-        if (typeof key !== "string" || key.length > MAX_FIELD || !FIX_KEY.test(key)) return refuse(400, '"key" must be a PR, as owner/repo#number, or "all"');
+        if (typeof key !== "string" || key.length > MAX_FIELD || !FIX_KEY.test(key))
+          return refuse(400, '"key" must be a PR, as owner/repo#number, or "all"');
         const started = jobs.run(`fix:${key}`, async () => {
           try {
             await fixJob(ctx, sources, key, {
@@ -378,7 +406,10 @@ export function createApp(
           // GitHub's answer is shown in the dialog. The log gets only its status: an answer
           // may quote what it was sent, and a review's words are never logged.
           try {
-            ctx.log("review-post-failed", { key: request.key.split("@")[0], error: e instanceof HttpError ? `GitHub answered ${e.status}` : error });
+            ctx.log("review-post-failed", {
+              key: request.key.split("@")[0],
+              error: e instanceof HttpError ? `GitHub answered ${e.status}` : error,
+            });
           } catch {
             // The log could not be written; the answer below says what happened.
           }
@@ -406,7 +437,10 @@ export function createApp(
 }
 
 /** Put the app on `127.0.0.1` only. Resolves once it is listening. */
-export function listen(app: { handle(req: AppRequest): Promise<AppResponse> }, port: number): Promise<() => void> {
+export function listen(
+  app: { handle(req: AppRequest): Promise<AppResponse> },
+  port: number,
+): Promise<() => void> {
   const server = createServer((req, res) => {
     let body = "";
     let tooLarge = false;

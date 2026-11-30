@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, watch } from "node:fs";
 import { join } from "node:path";
+
 import { enabledSources } from "../../core/pipeline.ts";
 import type { Context, Source } from "../../core/types.ts";
 import { renderSite } from "../../render/site.ts";
@@ -28,7 +29,10 @@ export async function startServer(ctx: Context, sources: Source<any>[], timers?:
   try {
     close = await listen(app, port);
   } catch (e) {
-    throw new Error(`could not listen on 127.0.0.1:${port}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
+    throw new Error(
+      `could not listen on 127.0.0.1:${port}: ${e instanceof Error ? e.message : String(e)}`,
+      { cause: e },
+    );
   }
   if (app.live.state().live) app.live.start();
   return { app, close };
@@ -36,7 +40,11 @@ export async function startServer(ctx: Context, sources: Source<any>[], timers?:
 
 /** The server as a child process running this same program with `serve --no-watch`. */
 function spawnServer(): Child {
-  const proc = spawn(process.execPath, [...process.execArgv, process.argv[1], "serve", "--no-watch"], { stdio: "inherit" });
+  const proc = spawn(
+    process.execPath,
+    [...process.execArgv, process.argv[1], "serve", "--no-watch"],
+    { stdio: "inherit" },
+  );
   return {
     kill: (signal) => proc.kill(signal),
     onExit: (fn) => proc.once("exit", (code, signal) => fn(code ?? (signal ? 1 : 0))),
@@ -67,7 +75,8 @@ function watchTree(root: string, onChange: (path: string) => void): () => void {
  */
 export function serveCommand(getCtx: () => Context, all: Source<any>[]): Command {
   return {
-    summary: "serve [--no-watch]: run the page on 127.0.0.1; restarts itself when the code or config changes",
+    summary:
+      "serve [--no-watch]: run the page on 127.0.0.1; restarts itself when the code or config changes",
     async run(args) {
       const ctx = getCtx();
 
@@ -92,7 +101,8 @@ export function serveCommand(getCtx: () => Context, all: Source<any>[]): Command
         return 1;
       }
       console.log(`http://127.0.0.1:${ctx.config.server.port}`);
-      if (!server.app.live.state().live) console.log("live updates are paused; press Start on the page to resume");
+      if (!server.app.live.state().live)
+        console.log("live updates are paused; press Start on the page to resume");
 
       // Asked to stop (a restart, or `kill`): let a running update, Claude call or review
       // on its way to GitHub finish first.

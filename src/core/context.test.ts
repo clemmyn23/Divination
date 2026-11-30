@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { NOW, contextWith, tempRoot } from "../../test/helpers.ts";
 import { createContext } from "./context.ts";
 
@@ -26,8 +27,14 @@ test("log appends one JSON line per event", () => {
   const ctx = createContext(tempRoot(), { now: () => 42 });
   ctx.log("collect", { source: "github", ok: true });
   ctx.log("render");
-  const lines = readFileSync(join(ctx.paths.logs, "events.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  assert.deepEqual(lines, [{ at: 42, event: "collect", source: "github", ok: true }, { at: 42, event: "render" }]);
+  const lines = readFileSync(join(ctx.paths.logs, "events.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  assert.deepEqual(lines, [
+    { at: 42, event: "collect", source: "github", ok: true },
+    { at: 42, event: "render" },
+  ]);
 });
 
 test("contextWith gives a fixed clock, fakes and the local config", async () => {
@@ -46,6 +53,9 @@ test("the pieces of text Claude streams are not written to the log file; the eve
   ctx.log("llm-text", { text: "Read", start: true });
   ctx.log("llm-text", { text: "ing" });
   ctx.log("llm-tool", { name: "Bash", detail: "gh pr diff 12" });
-  const events = readFileSync(join(ctx.paths.logs, "events.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l).event);
+  const events = readFileSync(join(ctx.paths.logs, "events.jsonl"), "utf8")
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l).event);
   assert.deepEqual(events, ["llm-start", "llm-tool"]);
 });

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+
 import type { Paths } from "./types.ts";
 
 /** Everything generated lives under `<root>/out`, which is gitignored. */

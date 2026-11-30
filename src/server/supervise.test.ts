@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { settle } from "../../test/helpers.ts";
 import { needsRestart, supervise, whenIdle } from "./supervise.ts";
 
@@ -98,16 +99,38 @@ test("a burst of changes restarts once", () => {
 test("changes to tests, output and editor leftovers do not restart anything", () => {
   const w = world();
   supervise(w.deps);
-  for (const path of ["src/core/time.test.ts", "src/.time.ts.swp", "src/core/time.ts~", "docs/notes.md"]) w.touch(path);
+  for (const path of [
+    "src/core/time.test.ts",
+    "src/.time.ts.swp",
+    "src/core/time.ts~",
+    "docs/notes.md",
+  ])
+    w.touch(path);
   w.quiet();
   assert.deepEqual(w.children[0].kills, []);
 });
 
 test("what counts as a change worth restarting for", () => {
-  for (const path of ["src/core/time.ts", "bin/divination.ts", "config/local.yaml", "config/defaults.yaml", "src/render/theme/base.css", "src/render/client/app.js", "prompts/pr-review.md"]) {
+  for (const path of [
+    "src/core/time.ts",
+    "bin/divination.ts",
+    "config/local.yaml",
+    "config/defaults.yaml",
+    "src/render/theme/base.css",
+    "src/render/client/app.js",
+    "prompts/pr-review.md",
+  ]) {
     assert.equal(needsRestart(path), true, path);
   }
-  for (const path of ["src/core/time.test.ts", "src/render/client/app.test.ts", "src/core/.time.ts.swp", "src/core/time.ts~", "src/core/4913", "README.md", "config/local.example.yaml"]) {
+  for (const path of [
+    "src/core/time.test.ts",
+    "src/render/client/app.test.ts",
+    "src/core/.time.ts.swp",
+    "src/core/time.ts~",
+    "src/core/4913",
+    "README.md",
+    "config/local.example.yaml",
+  ]) {
     assert.equal(needsRestart(path), false, path);
   }
 });
@@ -161,7 +184,11 @@ test("whenIdle waits for the running job before going on", () => {
   let busy = true;
   let went = 0;
   const waits: (() => void)[] = [];
-  whenIdle(() => busy, () => went++, (fn) => waits.push(fn));
+  whenIdle(
+    () => busy,
+    () => went++,
+    (fn) => waits.push(fn),
+  );
   assert.equal(went, 0);
   waits.shift()!();
   assert.equal(went, 0); // still busy
@@ -170,6 +197,10 @@ test("whenIdle waits for the running job before going on", () => {
   assert.equal(went, 1);
   assert.equal(waits.length, 0);
 
-  whenIdle(() => false, () => went++, (fn) => waits.push(fn));
+  whenIdle(
+    () => false,
+    () => went++,
+    (fn) => waits.push(fn),
+  );
   assert.equal(went, 2); // nothing running: straight away
 });

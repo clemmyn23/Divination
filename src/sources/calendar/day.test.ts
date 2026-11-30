@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { dayClass, eventsForDay, headline } from "./day.ts";
 import { parseIcs } from "./ics.ts";
 import type { CalEvent } from "./types.ts";
 
-const sample = fileURLToPath(new URL("../../../test/fixtures/calendar/sample.ics", import.meta.url));
+const sample = fileURLToPath(
+  new URL("../../../test/fixtures/calendar/sample.ics", import.meta.url),
+);
 const SYDNEY = "Australia/Sydney";
 const wed = Date.parse("2026-11-24T13:00:00Z"); // Sydney midnight
 
@@ -29,7 +32,11 @@ function ics(...events: string[][]): string {
 }
 
 test("the day drops declined and cancelled events and reports what it cannot read", () => {
-  const { events, unsupported } = eventsForDay(parseIcs(readFileSync(sample, "utf8"), "me@example.com"), wed, SYDNEY);
+  const { events, unsupported } = eventsForDay(
+    parseIcs(readFileSync(sample, "utf8"), "me@example.com"),
+    wed,
+    SYDNEY,
+  );
   assert.deepEqual(
     events.map((e) => [e.title, e.optional, e.weight]),
     [
@@ -42,7 +49,11 @@ test("the day drops declined and cancelled events and reports what it cannot rea
 });
 
 test("events carry their real times and come out in order", () => {
-  const { events } = eventsForDay(parseIcs(readFileSync(sample, "utf8"), "me@example.com"), wed, SYDNEY);
+  const { events } = eventsForDay(
+    parseIcs(readFileSync(sample, "utf8"), "me@example.com"),
+    wed,
+    SYDNEY,
+  );
   assert.deepEqual(
     events.map((e) => [e.start, e.end, e.allDay]),
     [
@@ -56,8 +67,20 @@ test("events carry their real times and come out in order", () => {
 test("a moved occurrence leaves its old day and shows on its new one", () => {
   const raw = parseIcs(
     ics(
-      ["UID:s", "SUMMARY:Sync", "DTSTART:20261104T030000Z", "DTEND:20261104T033000Z", "RRULE:FREQ=WEEKLY"],
-      ["UID:s", "RECURRENCE-ID:20261125T030000Z", "SUMMARY:Sync (moved)", "DTSTART:20261126T030000Z", "DTEND:20261126T033000Z"],
+      [
+        "UID:s",
+        "SUMMARY:Sync",
+        "DTSTART:20261104T030000Z",
+        "DTEND:20261104T033000Z",
+        "RRULE:FREQ=WEEKLY",
+      ],
+      [
+        "UID:s",
+        "RECURRENCE-ID:20261125T030000Z",
+        "SUMMARY:Sync (moved)",
+        "DTSTART:20261126T030000Z",
+        "DTEND:20261126T033000Z",
+      ],
     ),
     "",
   );
@@ -71,7 +94,13 @@ test("a moved occurrence leaves its old day and shows on its new one", () => {
 test("declining one occurrence of a series removes only that one", () => {
   const raw = parseIcs(
     ics(
-      ["UID:s", "SUMMARY:Sync", "DTSTART:20261104T030000Z", "DTEND:20261104T033000Z", "RRULE:FREQ=WEEKLY"],
+      [
+        "UID:s",
+        "SUMMARY:Sync",
+        "DTSTART:20261104T030000Z",
+        "DTEND:20261104T033000Z",
+        "RRULE:FREQ=WEEKLY",
+      ],
       [
         "UID:s",
         "RECURRENCE-ID:20261125T030000Z",
@@ -89,7 +118,13 @@ test("declining one occurrence of a series removes only that one", () => {
 
 test("an invitation I have not answered still counts as a meeting", () => {
   const raw = parseIcs(
-    ics(["UID:a", "SUMMARY:Standup", "DTSTART:20261125T000000Z", "DTEND:20261125T001500Z", "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com"]),
+    ics([
+      "UID:a",
+      "SUMMARY:Standup",
+      "DTSTART:20261125T000000Z",
+      "DTEND:20261125T001500Z",
+      "ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:me@example.com",
+    ]),
     "me@example.com",
   );
   assert.deepEqual(
@@ -101,8 +136,19 @@ test("an invitation I have not answered still counts as a meeting", () => {
 test("all-day events are marked, weigh 1 and come first; a tentative yes is optional", () => {
   const raw = parseIcs(
     ics(
-      ["UID:a", "SUMMARY:Release freeze", "DTSTART;VALUE=DATE:20261124", "DTEND;VALUE=DATE:20261127"],
-      ["UID:b", "SUMMARY:Maybe", "DTSTART:20261125T000000Z", "DTEND:20261125T003000Z", "ATTENDEE;PARTSTAT=TENTATIVE:mailto:me@example.com"],
+      [
+        "UID:a",
+        "SUMMARY:Release freeze",
+        "DTSTART;VALUE=DATE:20261124",
+        "DTEND;VALUE=DATE:20261127",
+      ],
+      [
+        "UID:b",
+        "SUMMARY:Maybe",
+        "DTSTART:20261125T000000Z",
+        "DTEND:20261125T003000Z",
+        "ATTENDEE;PARTSTAT=TENTATIVE:mailto:me@example.com",
+      ],
       ["UID:c", "DTSTART:20261125T010000Z", "DTEND:20261125T011500Z"],
     ),
     "me@example.com",
@@ -123,9 +169,22 @@ test("a rule that is not understood is reported once, and not after it has ended
     ics(
       ["UID:a", "SUMMARY:Month end", "DTSTART:20260130T000000Z", "DTEND:20260130T010000Z", rule],
       ["UID:b", "SUMMARY:Month end", "DTSTART:20260130T020000Z", "DTEND:20260130T030000Z", rule],
-      ["UID:c", "SUMMARY:Finished", "DTSTART:20260130T000000Z", "DTEND:20260130T010000Z", `${rule};UNTIL=20260601T000000Z`],
+      [
+        "UID:c",
+        "SUMMARY:Finished",
+        "DTSTART:20260130T000000Z",
+        "DTEND:20260130T010000Z",
+        `${rule};UNTIL=20260601T000000Z`,
+      ],
       ["UID:d", "SUMMARY:Not yet", "DTSTART:20270130T000000Z", "DTEND:20270130T010000Z", rule],
-      ["UID:e", "SUMMARY:Said no", "DTSTART:20260130T000000Z", "DTEND:20260130T010000Z", rule, "ATTENDEE;PARTSTAT=DECLINED:mailto:me@example.com"],
+      [
+        "UID:e",
+        "SUMMARY:Said no",
+        "DTSTART:20260130T000000Z",
+        "DTEND:20260130T010000Z",
+        rule,
+        "ATTENDEE;PARTSTAT=DECLINED:mailto:me@example.com",
+      ],
     ),
     "me@example.com",
   );
@@ -156,8 +215,14 @@ test("the day class counts only timed meetings I have accepted", () => {
 test("the normal headline names the longest gap, and reads properly with one meeting", () => {
   const day = [mins(555, 15), mins(660, 120), mins(840, 30, { optional: true }), mins(900, 60)];
   // gaps: 09:30 to 11:00, then 13:00 to 15:00; the optional meeting does not break a gap
-  assert.equal(headline("normal", day, "Clem", SYDNEY), "3 meetings today, Clem; the longest gap starts at 13:00.");
-  assert.equal(headline("normal", [mins(600, 90)], "Clem", SYDNEY), "One meeting today, Clem, at 10:00.");
+  assert.equal(
+    headline("normal", day, "Clem", SYDNEY),
+    "3 meetings today, Clem; the longest gap starts at 13:00.",
+  );
+  assert.equal(
+    headline("normal", [mins(600, 90)], "Clem", SYDNEY),
+    "One meeting today, Clem, at 10:00.",
+  );
   assert.equal(
     headline("normal", [mins(600, 60), mins(630, 60)], "Clem", SYDNEY),
     "2 meetings today, Clem, with no gap between them.",
@@ -168,11 +233,17 @@ test("my own blocks (focus time, away) are not meetings", () => {
   const focus = mins(540, 300, { block: "focus" });
   assert.equal(dayClass([focus]), "open");
   assert.equal(dayClass([focus, mins(900, 45)]), "normal");
-  assert.equal(headline("normal", [focus, mins(900, 45)], "Clem", SYDNEY), "One meeting today, Clem, at 15:00.");
+  assert.equal(
+    headline("normal", [focus, mins(900, 45)], "Clem", SYDNEY),
+    "One meeting today, Clem, at 15:00.",
+  );
 });
 
 test("a timed event that runs for a day or more is treated as all-day", () => {
-  const raw = parseIcs(ics(["UID:a", "SUMMARY:On call", "DTSTART:20261122T230000Z", "DTEND:20261127T060000Z"]), "");
+  const raw = parseIcs(
+    ics(["UID:a", "SUMMARY:On call", "DTSTART:20261122T230000Z", "DTEND:20261127T060000Z"]),
+    "",
+  );
   assert.deepEqual(
     eventsForDay(raw, wed, SYDNEY).events.map((e) => [e.title, e.allDay, e.weight]),
     [["On call", true, 1]],

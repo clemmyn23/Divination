@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { NOW, captureLog, contextWith, fakeSource, ok } from "../../../test/helpers.ts";
 import { writeJson } from "../../core/store.ts";
 import type { Context } from "../../core/types.ts";
@@ -7,9 +8,23 @@ import type { FixResult } from "../../sources/github/fix/run.ts";
 import { fixCommand } from "./fix.ts";
 
 const pr = (number: number) => ({
-  key: `o/r#${number}`, repo: "o/r", number, title: `My change ${number}`, url: `https://git.example.com/o/r/pull/${number}`, headSha: `sha${number}`,
-  createdAt: NOW - 1000, updatedAt: NOW - 1000, draft: false, additions: 1, deletions: 1, ci: "fail", review: "none", conflicts: false, unanswered: 0,
-  waits: { on: "fix", reasons: ["CI failing"] }, fix: { can: true, spent: false },
+  key: `o/r#${number}`,
+  repo: "o/r",
+  number,
+  title: `My change ${number}`,
+  url: `https://git.example.com/o/r/pull/${number}`,
+  headSha: `sha${number}`,
+  createdAt: NOW - 1000,
+  updatedAt: NOW - 1000,
+  draft: false,
+  additions: 1,
+  deletions: 1,
+  ci: "fail",
+  review: "none",
+  conflicts: false,
+  unanswered: 0,
+  waits: { on: "fix", reasons: ["CI failing"] },
+  fix: { can: true, spent: false },
 });
 
 function command(outcomes: Record<string, FixResult["outcome"]> = {}) {
@@ -42,7 +57,9 @@ test("with no key it prints usage and fixes nothing", async () => {
   const c = command();
   const { code, lines } = await running(c.cmd, []);
   assert.equal(code, 1);
-  assert.deepEqual(lines, ["Usage: divination fix <key | all>   (a key is owner/repo#number, for example: acme/monolith#501)"]);
+  assert.deepEqual(lines, [
+    "Usage: divination fix <key | all>   (a key is owner/repo#number, for example: acme/monolith#501)",
+  ]);
   assert.deepEqual(c.fixed, []);
 });
 
@@ -51,7 +68,10 @@ test("it prints each step as it happens, then what it did", async () => {
   const { code, lines } = await running(c.cmd, ["o/r#8"]);
   assert.equal(code, 0);
   assert.deepEqual(c.fixed, ["o/r#8"]);
-  assert.deepEqual(lines.filter((l) => l.includes("o/r#8")), ["Fixing o/r#8 (CI failing)", "o/r#8: asking Claude", "o/r#8: fix pushed: text for o/r#8"]);
+  assert.deepEqual(
+    lines.filter((l) => l.includes("o/r#8")),
+    ["Fixing o/r#8 (CI failing)", "o/r#8: asking Claude", "o/r#8: fix pushed: text for o/r#8"],
+  );
   assert.equal(lines.at(-1), "pushed 1, gave up 0, failed 0");
 });
 
@@ -74,5 +94,8 @@ test("one PR that was not fixed says why and exits with an error", async () => {
   assert.equal(code, 1);
   assert.equal(lines.at(-1), "not fixed: text for o/r#8");
   const unknown = await running(c.cmd, ["o/r#999"]);
-  assert.deepEqual([unknown.code, unknown.lines.at(-1)], [1, "not fixed: o/r#999 is not one of your open PRs"]);
+  assert.deepEqual(
+    [unknown.code, unknown.lines.at(-1)],
+    [1, "not fixed: o/r#999 is not one of your open PRs"],
+  );
 });

@@ -12,7 +12,8 @@ import type { Command } from "../main.ts";
  */
 export function enrichCommand(getCtx: () => Context, all: Source<any>[]): Command {
   return {
-    summary: "enrich <enricher> <key | all> [--again]: call Claude for one item (this is an LLM call)",
+    summary:
+      "enrich <enricher> <key | all> [--again]: call Claude for one item (this is an LLM call)",
     async run(args) {
       const again = args.includes("--again");
       const [enricherId, key] = args.filter((arg) => arg !== "--again");

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import type { PullDetail } from "../client.ts";
 import { failingChecks, whatToFix, whyNot } from "./checks.ts";
 
@@ -21,19 +22,35 @@ test("failing statuses and failing check runs are listed, statuses first", () =>
     state: "failure",
     total_count: 3,
     statuses: [
-      { state: "failure", context: "Style check", target_url: "https://ci.example.com/teamcity/buildConfiguration/Acme_Style/4090522" },
-      { state: "success", context: "Unit tests", target_url: "https://ci.example.com/teamcity/buildConfiguration/Acme_Unit/4090523" },
+      {
+        state: "failure",
+        context: "Style check",
+        target_url: "https://ci.example.com/teamcity/buildConfiguration/Acme_Style/4090522",
+      },
+      {
+        state: "success",
+        context: "Unit tests",
+        target_url: "https://ci.example.com/teamcity/buildConfiguration/Acme_Unit/4090523",
+      },
       { state: "error", context: "Docker tests", target_url: null },
       { state: "pending", context: "Deploy preview" },
     ],
   };
   const runs = [
-    { status: "completed", conclusion: "failure", name: "lint", details_url: "https://git.example.com/acme/monolith/runs/9" },
+    {
+      status: "completed",
+      conclusion: "failure",
+      name: "lint",
+      details_url: "https://git.example.com/acme/monolith/runs/9",
+    },
     { status: "completed", conclusion: "success", name: "build" },
     { status: "completed", conclusion: "timed_out" },
   ];
   assert.deepEqual(failingChecks(runs, combined), [
-    { name: "Style check", url: "https://ci.example.com/teamcity/buildConfiguration/Acme_Style/4090522" },
+    {
+      name: "Style check",
+      url: "https://ci.example.com/teamcity/buildConfiguration/Acme_Style/4090522",
+    },
     { name: "Docker tests" },
     { name: "lint" }, // a check run's link is not a CI server's build, so it is not kept
     { name: "a check" },
@@ -57,8 +74,14 @@ test("a PR that is closed, a draft, someone else's or from a fork may not be fix
   assert.equal(why({ state: "closed" }), "the PR is not open");
   assert.equal(why({ draft: true }), "the PR is a draft");
   assert.equal(why({ user: { login: "ann" } }), "the PR is not yours");
-  assert.equal(why({ head: { sha: "h", ref: "x", repo: { full_name: "ann/monolith" } } }), "the PR comes from a fork");
+  assert.equal(
+    why({ head: { sha: "h", ref: "x", repo: { full_name: "ann/monolith" } } }),
+    "the PR comes from a fork",
+  );
   assert.equal(why({ head: { sha: "h", ref: "x", repo: null } }), "the PR comes from a fork"); // the fork was deleted
-  assert.equal(why({ head: { sha: "h", repo: { full_name: "acme/monolith" } } }), "GitHub did not say which branches the PR is on");
+  assert.equal(
+    why({ head: { sha: "h", repo: { full_name: "acme/monolith" } } }),
+    "GitHub did not say which branches the PR is on",
+  );
   assert.equal(why({ base: undefined }), "GitHub did not say which branches the PR is on");
 });

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+
 import { readJson, writeJson } from "./store.ts";
 import type { Context } from "./types.ts";
 
@@ -26,7 +27,8 @@ export function readDone(ctx: Context): Record<string, number> {
 
 /** Mark a line done, or take the mark back. */
 export function setDone(ctx: Context, key: string, done: boolean): void {
-  if (typeof key !== "string" || key === "" || key.length > DONE_KEY_MAX) throw new Error("a done key must be a short, non-empty string");
+  if (typeof key !== "string" || key === "" || key.length > DONE_KEY_MAX)
+    throw new Error("a done key must be a short, non-empty string");
   const now = ctx.now();
   const marks: Record<string, number> = {};
   for (const [k, at] of Object.entries(readDone(ctx))) {

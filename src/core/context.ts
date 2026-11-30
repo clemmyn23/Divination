@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+
 import { loadConfig } from "./config.ts";
 import { realExec } from "./exec.ts";
 import { createHttp } from "./http.ts";
@@ -19,7 +20,10 @@ export function createContext(root: string, overrides: Partial<Context> = {}): C
     // activity view, not one line each in the log file. Its whole answer is logged as `llm`.
     if (event === "llm-text") return;
     mkdirSync(paths.logs, { recursive: true });
-    appendFileSync(join(paths.logs, "events.jsonl"), JSON.stringify({ at: now(), event, ...fields }) + "\n");
+    appendFileSync(
+      join(paths.logs, "events.jsonl"),
+      JSON.stringify({ at: now(), event, ...fields }) + "\n",
+    );
   };
 
   return {

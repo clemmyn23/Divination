@@ -2,13 +2,16 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
+
 import { NOW, captureLog, contextWith, fakeSource } from "../../../test/helpers.ts";
 import { buildView, collectSource } from "../../core/pipeline.ts";
 import { renderCommand } from "./render.ts";
 
 const source = fakeSource({
   collect: async () => ({ n: 1 }),
-  panels: (data: { n: number }) => [{ id: "p", title: "P", tint: "mint", html: `<p>n is ${data.n}</p>` }],
+  panels: (data: { n: number }) => [
+    { id: "p", title: "P", tint: "mint", html: `<p>n is ${data.n}</p>` },
+  ],
 });
 
 test("render writes the page from the saved envelopes and prints its path", async () => {

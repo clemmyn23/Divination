@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { NOW, view } from "../../../test/helpers.ts";
 import { rankPull, sortPulls } from "./rank.ts";
 import type { Bucket, PullRequest } from "./types.ts";
@@ -34,7 +35,10 @@ test("buckets", () => {
   assert.equal(b({ draft: true }), "excluded");
   assert.equal(b({ author: "me" }), "excluded");
   assert.equal(b({ reviewedByMeAtHead: true }), "excluded");
-  assert.equal(b({ signal: { kind: "skip", reason: "eyes from Sam", url: "https://s/1" } }), "skip");
+  assert.equal(
+    b({ signal: { kind: "skip", reason: "eyes from Sam", url: "https://s/1" } }),
+    "skip",
+  );
   assert.equal(b({ signal: { kind: "flag", reason: "2 replies", url: "https://s/1" } }), "flagged");
   assert.equal(b({ ci: "fail" }), "blocked");
   assert.equal(b({ paths: ["README.md", "docs/a.md"] }), "skip");
@@ -45,7 +49,10 @@ test("buckets", () => {
 test("earlier rules win over later ones", () => {
   const b = (over: object) => rankPull({ ...BASE, ...over }, RULES, "me", NOW).bucket;
   assert.equal(b({ draft: true, ci: "fail" }), "excluded");
-  assert.equal(b({ ci: "fail", signal: { kind: "skip", reason: "x", url: "https://s/1" } }), "skip");
+  assert.equal(
+    b({ ci: "fail", signal: { kind: "skip", reason: "x", url: "https://s/1" } }),
+    "skip",
+  );
   assert.equal(b({ ci: "fail", paths: ["README.md"] }), "blocked");
   assert.equal(b({ additions: 80, deletions: 0 }), "quick_win"); // exactly the limit
   assert.equal(b({ additions: 81, deletions: 0 }), "review_now");
@@ -67,7 +74,14 @@ test("score and reasons", () => {
     NOW,
   );
   assert.equal(r.score, 3 + 3 + 2 + 2 + 1 + 1);
-  assert.deepEqual(r.reasons, ["touches billing", "touches migrations", "large change", "rotation", "4 days old", "CI passing"]);
+  assert.deepEqual(r.reasons, [
+    "touches billing",
+    "touches migrations",
+    "large change",
+    "rotation",
+    "4 days old",
+    "CI passing",
+  ]);
 });
 
 test("the reason that decided the bucket comes first", () => {
@@ -75,21 +89,29 @@ test("the reason that decided the bucket comes first", () => {
   assert.equal(first({ draft: true }), "draft");
   assert.equal(first({ author: "me" }), "yours");
   assert.equal(first({ reviewedByMeAtHead: true }), "already reviewed");
-  assert.equal(first({ signal: { kind: "skip", reason: "already picked up by Sam", url: "https://s/1" } }), "already picked up by Sam");
+  assert.equal(
+    first({ signal: { kind: "skip", reason: "already picked up by Sam", url: "https://s/1" } }),
+    "already picked up by Sam",
+  );
   assert.equal(first({ ci: "fail" }), "CI failing");
   assert.equal(first({ paths: ["README.md"] }), "docs only");
   assert.equal(first({ additions: 30, deletions: 10 }), "quick win");
 });
 
 test("age only counts after three full days, and exactly three days does not", () => {
-  const reasons = (age: number) => rankPull({ ...BASE, createdAt: NOW - age }, RULES, "me", NOW).reasons;
+  const reasons = (age: number) =>
+    rankPull({ ...BASE, createdAt: NOW - age }, RULES, "me", NOW).reasons;
   assert.ok(!reasons(3 * DAY).some((r) => r.endsWith("days old")));
   assert.ok(reasons(3 * DAY + 1).includes("3 days old"));
   assert.ok(reasons(40 * DAY).includes("40 days old"));
 });
 
 test("a broken pattern in config is ignored instead of crashing the collect", () => {
-  const rules = { ...RULES, riskPaths: [{ pattern: "(", label: "broken", weight: 9 }], docsPattern: "(" };
+  const rules = {
+    ...RULES,
+    riskPaths: [{ pattern: "(", label: "broken", weight: 9 }],
+    docsPattern: "(",
+  };
   const r = rankPull(BASE, rules, "me", NOW);
   assert.equal(r.bucket, "review_now");
   assert.ok(!r.reasons.includes("touches broken"));
@@ -102,10 +124,24 @@ test("sort order", () => {
     createdAt,
     rank: { score, bucket, reasons: [] },
   });
-  const prs = [pr("a", "skip", 9), pr("b", "review_now", 1), pr("c", "review_now", 5), pr("d", "quick_win", 0)];
-  assert.deepEqual(sortPulls(prs).map((p) => p.key), ["c", "b", "d", "a"]);
+  const prs = [
+    pr("a", "skip", 9),
+    pr("b", "review_now", 1),
+    pr("c", "review_now", 5),
+    pr("d", "quick_win", 0),
+  ];
+  assert.deepEqual(
+    sortPulls(prs).map((p) => p.key),
+    ["c", "b", "d", "a"],
+  );
   // Same bucket and score: the older one first.
   const tie = [pr("new", "review_now", 2, NOW), pr("old", "review_now", 2, NOW - DAY)];
-  assert.deepEqual(sortPulls(tie).map((p) => p.key), ["old", "new"]);
-  assert.deepEqual(tie.map((p) => p.key), ["new", "old"]); // the input is left alone
+  assert.deepEqual(
+    sortPulls(tie).map((p) => p.key),
+    ["old", "new"],
+  );
+  assert.deepEqual(
+    tie.map((p) => p.key),
+    ["new", "old"],
+  ); // the input is left alone
 });

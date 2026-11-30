@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { captureLog, contextWith, fakeExec } from "../../test/helpers.ts";
 import { scheduleCommand } from "../cli/commands/schedule.ts";
 import { LABEL, plist } from "./launchd.ts";
@@ -45,7 +46,12 @@ function setup() {
   });
   const ctx = contextWith({}, { exec });
   const file = join(home, "Library", "LaunchAgents", "com.divination.serve.plist");
-  return { ctx, exec, file, command: scheduleCommand(() => ctx, { home, uid: 501, node: "/n/bin/node" }) };
+  return {
+    ctx,
+    exec,
+    file,
+    command: scheduleCommand(() => ctx, { home, uid: 501, node: "/n/bin/node" }),
+  };
 }
 
 test("install writes the agent and loads it, replacing any old one", async () => {
@@ -58,7 +64,9 @@ test("install writes the agent and loads it, replacing any old one", async () =>
   }
   const xml = readFileSync(file, "utf8");
   assert.ok(xml.includes(`<string>${join(ctx.root, "bin", "divination.ts")}</string>`));
-  assert.ok(xml.includes("<string>/n/bin:/opt/homebrew/bin:/Users/x/.local/bin:/usr/bin:/bin</string>"));
+  assert.ok(
+    xml.includes("<string>/n/bin:/opt/homebrew/bin:/Users/x/.local/bin:/usr/bin:/bin</string>"),
+  );
   const launchctl = exec.calls.filter((c) => c[0] === "launchctl").map((c) => c.slice(1));
   assert.deepEqual(launchctl, [
     ["bootout", "gui/501/com.divination.serve"],
@@ -77,7 +85,10 @@ test("uninstall unloads the agent and removes its file", async () => {
     out.restore();
   }
   assert.equal(existsSync(file), false);
-  assert.deepEqual(exec.calls.map((c) => c.slice(0, 3)), [["launchctl", "bootout", "gui/501/com.divination.serve"]]);
+  assert.deepEqual(
+    exec.calls.map((c) => c.slice(0, 3)),
+    [["launchctl", "bootout", "gui/501/com.divination.serve"]],
+  );
 });
 
 test("status says whether the agent is loaded, and usage is shown for anything else", async () => {

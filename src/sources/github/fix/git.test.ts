@@ -3,10 +3,19 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { realExec } from "../../../core/exec.ts";
 import type { Exec } from "../../../core/types.ts";
 import {
@@ -27,11 +36,17 @@ import {
 
 // The machine's own git settings (signing, hooks, templates) stay out of it.
 const ENV = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
-const plain: Exec = (cmd, args, opts) => realExec(cmd, args, { ...opts, env: { ...opts?.env, ...ENV } });
+const plain: Exec = (cmd, args, opts) =>
+  realExec(cmd, args, { ...opts, env: { ...opts?.env, ...ENV } });
 // One empty folder for hooks, shared by every test: git is pointed at it so no hook runs.
 const NO_HOOKS = realpathSync(mkdtempSync(join(tmpdir(), "divination-no-hooks-")));
 const exec = withoutHooks(plain, NO_HOOKS);
-const git = (dir: string, ...args: string[]) => execFileSync("git", ["-C", dir, ...args], { env: { ...process.env, ...ENV }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const git = (dir: string, ...args: string[]) =>
+  execFileSync("git", ["-C", dir, ...args], {
+    env: { ...process.env, ...ENV },
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  }).trim();
 
 let hasGit = true;
 try {
@@ -48,8 +63,13 @@ function setup() {
   const origin = join(root, "origin.git");
   const clone = join(root, "clone");
   const work = join(root, "work");
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin], { env: { ...process.env, ...ENV } });
-  execFileSync("git", ["clone", "-q", origin, clone], { env: { ...process.env, ...ENV }, stdio: "ignore" });
+  execFileSync("git", ["init", "-q", "--bare", "-b", "main", origin], {
+    env: { ...process.env, ...ENV },
+  });
+  execFileSync("git", ["clone", "-q", origin, clone], {
+    env: { ...process.env, ...ENV },
+    stdio: "ignore",
+  });
   git(clone, "config", "user.name", "Test Person");
   git(clone, "config", "user.email", "test@example.com");
   const commit = (dir: string, files: Record<string, string>, message: string) => {
@@ -65,7 +85,11 @@ function setup() {
   const head = commit(clone, { "a.txt": "one\nTWO from the branch\nthree\n" }, "branch change");
   git(clone, "push", "-q", "origin", BRANCH);
   git(clone, "checkout", "-q", "main");
-  commit(clone, { "a.txt": "one\ntwo from main\nthree\n", "b.txt": "new on main\n" }, "main moves on");
+  commit(
+    clone,
+    { "a.txt": "one\ntwo from main\nthree\n", "b.txt": "new on main\n" },
+    "main moves on",
+  );
   git(clone, "push", "-q", "origin", "main");
   return { root, origin, clone, work, head, commit, tree: join(work, "acme-monolith-501") };
 }
@@ -74,63 +98,87 @@ test("the clone must be a repository whose origin is this one", { skip }, async 
   const s = setup();
   git(s.clone, "remote", "set-url", "origin", "git@git.example.com:acme/monolith.git");
   await checkClone(exec, s.clone, "git.example.com", "acme/monolith");
-  await assert.rejects(checkClone(exec, s.clone, "git.example.com", "acme/other"), /origin is not acme\/other/);
-  await assert.rejects(checkClone(exec, s.root, "git.example.com", "acme/monolith"), /not a git repository/);
-  await assert.rejects(checkClone(exec, join(s.root, "nowhere"), "git.example.com", "acme/monolith"), /not a git repository/);
+  await assert.rejects(
+    checkClone(exec, s.clone, "git.example.com", "acme/other"),
+    /origin is not acme\/other/,
+  );
+  await assert.rejects(
+    checkClone(exec, s.root, "git.example.com", "acme/monolith"),
+    /not a git repository/,
+  );
+  await assert.rejects(
+    checkClone(exec, join(s.root, "nowhere"), "git.example.com", "acme/monolith"),
+    /not a git repository/,
+  );
 });
 
-test("a branch with slashes is fetched, checked out detached and pushed back", { skip }, async () => {
-  const s = setup();
-  assert.deepEqual(await fetchBranches(exec, s.clone, BRANCH, "main"), { headSha: s.head });
-  const tree = await addWorktree(exec, s.clone, s.tree, s.head);
-  assert.equal(git(s.tree, "rev-parse", "HEAD"), s.head);
-  assert.equal(git(s.tree, "rev-parse", "--abbrev-ref", "HEAD"), "HEAD"); // detached
+test(
+  "a branch with slashes is fetched, checked out detached and pushed back",
+  { skip },
+  async () => {
+    const s = setup();
+    assert.deepEqual(await fetchBranches(exec, s.clone, BRANCH, "main"), { headSha: s.head });
+    const tree = await addWorktree(exec, s.clone, s.tree, s.head);
+    assert.equal(git(s.tree, "rev-parse", "HEAD"), s.head);
+    assert.equal(git(s.tree, "rev-parse", "--abbrev-ref", "HEAD"), "HEAD"); // detached
 
-  const before = await snapshot(exec, tree);
-  writeFileSync(join(s.tree, "c.txt"), "added\n");
-  assert.deepEqual(await changedSince(exec, tree, before), ["c.txt"]);
-  const sha = await commitAll(exec, tree, "ABC-101: fix Style check\n\nAdded the file.");
-  await push(exec, tree, BRANCH);
+    const before = await snapshot(exec, tree);
+    writeFileSync(join(s.tree, "c.txt"), "added\n");
+    assert.deepEqual(await changedSince(exec, tree, before), ["c.txt"]);
+    const sha = await commitAll(exec, tree, "ABC-101: fix Style check\n\nAdded the file.");
+    await push(exec, tree, BRANCH);
 
-  assert.equal(git(s.origin, "rev-parse", `refs/heads/${BRANCH}`), sha);
-  assert.equal(git(s.origin, "rev-parse", `${sha}^`), s.head);
-  assert.equal(git(s.origin, "log", "-1", "--format=%s%n%n%b", sha), "ABC-101: fix Style check\n\nAdded the file.");
-});
+    assert.equal(git(s.origin, "rev-parse", `refs/heads/${BRANCH}`), sha);
+    assert.equal(git(s.origin, "rev-parse", `${sha}^`), s.head);
+    assert.equal(
+      git(s.origin, "log", "-1", "--format=%s%n%n%b", sha),
+      "ABC-101: fix Style check\n\nAdded the file.",
+    );
+  },
+);
 
-test("the same branch checked out in the clone does not stop the worktree, and the clone is left alone", { skip }, async () => {
-  const s = setup();
-  git(s.clone, "checkout", "-q", BRANCH);
-  writeFileSync(join(s.clone, "scratch.txt"), "the owner's unsaved work\n");
-  await fetchBranches(exec, s.clone, BRANCH, "main");
-  const tree = await addWorktree(exec, s.clone, s.tree, s.head);
-  writeFileSync(join(s.tree, "c.txt"), "added\n");
-  await commitAll(exec, tree, "Fix it");
-  await push(exec, tree, BRANCH);
-  await removeWorktree(exec, s.clone, s.tree);
+test(
+  "the same branch checked out in the clone does not stop the worktree, and the clone is left alone",
+  { skip },
+  async () => {
+    const s = setup();
+    git(s.clone, "checkout", "-q", BRANCH);
+    writeFileSync(join(s.clone, "scratch.txt"), "the owner's unsaved work\n");
+    await fetchBranches(exec, s.clone, BRANCH, "main");
+    const tree = await addWorktree(exec, s.clone, s.tree, s.head);
+    writeFileSync(join(s.tree, "c.txt"), "added\n");
+    await commitAll(exec, tree, "Fix it");
+    await push(exec, tree, BRANCH);
+    await removeWorktree(exec, s.clone, s.tree);
 
-  assert.equal(git(s.clone, "rev-parse", "--abbrev-ref", "HEAD"), BRANCH);
-  assert.equal(git(s.clone, "rev-parse", "HEAD"), s.head); // its branch was not moved under it
-  assert.equal(readFileSync(join(s.clone, "scratch.txt"), "utf8"), "the owner's unsaved work\n");
-  assert.equal(git(s.clone, "stash", "list"), "");
-});
+    assert.equal(git(s.clone, "rev-parse", "--abbrev-ref", "HEAD"), BRANCH);
+    assert.equal(git(s.clone, "rev-parse", "HEAD"), s.head); // its branch was not moved under it
+    assert.equal(readFileSync(join(s.clone, "scratch.txt"), "utf8"), "the owner's unsaved work\n");
+    assert.equal(git(s.clone, "stash", "list"), "");
+  },
+);
 
-test("a merge lists what conflicted, and only what was changed after it counts", { skip }, async () => {
-  const s = setup();
-  await fetchBranches(exec, s.clone, BRANCH, "main");
-  const tree = await addWorktree(exec, s.clone, s.tree, s.head);
-  assert.deepEqual(await startMerge(exec, tree, "main"), { conflicted: ["a.txt"] });
-  assert.deepEqual(await markersLeft(exec, tree, ["a.txt"]), ["a.txt"]);
+test(
+  "a merge lists what conflicted, and only what was changed after it counts",
+  { skip },
+  async () => {
+    const s = setup();
+    await fetchBranches(exec, s.clone, BRANCH, "main");
+    const tree = await addWorktree(exec, s.clone, s.tree, s.head);
+    assert.deepEqual(await startMerge(exec, tree, "main"), { conflicted: ["a.txt"] });
+    assert.deepEqual(await markersLeft(exec, tree, ["a.txt"]), ["a.txt"]);
 
-  const before = await snapshot(exec, tree);
-  writeFileSync(join(s.tree, "a.txt"), "one\nTWO from both\nthree\n");
-  assert.deepEqual(await changedSince(exec, tree, before), ["a.txt"]); // not b.txt, which main brought in
-  assert.deepEqual(await markersLeft(exec, tree, ["a.txt"]), []);
-  assert.deepEqual(await markersLeft(exec, tree, []), []);
+    const before = await snapshot(exec, tree);
+    writeFileSync(join(s.tree, "a.txt"), "one\nTWO from both\nthree\n");
+    assert.deepEqual(await changedSince(exec, tree, before), ["a.txt"]); // not b.txt, which main brought in
+    assert.deepEqual(await markersLeft(exec, tree, ["a.txt"]), []);
+    assert.deepEqual(await markersLeft(exec, tree, []), []);
 
-  const sha = await commitAll(exec, tree, "Merge main into me/ABC-101-writer\n\nKept both.");
-  assert.equal(git(s.tree, "rev-list", "--parents", "-1", sha).split(" ").length, 3); // a merge: two parents
-  assert.equal(git(s.tree, "show", `${sha}:b.txt`), "new on main");
-});
+    const sha = await commitAll(exec, tree, "Merge main into me/ABC-101-writer\n\nKept both.");
+    assert.equal(git(s.tree, "rev-list", "--parents", "-1", sha).split(" ").length, 3); // a merge: two parents
+    assert.equal(git(s.tree, "show", `${sha}:b.txt`), "new on main");
+  },
+);
 
 test("a merge with nothing to do, or that cannot start, says so", { skip }, async () => {
   const s = setup();
@@ -141,30 +189,34 @@ test("a merge with nothing to do, or that cannot start, says so", { skip }, asyn
   await assert.rejects(startMerge(exec, tree, "no-such-branch"), /could not merge/);
 });
 
-test("hooks in the clone's own hooks folder do not run for the commit or the push", { skip }, async () => {
-  const s = setup();
-  const ran = join(s.root, "hook-ran");
-  for (const hook of ["pre-commit", "commit-msg", "pre-push"]) {
-    const file = join(s.clone, ".git", "hooks", hook);
-    writeFileSync(file, `#!/bin/sh\necho ran >> "${ran}"\nexit 1\n`);
-    chmodSync(file, 0o755);
-  }
-  // The hooks are live: an ordinary commit in the clone is stopped by them.
-  writeFileSync(join(s.clone, "x.txt"), "x\n");
-  git(s.clone, "add", "-A");
-  assert.throws(() => git(s.clone, "commit", "-q", "-m", "stopped"));
-  assert.ok(existsSync(ran));
-  writeFileSync(ran, "");
-  git(s.clone, "reset", "-q", "--hard");
+test(
+  "hooks in the clone's own hooks folder do not run for the commit or the push",
+  { skip },
+  async () => {
+    const s = setup();
+    const ran = join(s.root, "hook-ran");
+    for (const hook of ["pre-commit", "commit-msg", "pre-push"]) {
+      const file = join(s.clone, ".git", "hooks", hook);
+      writeFileSync(file, `#!/bin/sh\necho ran >> "${ran}"\nexit 1\n`);
+      chmodSync(file, 0o755);
+    }
+    // The hooks are live: an ordinary commit in the clone is stopped by them.
+    writeFileSync(join(s.clone, "x.txt"), "x\n");
+    git(s.clone, "add", "-A");
+    assert.throws(() => git(s.clone, "commit", "-q", "-m", "stopped"));
+    assert.ok(existsSync(ran));
+    writeFileSync(ran, "");
+    git(s.clone, "reset", "-q", "--hard");
 
-  await fetchBranches(exec, s.clone, BRANCH, "main");
-  const tree = await addWorktree(exec, s.clone, s.tree, s.head);
-  writeFileSync(join(s.tree, "c.txt"), "added\n");
-  const sha = await commitAll(exec, tree, "Fix it");
-  await push(exec, tree, BRANCH);
-  assert.equal(readFileSync(ran, "utf8"), "");
-  assert.equal(git(s.origin, "rev-parse", `refs/heads/${BRANCH}`), sha);
-});
+    await fetchBranches(exec, s.clone, BRANCH, "main");
+    const tree = await addWorktree(exec, s.clone, s.tree, s.head);
+    writeFileSync(join(s.tree, "c.txt"), "added\n");
+    const sha = await commitAll(exec, tree, "Fix it");
+    await push(exec, tree, BRANCH);
+    assert.equal(readFileSync(ran, "utf8"), "");
+    assert.equal(git(s.origin, "rev-parse", `refs/heads/${BRANCH}`), sha);
+  },
+);
 
 test("ignored files are not counted and not committed", { skip }, async () => {
   const s = setup();
@@ -179,14 +231,18 @@ test("ignored files are not counted and not committed", { skip }, async () => {
   assert.deepEqual(git(s.tree, "show", "--name-only", "--format=", sha).split("\n"), ["c.txt"]);
 });
 
-test("nothing changed means nothing to list, and a commit of nothing is refused", { skip }, async () => {
-  const s = setup();
-  await fetchBranches(exec, s.clone, BRANCH, "main");
-  const tree = await addWorktree(exec, s.clone, s.tree, s.head);
-  const before = await snapshot(exec, tree);
-  assert.deepEqual(await changedSince(exec, tree, before), []);
-  await assert.rejects(commitAll(exec, tree, "Nothing"), /could not commit/);
-});
+test(
+  "nothing changed means nothing to list, and a commit of nothing is refused",
+  { skip },
+  async () => {
+    const s = setup();
+    await fetchBranches(exec, s.clone, BRANCH, "main");
+    const tree = await addWorktree(exec, s.clone, s.tree, s.head);
+    const before = await snapshot(exec, tree);
+    assert.deepEqual(await changedSince(exec, tree, before), []);
+    await assert.rejects(commitAll(exec, tree, "Nothing"), /could not commit/);
+  },
+);
 
 test("a push to a branch that moved is refused and nothing is forced", { skip }, async () => {
   const s = setup();
@@ -194,7 +250,10 @@ test("a push to a branch that moved is refused and nothing is forced", { skip },
   const tree = await addWorktree(exec, s.clone, s.tree, s.head);
 
   const other = join(s.root, "other");
-  execFileSync("git", ["clone", "-q", "-b", BRANCH, s.origin, other], { env: { ...process.env, ...ENV }, stdio: "ignore" });
+  execFileSync("git", ["clone", "-q", "-b", BRANCH, s.origin, other], {
+    env: { ...process.env, ...ENV },
+    stdio: "ignore",
+  });
   git(other, "config", "user.name", "Someone Else");
   git(other, "config", "user.email", "else@example.com");
   writeFileSync(join(other, "theirs.txt"), "theirs\n");
@@ -230,34 +289,41 @@ test("removing and sweeping leave nothing behind, and never throw", { skip }, as
   await sweepWorktrees(exec, [join(s.root, "not-a-clone")], s.work);
 });
 
-test("a replaced .git file is noticed, and git never reads what it points at", { skip }, async () => {
-  const s = setup();
-  await fetchBranches(exec, s.clone, BRANCH, "main");
-  const tree = await addWorktree(exec, s.clone, s.tree, s.head);
-  assert.equal(tree.dir, s.tree);
-  assert.equal(tree.gitDir, join(s.clone, ".git", "worktrees", "acme-monolith-501"));
-  assert.equal(tampered(tree), false);
-  const before = await snapshot(exec, tree);
+test(
+  "a replaced .git file is noticed, and git never reads what it points at",
+  { skip },
+  async () => {
+    const s = setup();
+    await fetchBranches(exec, s.clone, BRANCH, "main");
+    const tree = await addWorktree(exec, s.clone, s.tree, s.head);
+    assert.equal(tree.dir, s.tree);
+    assert.equal(tree.gitDir, join(s.clone, ".git", "worktrees", "acme-monolith-501"));
+    assert.equal(tampered(tree), false);
+    const before = await snapshot(exec, tree);
 
-  // What a model with write access to the folder could do: point .git at a folder of its
-  // own, whose config names a program for git to run.
-  const ran = join(s.root, "planted-program-ran");
-  mkdirSync(join(s.tree, "evil", "refs"), { recursive: true });
-  mkdirSync(join(s.tree, "evil", "objects"));
-  writeFileSync(join(s.tree, "evil", "HEAD"), "ref: refs/heads/main\n");
-  writeFileSync(join(s.tree, "evil", "config"), `[core]\n\trepositoryformatversion = 0\n\tfsmonitor = "touch ${ran}; false"\n`);
-  writeFileSync(join(s.tree, ".git"), "gitdir: evil\n");
-  writeFileSync(join(s.tree, "c.txt"), "added\n");
-  assert.equal(tampered(tree), true);
+    // What a model with write access to the folder could do: point .git at a folder of its
+    // own, whose config names a program for git to run.
+    const ran = join(s.root, "planted-program-ran");
+    mkdirSync(join(s.tree, "evil", "refs"), { recursive: true });
+    mkdirSync(join(s.tree, "evil", "objects"));
+    writeFileSync(join(s.tree, "evil", "HEAD"), "ref: refs/heads/main\n");
+    writeFileSync(
+      join(s.tree, "evil", "config"),
+      `[core]\n\trepositoryformatversion = 0\n\tfsmonitor = "touch ${ran}; false"\n`,
+    );
+    writeFileSync(join(s.tree, ".git"), "gitdir: evil\n");
+    writeFileSync(join(s.tree, "c.txt"), "added\n");
+    assert.equal(tampered(tree), true);
 
-  // Git is told where its own folder is, so the planted one is only files to it.
-  assert.ok((await changedSince(exec, tree, before)).includes("c.txt"));
-  assert.ok(!existsSync(ran));
+    // Git is told where its own folder is, so the planted one is only files to it.
+    assert.ok((await changedSince(exec, tree, before)).includes("c.txt"));
+    assert.ok(!existsSync(ran));
 
-  await removeWorktree(exec, s.clone, s.tree);
-  assert.ok(!existsSync(s.tree) && !existsSync(ran));
-  assert.equal(git(s.clone, "worktree", "list").split("\n").length, 1);
-});
+    await removeWorktree(exec, s.clone, s.tree);
+    assert.ok(!existsSync(s.tree) && !existsSync(ran));
+    assert.equal(git(s.clone, "worktree", "list").split("\n").length, 1);
+  },
+);
 
 test("a .git that has become a folder, or gone, counts as tampered", { skip }, async () => {
   const s = setup();
@@ -274,7 +340,16 @@ test("hooks the repository itself configures run for no step at all", { skip }, 
   const ran = join(s.root, "hook-ran");
   const hooks = join(s.root, "configured-hooks");
   mkdirSync(hooks);
-  for (const hook of ["post-checkout", "reference-transaction", "pre-commit", "commit-msg", "post-commit", "pre-push", "post-merge", "pre-merge-commit"]) {
+  for (const hook of [
+    "post-checkout",
+    "reference-transaction",
+    "pre-commit",
+    "commit-msg",
+    "post-commit",
+    "pre-push",
+    "post-merge",
+    "pre-merge-commit",
+  ]) {
     writeFileSync(join(hooks, hook), `#!/bin/sh\necho ${hook} >> "${ran}"\n`);
     chmodSync(join(hooks, hook), 0o755);
   }
@@ -310,11 +385,14 @@ test("names git would put in quotes are listed as they are", { skip }, async () 
 
   await fetchBranches(exec, s.clone, BRANCH, "main");
   const tree = await addWorktree(exec, s.clone, s.tree, head);
-  assert.deepEqual((await startMerge(exec, tree, "main")).conflicted.toSorted(), ["a.txt", "café.txt"]);
+  assert.deepEqual((await startMerge(exec, tree, "main")).conflicted.toSorted(), [
+    "a.txt",
+    "café.txt",
+  ]);
   assert.deepEqual(await markersLeft(exec, tree, ["café.txt"]), ["café.txt"]);
 
   const before = await snapshot(exec, tree);
   mkdirSync(join(s.tree, ".github", "workflows"), { recursive: true });
-  writeFileSync(join(s.tree, ".github", "workflows", "é \"new\".yml"), "on: push\n");
+  writeFileSync(join(s.tree, ".github", "workflows", 'é "new".yml'), "on: push\n");
   assert.deepEqual(await changedSince(exec, tree, before), ['.github/workflows/é "new".yml']);
 });

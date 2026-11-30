@@ -4,7 +4,14 @@ import type { Bucket, PullRequest, Rank } from "./types.ts";
 type Rules = Config["github"]["rank"];
 
 const DAY = 86_400_000;
-const BUCKET_ORDER: Bucket[] = ["review_now", "quick_win", "flagged", "blocked", "skip", "excluded"];
+const BUCKET_ORDER: Bucket[] = [
+  "review_now",
+  "quick_win",
+  "flagged",
+  "blocked",
+  "skip",
+  "excluded",
+];
 
 /** A config pattern as a case-insensitive expression, or undefined if it does not compile. */
 function pattern(source: string): RegExp | undefined {
@@ -22,7 +29,12 @@ function pattern(source: string): RegExp | undefined {
  * age and green CI each add to it. The bucket says what to do with it, and the first
  * matching rule below wins. The reason that decided the bucket leads the list.
  */
-export function rankPull(pr: Omit<PullRequest, "rank">, rules: Rules, me: string, now: number): Rank {
+export function rankPull(
+  pr: Omit<PullRequest, "rank">,
+  rules: Rules,
+  me: string,
+  now: number,
+): Rank {
   const lines = pr.additions + pr.deletions;
   const risky = rules.riskPaths.filter((rule) => {
     const re = pattern(rule.pattern);
@@ -53,7 +65,8 @@ export function rankPull(pr: Omit<PullRequest, "rank">, rules: Rules, me: string
   }
 
   const docs = pattern(rules.docsPattern);
-  const docsOnly = docs !== undefined && pr.paths.length > 0 && pr.paths.every((path) => docs.test(path));
+  const docsOnly =
+    docs !== undefined && pr.paths.length > 0 && pr.paths.every((path) => docs.test(path));
 
   let bucket: Bucket;
   let decidedBy: string | undefined;
@@ -64,7 +77,8 @@ export function rankPull(pr: Omit<PullRequest, "rank">, rules: Rules, me: string
   else if (pr.signal?.kind === "flag") [bucket, decidedBy] = ["flagged", pr.signal.reason];
   else if (pr.ci === "fail") [bucket, decidedBy] = ["blocked", "CI failing"];
   else if (docsOnly) [bucket, decidedBy] = ["skip", "docs only"];
-  else if (risky.length === 0 && lines <= rules.quickWinMaxLines) [bucket, decidedBy] = ["quick_win", "quick win"];
+  else if (risky.length === 0 && lines <= rules.quickWinMaxLines)
+    [bucket, decidedBy] = ["quick_win", "quick win"];
   else bucket = "review_now";
 
   return { score, bucket, reasons: decidedBy === undefined ? reasons : [decidedBy, ...reasons] };

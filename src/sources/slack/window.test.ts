@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { NOW, contextWith } from "../../../test/helpers.ts";
+
 import { SLACK_LOCAL } from "../../../test/fixtures/slack/api.ts";
+import { NOW, contextWith } from "../../../test/helpers.ts";
 import { windowStart } from "./window.ts";
 
 const HOUR = 3_600_000;
 const at = (iso: string, slack: object = {}) => {
   const now = Date.parse(iso);
-  return { now, ctx: contextWith({ ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, ...slack } }, { now: () => now }) };
+  return {
+    now,
+    ctx: contextWith(
+      { ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, ...slack } },
+      { now: () => now },
+    ),
+  };
 };
 
 test("Slack is read over the past three days", () => {

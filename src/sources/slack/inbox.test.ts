@@ -2,19 +2,28 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test } from "node:test";
-import { NOW, contextWith, fakeExec, view } from "../../../test/helpers.ts";
+
 import { SLACK_LOCAL } from "../../../test/fixtures/slack/api.ts";
+import { NOW, contextWith, fakeExec, view } from "../../../test/helpers.ts";
 import { collectSource } from "../../core/pipeline.ts";
 import { writeJson } from "../../core/store.ts";
 import { fromInbox, sweepPlan } from "./inbox.ts";
 import { slack } from "./index.ts";
 
-const ctx = () => contextWith({ ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, transport: "inbox" } });
+const ctx = () =>
+  contextWith({ ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, transport: "inbox" } });
 const START_OF_TODAY = Date.parse("2026-11-24T13:00:00Z") / 1000; // Sydney midnight, in seconds
 const today = (minutes: number) => `${START_OF_TODAY + minutes * 60}.000100`;
 const SUNDAY = "1795300000.000100";
 
-const thread = (ts: string, over: object = {}) => ({ ts, latestTs: ts, authors: ["Sam"], messageCount: 1, excerpt: `about ${ts}`, ...over });
+const thread = (ts: string, over: object = {}) => ({
+  ts,
+  latestTs: ts,
+  authors: ["Sam"],
+  messageCount: 1,
+  excerpt: `about ${ts}`,
+  ...over,
+});
 const swept = (conversations: object[]) => ({ conversations });
 
 test("the plan tells the reader exactly what to read, so it does no date sums and parses no config", () => {
@@ -34,12 +43,32 @@ test("the plan tells the reader exactly what to read, so it does no date sums an
 
 test("on a Monday the plan reaches back five days, so the weekend does not use up the window", () => {
   const monday = Date.parse("2026-11-22T23:00:00Z"); // Monday 23 November, 10:00 in Sydney
-  const plan = sweepPlan(contextWith({ ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, transport: "inbox" } }, { now: () => monday }));
+  const plan = sweepPlan(
+    contextWith(
+      { ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, transport: "inbox" } },
+      { now: () => monday },
+    ),
+  );
   assert.equal(plan.windowOldest, String(monday / 1000 - 120 * 3600));
 });
 
 test("swept threads become Slack data, with the conversations taken from config", () => {
-  const data = fromInbox(swept([{ id: "C1", threads: [thread(today(60), { authors: ["Sam", "Ana"], messageCount: 3, excerpt: "Is the build broken?", summary: "Ana fixed the build." })] }]), ctx());
+  const data = fromInbox(
+    swept([
+      {
+        id: "C1",
+        threads: [
+          thread(today(60), {
+            authors: ["Sam", "Ana"],
+            messageCount: 3,
+            excerpt: "Is the build broken?",
+            summary: "Ana fixed the build.",
+          }),
+        ],
+      },
+    ]),
+    ctx(),
+  );
   assert.deepEqual(
     data.conversations.map((c) => [c.id, c.name, c.group, c.kind]),
     [
@@ -84,9 +113,19 @@ test("code, not the reader, decides what needs me, from plain facts about each t
   );
   assert.deepEqual(
     data.threads.map((t) => t.needsYou),
-    ["mentioned you", undefined, "question in a thread you're in", undefined, undefined, "waiting on your reply"],
+    [
+      "mentioned you",
+      undefined,
+      "question in a thread you're in",
+      undefined,
+      undefined,
+      "waiting on your reply",
+    ],
   );
-  const answered = fromInbox(swept([{ id: "D1", threads: [thread(today(6), { lastFromMe: true })] }]), ctx());
+  const answered = fromInbox(
+    swept([{ id: "D1", threads: [thread(today(6), { lastFromMe: true })] }]),
+    ctx(),
+  );
   assert.equal(answered.threads[0].needsYou, undefined);
 });
 
@@ -99,7 +138,12 @@ test("a lone post by an app is noise and is left out, even when it names me, unl
           thread(today(1), { fromApp: true, excerpt: "requested a review" }),
           thread(today(2), { fromApp: true, messageCount: 2, excerpt: "deploy failed" }),
           thread(today(3), { fromApp: true, mentionsMe: true, excerpt: "you requested a review" }),
-          thread(today(4), { fromApp: true, messageCount: 3, mentionsMe: true, excerpt: "review requested" }),
+          thread(today(4), {
+            fromApp: true,
+            messageCount: 3,
+            mentionsMe: true,
+            excerpt: "review requested",
+          }),
         ],
       },
     ]),
@@ -142,7 +186,12 @@ test("alert channels are counted by title, today only, with the state read from 
 test("text is tidied and cut; missing pieces get safe defaults; a conversation that is not followed is ignored", () => {
   const data = fromInbox(
     swept([
-      { id: "C1", threads: [{ ts: today(1), excerpt: `  spread   over\nlines ${"x".repeat(300)}`, summary: "  " }] },
+      {
+        id: "C1",
+        threads: [
+          { ts: today(1), excerpt: `  spread   over\nlines ${"x".repeat(300)}`, summary: "  " },
+        ],
+      },
       { id: "C999", threads: [thread(today(2))] },
     ]),
     ctx(),
@@ -151,16 +200,28 @@ test("text is tidied and cut; missing pieces get safe defaults; a conversation t
   assert.equal(data.threads.length, 1);
   assert.ok(t.excerpt.startsWith("spread over lines x"));
   assert.equal(t.excerpt.length, 200);
-  assert.deepEqual([t.authors, t.messageCount, t.latestTs, t.summary], [[], 1, today(1), undefined]);
+  assert.deepEqual(
+    [t.authors, t.messageCount, t.latestTs, t.summary],
+    [[], 1, today(1), undefined],
+  );
 });
 
 test("a file in the wrong shape is refused with a reason", () => {
   assert.throws(() => fromInbox(null, ctx()), /slack inbox/);
   assert.throws(() => fromInbox({}, ctx()), /conversations must be a list/);
   assert.throws(() => fromInbox(swept([{ threads: [] }]), ctx()), /conversations\[0\] needs an id/);
-  assert.throws(() => fromInbox(swept([{ id: "C1", threads: [{ excerpt: "no ts" }] }]), ctx()), /conversations\[0\]\.threads\[0\] needs a ts/);
-  assert.throws(() => fromInbox(swept([{ id: "C1", threads: [{ ts: "yesterday" }] }]), ctx()), /threads\[0\] needs a ts/);
-  assert.throws(() => fromInbox(swept([{ id: "C2", alerts: [{ title: "no ts" }] }]), ctx()), /conversations\[0\]\.alerts\[0\] needs a ts/);
+  assert.throws(
+    () => fromInbox(swept([{ id: "C1", threads: [{ excerpt: "no ts" }] }]), ctx()),
+    /conversations\[0\]\.threads\[0\] needs a ts/,
+  );
+  assert.throws(
+    () => fromInbox(swept([{ id: "C1", threads: [{ ts: "yesterday" }] }]), ctx()),
+    /threads\[0\] needs a ts/,
+  );
+  assert.throws(
+    () => fromInbox(swept([{ id: "C2", alerts: [{ title: "no ts" }] }]), ctx()),
+    /conversations\[0\]\.alerts\[0\] needs a ts/,
+  );
 });
 
 test("with the inbox transport, collect and doctor work from the dropped file", async () => {
@@ -170,9 +231,18 @@ test("with the inbox transport, collect and doctor work from the dropped file", 
     [["inbox file", false, "run /slack-sweep in Claude, in this folder"]],
   );
 
-  writeJson(c.paths.inbox("slack"), swept([{ id: "C1", threads: [thread(today(1), { mentionsMe: true, excerpt: "Can you <look>?" })] }, { id: "C2", alerts: [{ ts: today(5), title: "Triggered: A" }] }]));
+  writeJson(
+    c.paths.inbox("slack"),
+    swept([
+      { id: "C1", threads: [thread(today(1), { mentionsMe: true, excerpt: "Can you <look>?" })] },
+      { id: "C2", alerts: [{ ts: today(5), title: "Triggered: A" }] },
+    ]),
+  );
   const good = await slack.doctor(c);
-  assert.deepEqual(good.map((check) => [check.name, check.ok]), [["inbox file", true]]);
+  assert.deepEqual(
+    good.map((check) => [check.name, check.ok]),
+    [["inbox file", true]],
+  );
   assert.match(good[0].detail, /1 thread and 1 alert from 2 conversations/);
 
   const envelope = await collectSource(slack, c);
@@ -184,14 +254,25 @@ test("with the inbox transport, collect and doctor work from the dropped file", 
 });
 
 test("threads written only by muted authors (calendar reminders, review bots) are left out", () => {
-  const c = contextWith({ ...SLACK_LOCAL, slack: { ...SLACK_LOCAL.slack, transport: "inbox", muteAuthors: ["Google Calendar", "cm github"] } });
+  const c = contextWith({
+    ...SLACK_LOCAL,
+    slack: {
+      ...SLACK_LOCAL.slack,
+      transport: "inbox",
+      muteAuthors: ["Google Calendar", "cm github"],
+    },
+  });
   const data = fromInbox(
     swept([
       {
         id: "C1",
         threads: [
           thread(today(1), { authors: ["Google Calendar"], excerpt: "10 minutes until standup" }),
-          thread(today(2), { authors: ["CM GitHub", "rusty"], messageCount: 2, excerpt: "review requested" }),
+          thread(today(2), {
+            authors: ["CM GitHub", "rusty"],
+            messageCount: 2,
+            excerpt: "review requested",
+          }),
           thread(today(3), { authors: ["Sam"], excerpt: "hello" }),
         ],
       },
@@ -218,9 +299,20 @@ test("doctor names a swept file that is not valid JSON, and leaves it for me to 
 test("fed by hand, doctor also checks the Claude CLI when Refresh now is set to use it, and only then", async () => {
   const exec = fakeExec({ "claude auth status": { stdout: '{"loggedIn": true}' } });
   const off = await slack.doctor(contextWith({ slack: { transport: "inbox" } }, { exec }));
-  assert.deepEqual(off.map((c) => c.name), ["inbox file"]);
+  assert.deepEqual(
+    off.map((c) => c.name),
+    ["inbox file"],
+  );
   assert.equal(exec.calls.length, 0);
 
-  const on = await slack.doctor(contextWith({ slack: { transport: "inbox" }, claudeReads: { onRefresh: true } }, { exec }));
-  assert.deepEqual(on.map((c) => [c.name, c.ok]), [["inbox file", false], ["claude", true]]);
+  const on = await slack.doctor(
+    contextWith({ slack: { transport: "inbox" }, claudeReads: { onRefresh: true } }, { exec }),
+  );
+  assert.deepEqual(
+    on.map((c) => [c.name, c.ok]),
+    [
+      ["inbox file", false],
+      ["claude", true],
+    ],
+  );
 });

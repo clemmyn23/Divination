@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { test } from "node:test";
+
 import { contextWith, view } from "../../../test/helpers.ts";
 import { collectSource } from "../../core/pipeline.ts";
 import { writeJson } from "../../core/store.ts";
 import { fromInbox } from "./inbox.ts";
 import { calendar } from "./index.ts";
 
-const ctx = () => contextWith({ me: { name: "Clem", email: "me@example.com" }, calendar: { transport: "inbox" } });
+const ctx = () =>
+  contextWith({ me: { name: "Clem", email: "me@example.com" }, calendar: { transport: "inbox" } });
 
 /** What a calendar read drops in the inbox: plain events, with nothing worked out. */
 function dropped(events: object[], date = "2026-11-25") {
@@ -74,7 +76,13 @@ test("being invited as optional, or the event living on someone else's calendar,
       timed("Invited as optional", "09:00", "10:00", { optional: true, response: "accepted" }),
       timed("Open brown bag", "12:00", "13:00", { calendar: "Engineering Wide Meetings" }),
       timed("Mine", "14:00", "15:00", { calendar: "primary" }),
-      { title: "Ana on leave", start: "2026-11-25", end: "2026-11-26", allDay: true, calendar: "Team leave" },
+      {
+        title: "Ana on leave",
+        start: "2026-11-25",
+        end: "2026-11-26",
+        allDay: true,
+        calendar: "Team leave",
+      },
     ]),
     ctx(),
   );
@@ -91,7 +99,10 @@ test("being invited as optional, or the event living on someone else's calendar,
 
 test("a meeting that is on my calendar and a team calendar is mine, whichever is listed first", () => {
   const data = fromInbox(
-    dropped([timed("Standup", "12:00", "12:15", { calendar: "Team Kestrel" }), timed("Standup", "12:00", "12:15", { calendar: "primary" })]),
+    dropped([
+      timed("Standup", "12:00", "12:15", { calendar: "Team Kestrel" }),
+      timed("Standup", "12:00", "12:15", { calendar: "primary" }),
+    ]),
     ctx(),
   );
   assert.deepEqual(
@@ -127,7 +138,11 @@ test("all-day events use plain dates, and an event is kept only if it touches th
     dropped([
       { title: "Release freeze", start: "2026-11-24", end: "2026-11-27", allDay: true },
       { title: "Yesterday", start: "2026-11-24", end: "2026-11-25", allDay: true },
-      { title: "Tomorrow's thing", start: "2026-11-26T09:00:00+11:00", end: "2026-11-26T10:00:00+11:00" },
+      {
+        title: "Tomorrow's thing",
+        start: "2026-11-26T09:00:00+11:00",
+        end: "2026-11-26T10:00:00+11:00",
+      },
       { title: "From UTC", start: "2026-11-25T03:00:00Z", end: "2026-11-25T03:30:00Z" },
     ]),
     ctx(),
@@ -160,7 +175,13 @@ test("the same meeting on two calendars is listed once, and a missing title is f
 test("a missing or odd date falls back to today", () => {
   assert.equal(fromInbox({ events: [] }, ctx()).date, "2026-11-25");
   assert.equal(fromInbox({ date: "today", events: [] }, ctx()).date, "2026-11-25");
-  const other = fromInbox(dropped([{ title: "Old", start: "2026-11-24T09:00:00+11:00", end: "2026-11-24T10:00:00+11:00" }], "2026-11-24"), ctx());
+  const other = fromInbox(
+    dropped(
+      [{ title: "Old", start: "2026-11-24T09:00:00+11:00", end: "2026-11-24T10:00:00+11:00" }],
+      "2026-11-24",
+    ),
+    ctx(),
+  );
   assert.equal(other.date, "2026-11-24");
   assert.deepEqual(
     other.events.map((e) => e.title),
@@ -172,19 +193,41 @@ test("a file in the wrong shape is refused with a reason", () => {
   assert.throws(() => fromInbox(null, ctx()), /calendar inbox/);
   assert.throws(() => fromInbox({ date: "2026-11-25" }, ctx()), /events/);
   assert.throws(() => fromInbox(dropped([{ title: "No times" }]), ctx()), /events\[0\].*start/);
-  assert.throws(() => fromInbox(dropped([timed("Ok", "09:00", "10:00"), { title: "Bad", start: "soon", end: "later" }]), ctx()), /events\[1\]/);
+  assert.throws(
+    () =>
+      fromInbox(
+        dropped([timed("Ok", "09:00", "10:00"), { title: "Bad", start: "soon", end: "later" }]),
+        ctx(),
+      ),
+    /events\[1\]/,
+  );
   assert.throws(() => fromInbox(dropped(["nope" as unknown as object]), ctx()), /events\[0\]/);
 });
 
 test("with the inbox transport, collect reads the dropped file and draws it", async () => {
   const c = ctx();
-  writeJson(c.paths.inbox("calendar"), dropped([timed("Standup <b>", "09:30", "09:45"), timed("Focus", "10:00", "12:00", { type: "focusTime" })]));
+  writeJson(
+    c.paths.inbox("calendar"),
+    dropped([
+      timed("Standup <b>", "09:30", "09:45"),
+      timed("Focus", "10:00", "12:00", { type: "focusTime" }),
+    ]),
+  );
   const envelope = await collectSource(calendar, c);
   assert.equal(envelope.ok, true);
   const [panel] = calendar.panels(envelope.data as never, { ...view, config: c.config });
-  assert.ok(panel.html.includes('<li><span class="time">09:30–09:45</span> Standup &lt;b&gt;</li>'));
-  assert.ok(panel.html.includes('<li class="block"><span class="time">10:00–12:00</span> Focus <span class="tag">focus</span></li>'));
-  assert.ok(panel.html.includes("One meeting today, Clem, at 09:30.") || panel.html.includes("The day is yours, Clem."));
+  assert.ok(
+    panel.html.includes('<li><span class="time">09:30–09:45</span> Standup &lt;b&gt;</li>'),
+  );
+  assert.ok(
+    panel.html.includes(
+      '<li class="block"><span class="time">10:00–12:00</span> Focus <span class="tag">focus</span></li>',
+    ),
+  );
+  assert.ok(
+    panel.html.includes("One meeting today, Clem, at 09:30.") ||
+      panel.html.includes("The day is yours, Clem."),
+  );
 });
 
 test("with the inbox transport, doctor checks the dropped file instead of the calendar address", async () => {
@@ -195,7 +238,10 @@ test("with the inbox transport, doctor checks the dropped file instead of the ca
     [["inbox file", false, "run /calendar-read in Claude, in this folder"]],
   );
 
-  writeJson(c.paths.inbox("calendar"), dropped([timed("Standup", "09:30", "09:45"), timed("Sync", "13:00", "13:30")]));
+  writeJson(
+    c.paths.inbox("calendar"),
+    dropped([timed("Standup", "09:30", "09:45"), timed("Sync", "13:00", "13:30")]),
+  );
   const good = await calendar.doctor(c);
   assert.deepEqual(
     good.map((check) => [check.name, check.ok]),
@@ -212,7 +258,12 @@ test("with the inbox transport, doctor checks the dropped file instead of the ca
 test("a timed entry that runs for a day or more (a week-long roster) is treated as all-day", () => {
   const data = fromInbox(
     dropped([
-      { title: "Chris on roster", start: "2026-11-23T10:00:00+11:00", end: "2026-11-27T17:00:00+11:00", calendar: "Team" },
+      {
+        title: "Chris on roster",
+        start: "2026-11-23T10:00:00+11:00",
+        end: "2026-11-27T17:00:00+11:00",
+        calendar: "Team",
+      },
       timed("Standup", "12:00", "12:15"),
     ]),
     ctx(),

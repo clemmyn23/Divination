@@ -26,7 +26,11 @@ const isOptional = (ev: RawEvent) => ev.myPartstat === "TENTATIVE";
  * stands in for. Repeating events whose rule is not understood are named in
  * `unsupported` instead of being guessed at.
  */
-export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { events: CalEvent[]; unsupported: string[] } {
+export function eventsForDay(
+  raw: RawEvent[],
+  dayStart: number,
+  tz: string,
+): { events: CalEvent[]; unsupported: string[] } {
   const dayEnd = endOfDay(dayStart, tz);
 
   // uid -> the original start of every occurrence that has its own changed copy
@@ -52,7 +56,9 @@ export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { e
       continue;
     }
 
-    const occurrence = single ? occurrenceOn({ ...ev, rrule: undefined }, dayStart, tz) : occurrenceOn(ev, dayStart, tz);
+    const occurrence = single
+      ? occurrenceOn({ ...ev, rrule: undefined }, dayStart, tz)
+      : occurrenceOn(ev, dayStart, tz);
     if (!occurrence) continue;
     if (!single && replaced.get(ev.uid)?.has(occurrence.start)) continue;
     if (isDropped(ev)) continue;
@@ -75,7 +81,9 @@ export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { e
 
 /** The meetings that shape the day: timed, accepted, and not time I blocked out myself. */
 function meetings(events: CalEvent[]): CalEvent[] {
-  return events.filter((e) => !e.allDay && !e.optional && !e.block).toSorted((a, b) => a.start - b.start);
+  return events
+    .filter((e) => !e.allDay && !e.optional && !e.block)
+    .toSorted((a, b) => a.start - b.start);
 }
 
 /**

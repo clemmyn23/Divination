@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { beforeEach, test } from "node:test";
-import { NOW, captureLog, contextWith, fakeExec, fakeSource, sourceWith } from "../../../test/helpers.ts";
+
+import {
+  NOW,
+  captureLog,
+  contextWith,
+  fakeExec,
+  fakeSource,
+  sourceWith,
+} from "../../../test/helpers.ts";
 import type { Context, EnrichItem, Source } from "../../core/types.ts";
 import { tick, tickCommand } from "./tick.ts";
 
@@ -116,7 +124,10 @@ test("the tick command says what happened", async () => {
   const out = captureLog();
   try {
     assert.equal(await tickCommand(() => ctx, [counting]).run([]), 0);
-    const saturday = contextWith({ sources: ["fake"] }, { now: () => Date.parse("2026-11-27T22:00:00Z") });
+    const saturday = contextWith(
+      { sources: ["fake"] },
+      { now: () => Date.parse("2026-11-27T22:00:00Z") },
+    );
     assert.equal(await tickCommand(() => saturday, [counting]).run([]), 0);
     assert.equal(await tickCommand(() => saturday, [counting]).run(["--force"]), 0);
   } finally {
@@ -127,7 +138,10 @@ test("the tick command says what happened", async () => {
 
 test("a refresh is logged when it starts and when it ends, saying how it was started and how it went", async () => {
   const logged: [string, Record<string, unknown>][] = [];
-  const ctx = contextWith({ sources: ["fake"] }, { log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
+  const ctx = contextWith(
+    { sources: ["fake"] },
+    { log: (event, fields) => logged.push([event, { ...(fields as object) }]) },
+  );
   assert.equal(await tick(ctx, [fakeSource()], { force: true }), "ran");
   const events = logged.map(([event]) => event);
   assert.deepEqual([events[0], events.at(-1)], ["tick-start", "tick"]);
@@ -137,7 +151,10 @@ test("a refresh is logged when it starts and when it ends, saying how it was sta
 });
 
 test("outside working hours nothing is collected, but the page is redrawn so its dates and staleness stay true", async () => {
-  const saturday = contextWith({ sources: ["fake"] }, { now: () => Date.parse("2026-11-27T23:00:00Z") }); // Saturday 10:00 in Sydney
+  const saturday = contextWith(
+    { sources: ["fake"] },
+    { now: () => Date.parse("2026-11-27T23:00:00Z") },
+  ); // Saturday 10:00 in Sydney
   let collected = 0;
   const source = fakeSource({
     collect: async () => {

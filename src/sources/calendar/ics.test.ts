@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
 import { parseIcs, toEpoch } from "./ics.ts";
 
-const sample = fileURLToPath(new URL("../../../test/fixtures/calendar/sample.ics", import.meta.url));
+const sample = fileURLToPath(
+  new URL("../../../test/fixtures/calendar/sample.ics", import.meta.url),
+);
 const SYDNEY = "Australia/Sydney";
 
 function wrap(...lines: string[]): string {
@@ -12,9 +15,15 @@ function wrap(...lines: string[]): string {
 }
 
 test("parses folded lines, timezones and my attendance", () => {
-  const e = parseIcs(readFileSync(sample, "utf8"), "me@example.com").find((x) => x.uid === "standup")!;
+  const e = parseIcs(readFileSync(sample, "utf8"), "me@example.com").find(
+    (x) => x.uid === "standup",
+  )!;
   assert.equal(e.summary, "Daily standup, team");
-  assert.deepEqual(e.start, { value: "20261102T093000", tzid: "Australia/Sydney", dateOnly: false });
+  assert.deepEqual(e.start, {
+    value: "20261102T093000",
+    tzid: "Australia/Sydney",
+    dateOnly: false,
+  });
   assert.equal(e.rrule!.FREQ, "WEEKLY");
   assert.equal(e.myPartstat, "ACCEPTED");
 });
@@ -54,7 +63,10 @@ test("windows line endings, escapes, all-day dates and exclusions", () => {
 });
 
 test("an event with a duration, or no end at all, still has a length", () => {
-  const [timed] = parseIcs(wrap("UID:a", "SUMMARY:A", "DTSTART:20261125T000000Z", "DURATION:PT1H30M"), "");
+  const [timed] = parseIcs(
+    wrap("UID:a", "SUMMARY:A", "DTSTART:20261125T000000Z", "DURATION:PT1H30M"),
+    "",
+  );
   assert.equal(timed.durationMs, 90 * 60_000);
   const [allDay] = parseIcs(wrap("UID:b", "SUMMARY:B", "DTSTART;VALUE=DATE:20261125"), "");
   assert.equal(allDay.durationMs, 86_400_000);
@@ -69,18 +81,30 @@ test("an event without a readable start is left out, and text that is not a cale
 });
 
 test("epoch conversion handles UTC, a named zone and floating times", () => {
-  assert.equal(toEpoch({ value: "20261124T223000Z", dateOnly: false }, SYDNEY), Date.parse("2026-11-24T22:30:00Z"));
+  assert.equal(
+    toEpoch({ value: "20261124T223000Z", dateOnly: false }, SYDNEY),
+    Date.parse("2026-11-24T22:30:00Z"),
+  );
   assert.equal(
     toEpoch({ value: "20261125T093000", tzid: "Australia/Sydney", dateOnly: false }, "UTC"),
     Date.parse("2026-11-24T22:30:00Z"),
   );
-  assert.equal(toEpoch({ value: "20261125T093000", dateOnly: false }, SYDNEY), Date.parse("2026-11-24T22:30:00Z"));
+  assert.equal(
+    toEpoch({ value: "20261125T093000", dateOnly: false }, SYDNEY),
+    Date.parse("2026-11-24T22:30:00Z"),
+  );
 });
 
 test("an all-day date is midnight in my timezone, and an unknown zone name falls back to mine", () => {
-  assert.equal(toEpoch({ value: "20261125", dateOnly: true }, SYDNEY), Date.parse("2026-11-24T13:00:00Z"));
   assert.equal(
-    toEpoch({ value: "20261125T093000", tzid: "AUS Eastern Standard Time", dateOnly: false }, SYDNEY),
+    toEpoch({ value: "20261125", dateOnly: true }, SYDNEY),
+    Date.parse("2026-11-24T13:00:00Z"),
+  );
+  assert.equal(
+    toEpoch(
+      { value: "20261125T093000", tzid: "AUS Eastern Standard Time", dateOnly: false },
+      SYDNEY,
+    ),
     Date.parse("2026-11-24T22:30:00Z"),
   );
 });

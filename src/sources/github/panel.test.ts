@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { NOW, view } from "../../../test/helpers.ts";
 import { github } from "./index.ts";
 import { githubPanels } from "./panel.ts";
@@ -34,14 +35,24 @@ const DATA: GithubData = {
   login: "me",
   prs: [
     pr(1, "review_now"),
-    pr(2, "quick_win", { rank: { score: 1, bucket: "quick_win", reasons: ["quick win", "CI passing"] }, request: "direct" }),
-    pr(3, "blocked", { ci: "fail", rank: { score: 0, bucket: "blocked", reasons: ["CI failing"] } }),
+    pr(2, "quick_win", {
+      rank: { score: 1, bucket: "quick_win", reasons: ["quick win", "CI passing"] },
+      request: "direct",
+    }),
+    pr(3, "blocked", {
+      ci: "fail",
+      rank: { score: 0, bucket: "blocked", reasons: ["CI failing"] },
+    }),
     pr(4, "skip", { rank: { score: 0, bucket: "skip", reasons: ["docs only"] }, request: "team" }),
   ],
 };
 
 test("panel groups PRs and shows review drafts with copy buttons", () => {
-  const review = { verdict: "comment", summary: "Fine.", findings: [{ file: "a.ts", line: "3", severity: "nit", comment: "Rename `x`." }] };
+  const review = {
+    verdict: "comment",
+    summary: "Fine.",
+    findings: [{ file: "a.ts", line: "3", severity: "nit", comment: "Rename `x`." }],
+  };
   const v = { ...view, enrich: { "pr-review": { "o/r#1@aaa111": review } } };
   const html = githubPanels(DATA, v)[0].html;
   assert.ok(html.indexOf("Needs you") < html.indexOf("Waiting on authors"));
@@ -49,13 +60,21 @@ test("panel groups PRs and shows review drafts with copy buttons", () => {
   assert.equal((html.match(/Copy comment/g) ?? []).length, 1);
   assert.ok(html.includes('data-copy="Rename `x`."'));
   assert.ok(!html.includes('data-key="o/r#1@aaa111">Draft review</button>')); // drafted already: no draft button
-  assert.ok(githubPanels(DATA, view)[0].html.includes('<button data-enrich="pr-review" data-key="o/r#1@aaa111">Draft review</button>'));
+  assert.ok(
+    githubPanels(DATA, view)[0].html.includes(
+      '<button data-enrich="pr-review" data-key="o/r#1@aaa111">Draft review</button>',
+    ),
+  );
 });
 
 test("a drafted review can be run again: the draft is followed by a rerun button for the same PR", () => {
   const review = { verdict: "comment", summary: "Fine.", findings: [] };
-  const html = githubPanels(DATA, { ...view, enrich: { "pr-review": { "o/r#1@aaa111": review } } })[0].html;
-  const rerun = '<button data-enrich="pr-review" data-key="o/r#1@aaa111" data-again>Rerun review</button>';
+  const html = githubPanels(DATA, {
+    ...view,
+    enrich: { "pr-review": { "o/r#1@aaa111": review } },
+  })[0].html;
+  const rerun =
+    '<button data-enrich="pr-review" data-key="o/r#1@aaa111" data-again>Rerun review</button>';
   assert.ok(html.includes(`</dialog>\n${rerun}`));
   assert.ok(html.indexOf("</details>") < html.indexOf(rerun));
   // It replaces that PR's draft button; a PR with no draft yet still has the plain one.
@@ -66,12 +85,19 @@ test("a drafted review can be run again: the draft is followed by a rerun button
 
 test("the first panel is a short blush one called the review queue", () => {
   const [queue] = githubPanels(DATA, view);
-  assert.deepEqual([queue.id, queue.title, queue.tint, queue.size], ["prs", "Review queue", "blush", "short"]);
+  assert.deepEqual(
+    [queue.id, queue.title, queue.tint, queue.size],
+    ["prs", "Review queue", "blush", "short"],
+  );
 });
 
 test("each PR is a title and one meta line", () => {
   const html = githubPanels(DATA, view)[0].html;
-  assert.ok(html.includes('<a href="https://git.example.com/o/r/pull/1" target="_blank" rel="noopener noreferrer">Change 1</a>'));
+  assert.ok(
+    html.includes(
+      '<a href="https://git.example.com/o/r/pull/1" target="_blank" rel="noopener noreferrer">Change 1</a>',
+    ),
+  );
   assert.ok(
     html.includes(
       '<p class="meta">o/r#1 · <strong class="who">ann</strong> · <span class="adds">+1,200</span> <span class="dels">−34</span> · <span class="ci-pass">CI ✓</span> · <span class="tag">rotation</span> · touches billing</p>',
@@ -84,11 +110,16 @@ test("each PR is a title and one meta line", () => {
 
 test("each group of the queue is a section I can fold shut: open to start, its heading the handle", () => {
   const html = githubPanels(DATA, view)[0].html;
-  assert.deepEqual(html.match(/<details class="fold" data-fold="[a-z-]+" open>\n<summary><h3 class="group">.*<\/h3><\/summary>/g), [
-    '<details class="fold" data-fold="needs-you" open>\n<summary><h3 class="group">Needs you · 2</h3></summary>',
-    '<details class="fold" data-fold="waiting" open>\n<summary><h3 class="group">Waiting on authors · 1</h3></summary>',
-    '<details class="fold" data-fold="covered" open>\n<summary><h3 class="group">Covered or low priority · 1</h3></summary>',
-  ]);
+  assert.deepEqual(
+    html.match(
+      /<details class="fold" data-fold="[a-z-]+" open>\n<summary><h3 class="group">.*<\/h3><\/summary>/g,
+    ),
+    [
+      '<details class="fold" data-fold="needs-you" open>\n<summary><h3 class="group">Needs you · 2</h3></summary>',
+      '<details class="fold" data-fold="waiting" open>\n<summary><h3 class="group">Waiting on authors · 1</h3></summary>',
+      '<details class="fold" data-fold="covered" open>\n<summary><h3 class="group">Covered or low priority · 1</h3></summary>',
+    ],
+  );
 });
 
 test("group headings carry counts, and an empty group is left out", () => {
@@ -116,23 +147,42 @@ test("a drafted review is folded, with its verdict and note count in the summary
       { file: "b.ts", line: "9-12", severity: "nit", comment: "Second." },
     ],
   };
-  const html = githubPanels(DATA, { ...view, enrich: { "pr-review": { "o/r#1@aaa111": review } } })[0].html;
+  const html = githubPanels(DATA, {
+    ...view,
+    enrich: { "pr-review": { "o/r#1@aaa111": review } },
+  })[0].html;
   assert.ok(html.includes('<details class="review">'));
   assert.ok(html.includes("<summary>Draft: request changes · 2 notes</summary>"));
   assert.ok(html.includes('<p class="where">b.ts:9-12 · nit</p>'));
 });
 
 test("a review for an older head commit is not shown", () => {
-  const stale = { ...view, enrich: { "pr-review": { "o/r#1@old000": { verdict: "comment", summary: "Old.", findings: [] } } } };
+  const stale = {
+    ...view,
+    enrich: {
+      "pr-review": { "o/r#1@old000": { verdict: "comment", summary: "Old.", findings: [] } },
+    },
+  };
   const html = githubPanels(DATA, stale)[0].html;
   assert.ok(!html.includes("Old."));
   assert.ok(html.includes('data-key="o/r#1@aaa111"'));
 });
 
 test("text from GitHub and from the model is escaped", () => {
-  const evil = pr(1, "review_now", { title: "<img src=x onerror=alert(1)>", author: '"><b>', url: "javascript:alert(1)" });
-  const review = { verdict: "comment", summary: "<script>1</script>", findings: [{ file: "<f>", line: "1", severity: "nit", comment: '"><script>alert(2)</script>' }] };
-  const html = githubPanels({ login: "me", prs: [evil] }, { ...view, enrich: { "pr-review": { "o/r#1@aaa111": review } } })[0].html;
+  const evil = pr(1, "review_now", {
+    title: "<img src=x onerror=alert(1)>",
+    author: '"><b>',
+    url: "javascript:alert(1)",
+  });
+  const review = {
+    verdict: "comment",
+    summary: "<script>1</script>",
+    findings: [{ file: "<f>", line: "1", severity: "nit", comment: '"><script>alert(2)</script>' }],
+  };
+  const html = githubPanels(
+    { login: "me", prs: [evil] },
+    { ...view, enrich: { "pr-review": { "o/r#1@aaa111": review } } },
+  )[0].html;
   assert.ok(!html.includes("<img"));
   assert.ok(!html.includes("<script>"));
   assert.ok(!html.includes("<b>"));
@@ -166,18 +216,27 @@ test("PRs older than the limit fold into one accordion at the end of the panel",
 
 test("exactly at the limit is not stale, and a limit of 0 never folds", () => {
   const edge = pr(5, "review_now", { createdAt: NOW - 45 * DAY });
-  assert.ok(!githubPanels({ login: "me", prs: [edge] }, view)[0].html.includes("<details class=\"stale\">"));
+  assert.ok(
+    !githubPanels({ login: "me", prs: [edge] }, view)[0].html.includes('<details class="stale">'),
+  );
 
   const ancient = pr(6, "review_now", { createdAt: NOW - 900 * DAY });
   const never = { ...view, config: { ...view.config, hideOlderThanDays: 0 } };
-  assert.ok(!githubPanels({ login: "me", prs: [ancient] }, never)[0].html.includes("<details class=\"stale\">"));
+  assert.ok(
+    !githubPanels({ login: "me", prs: [ancient] }, never)[0].html.includes(
+      '<details class="stale">',
+    ),
+  );
 });
 
 test("a queue with only stale PRs shows just the accordion", () => {
-  const html = githubPanels({ login: "me", prs: [pr(5, "review_now", { createdAt: NOW - 60 * DAY })] }, view)[0].html;
-  assert.ok(!html.includes("<h3 class=\"group\">Needs you · 0"));
+  const html = githubPanels(
+    { login: "me", prs: [pr(5, "review_now", { createdAt: NOW - 60 * DAY })] },
+    view,
+  )[0].html;
+  assert.ok(!html.includes('<h3 class="group">Needs you · 0'));
   assert.ok(!html.includes("No reviews waiting"));
-  assert.ok(html.startsWith("<details class=\"stale\">"));
+  assert.ok(html.startsWith('<details class="stale">'));
 });
 
 test("an empty queue says so", () => {
@@ -206,15 +265,25 @@ test("PRs that need you become needs-you items with their reasons", () => {
       doneKey: "pr:o/r#2@sha2",
     },
   ]);
-  assert.deepEqual(github.panels(DATA, view).map((p) => p.id), ["prs", "my-prs"]);
+  assert.deepEqual(
+    github.panels(DATA, view).map((p) => p.id),
+    ["prs", "my-prs"],
+  );
 });
 
 test("a PR raised by a crew member carries a lozenge on its meta line, and says so where it needs me", () => {
-  const data: GithubData = { login: "me", prs: [pr(1, "review_now", { byCrew: true }), pr(2, "review_now")] };
+  const data: GithubData = {
+    login: "me",
+    prs: [pr(1, "review_now", { byCrew: true }), pr(2, "review_now")],
+  };
   const html = githubPanels(data, view)[0].html;
   assert.equal(html.match(/<span class="tag crew">raised by crew member<\/span>/g)!.length, 1);
   const first = html.slice(html.indexOf("Change 1"), html.indexOf("Change 2"));
-  assert.ok(first.includes('<span class="tag">rotation</span> · <span class="tag crew">raised by crew member</span>'));
+  assert.ok(
+    first.includes(
+      '<span class="tag">rotation</span> · <span class="tag crew">raised by crew member</span>',
+    ),
+  );
 
   const reasons = github.attention(data, view).map((a) => a.reason);
   assert.ok(reasons[0].endsWith("raised by crew member"));
@@ -222,7 +291,10 @@ test("a PR raised by a crew member carries a lozenge on its meta line, and says 
 });
 
 test("every PR carries a tick; a PR marked done folds away, is not counted, and can be unticked", () => {
-  const data: GithubData = { login: "me", prs: [pr(1, "review_now"), pr(2, "review_now"), pr(3, "blocked")] };
+  const data: GithubData = {
+    login: "me",
+    prs: [pr(1, "review_now"), pr(2, "review_now"), pr(3, "blocked")],
+  };
   const open = githubPanels(data, view)[0].html;
   assert.equal(open.match(/class="tick"/g)!.length, 3);
   assert.ok(open.includes('data-done="pr:o/r#1@aaa111" data-state="open"'));
@@ -248,7 +320,12 @@ test("a PR's needs-you item carries the same key, so ticking either clears both"
 });
 
 test("numbers and CI words that came from a hand-dropped file cannot carry markup into the page", () => {
-  const hostile = { ...pr(1, "review_now"), additions: "<img src=x onerror=alert(1)>", deletions: '"><script>x</script>', ci: 'pass"><b>x</b>' } as unknown as PullRequest;
+  const hostile = {
+    ...pr(1, "review_now"),
+    additions: "<img src=x onerror=alert(1)>",
+    deletions: '"><script>x</script>',
+    ci: 'pass"><b>x</b>',
+  } as unknown as PullRequest;
   const html = githubPanels({ login: "me", prs: [hostile] }, view)[0].html;
   assert.ok(!html.includes("<img") && !html.includes("<script>") && !html.includes("<b>x</b>"));
   assert.ok(html.includes('<span class="adds">+0</span> <span class="dels">−0</span>'));
@@ -265,7 +342,12 @@ test("a PR's needs-you item names its author, then carries the same lozenges as 
   };
   const [crew, plain] = github.attention(data, view);
   // The author sits beside the crew lozenge; "rotation" is a lozenge, so it is not said again in words.
-  assert.deepEqual(crew.parts, [{ who: "kit" }, { tag: "raised by crew member", kind: "crew" }, { tag: "rotation" }, "touches billing, CI passing"]);
+  assert.deepEqual(crew.parts, [
+    { who: "kit" },
+    { tag: "raised by crew member", kind: "crew" },
+    { tag: "rotation" },
+    "touches billing, CI passing",
+  ]);
   assert.equal(crew.reason, "touches billing, rotation, CI passing, raised by crew member"); // the plain words are unchanged
   assert.deepEqual(plain.parts, [{ who: "ann" }, { tag: "rotation" }]); // nothing left to say in words
 });
@@ -273,13 +355,17 @@ test("a PR's needs-you item names its author, then carries the same lozenges as 
 test("validate checks every field the panel prints, so a half-shaped file is refused before it is drawn", () => {
   const good: GithubData = { login: "me", prs: [pr(1, "review_now")] };
   assert.deepEqual(github.validate(good), []);
-  const broken = (over: object) => github.validate({ login: "me", prs: [{ ...pr(1, "review_now"), ...over }] });
+  const broken = (over: object) =>
+    github.validate({ login: "me", prs: [{ ...pr(1, "review_now"), ...over }] });
   assert.match(broken({ rank: { bucket: "review_now", score: 1 } }).join(), /rank\.reasons/);
   assert.match(broken({ additions: "many" }).join(), /additions/);
   assert.match(broken({ ci: "exploded" }).join(), /ci/);
   assert.match(broken({ title: 7 }).join(), /title/);
   assert.match(broken({ createdAt: "yesterday" }).join(), /createdAt/);
-  assert.match(broken({ rank: { bucket: "nonsense", score: 1, reasons: [] } }).join(), /rank\.bucket/);
+  assert.match(
+    broken({ rank: { bucket: "nonsense", score: 1, reasons: [] } }).join(),
+    /rank\.bucket/,
+  );
 });
 
 // ---- The review dialog ----
@@ -298,9 +384,14 @@ const drafted = (draft: object = DRAFT, done: Record<string, number> = {}) =>
 test("a drafted review has a button that opens it in a dialog, between the folded draft and the rerun button", () => {
   const html = drafted();
   const open = '<button type="button" data-review-open="o/r#1@aaa111">Open review</button>';
-  assert.ok(html.includes(`</details>\n${open}\n<dialog class="review-dialog" data-review="o/r#1@aaa111"`));
+  assert.ok(
+    html.includes(`</details>\n${open}\n<dialog class="review-dialog" data-review="o/r#1@aaa111"`),
+  );
   assert.ok(html.indexOf("</dialog>") < html.indexOf("Rerun review"));
-  assert.match(html, /<dialog class="review-dialog" data-review="o\/r#1@aaa111" data-draft="[0-9a-f]{16}"/);
+  assert.match(
+    html,
+    /<dialog class="review-dialog" data-review="o\/r#1@aaa111" data-draft="[0-9a-f]{16}"/,
+  );
   // A PR with no draft has neither.
   assert.ok(!githubPanels(DATA, view)[0].html.includes("review-dialog"));
   assert.ok(!githubPanels(DATA, view)[0].html.includes("data-review-open"));
@@ -308,7 +399,10 @@ test("a drafted review has a button that opens it in a dialog, between the folde
 
 test("the dialog lists the summary and every note, each with a checkbox and its text to edit", () => {
   const html = drafted();
-  assert.equal((html.match(/<input type="checkbox" autocomplete="off" data-pick=/g) ?? []).length, 3);
+  assert.equal(
+    (html.match(/<input type="checkbox" autocomplete="off" data-pick=/g) ?? []).length,
+    3,
+  );
   assert.ok(html.includes('<input type="checkbox" autocomplete="off" data-pick="summary">'));
   assert.ok(html.includes('<input type="checkbox" autocomplete="off" data-pick="0">'));
   assert.ok(html.includes('<input type="checkbox" autocomplete="off" data-pick="1">'));
@@ -324,23 +418,58 @@ test("in the dialog a note's severity is a lozenge of its own, so a blocker stan
   const html = drafted();
   const dialog = html.slice(html.indexOf("<dialog"), html.indexOf("</dialog>"));
   assert.ok(dialog.includes('<div class="finding" data-severity="blocker">'));
-  assert.ok(dialog.includes('<span class="where">src/a.ts:3</span></label> <span class="severity">blocker</span>'));
+  assert.ok(
+    dialog.includes(
+      '<span class="where">src/a.ts:3</span></label> <span class="severity">blocker</span>',
+    ),
+  );
   assert.ok(dialog.includes('<div class="finding" data-severity="nit">'));
-  assert.ok(dialog.includes('<span class="where">src/b.ts:9-12</span></label> <span class="severity">nit</span>'));
+  assert.ok(
+    dialog.includes(
+      '<span class="where">src/b.ts:9-12</span></label> <span class="severity">nit</span>',
+    ),
+  );
   // The summary has no severity: it says where it goes instead.
-  assert.ok(dialog.includes('<div class="finding">\n<div class="note-head"><label class="pick"><input type="checkbox" autocomplete="off" data-pick="summary"> <span class="where">Summary</span></label> <span class="hint">goes in the overall comment</span></div>'));
+  assert.ok(
+    dialog.includes(
+      '<div class="finding">\n<div class="note-head"><label class="pick"><input type="checkbox" autocomplete="off" data-pick="summary"> <span class="where">Summary</span></label> <span class="hint">goes in the overall comment</span></div>',
+    ),
+  );
   // Each note's Copy button sits in its heading row, beside what it copies.
-  assert.equal((dialog.match(/<span class="severity">[a-z-]+<\/span>\n<button type="button" data-copy-text>Copy<\/button><\/div>/g) ?? []).length, 2);
+  assert.equal(
+    (
+      dialog.match(
+        /<span class="severity">[a-z-]+<\/span>\n<button type="button" data-copy-text>Copy<\/button><\/div>/g,
+      ) ?? []
+    ).length,
+    2,
+  );
 });
 
 test("nothing is ticked to start, and Comment is the kind selected whatever the draft says", () => {
   const html = drafted();
   assert.ok(html.includes("Draft says: request changes"));
-  assert.ok(html.includes('<p class="meta">o/r#1 · <strong class="who">ann</strong> · <span class="tag">Draft says: request changes</span>')); // the author stands out here too
+  assert.ok(
+    html.includes(
+      '<p class="meta">o/r#1 · <strong class="who">ann</strong> · <span class="tag">Draft says: request changes</span>',
+    ),
+  ); // the author stands out here too
   assert.equal((html.match(/ checked/g) ?? []).length, 1);
-  assert.ok(html.includes('<input type="radio" autocomplete="off" name="event:o/r#1@aaa111" value="COMMENT" checked>'));
-  assert.ok(html.includes('<input type="radio" autocomplete="off" name="event:o/r#1@aaa111" value="APPROVE">'));
-  assert.ok(html.includes('<input type="radio" autocomplete="off" name="event:o/r#1@aaa111" value="REQUEST_CHANGES">'));
+  assert.ok(
+    html.includes(
+      '<input type="radio" autocomplete="off" name="event:o/r#1@aaa111" value="COMMENT" checked>',
+    ),
+  );
+  assert.ok(
+    html.includes(
+      '<input type="radio" autocomplete="off" name="event:o/r#1@aaa111" value="APPROVE">',
+    ),
+  );
+  assert.ok(
+    html.includes(
+      '<input type="radio" autocomplete="off" name="event:o/r#1@aaa111" value="REQUEST_CHANGES">',
+    ),
+  );
 });
 
 test("beside the Post button is a box for my own message, and Post starts switched off", () => {
@@ -355,11 +484,25 @@ test("a review posted on an earlier day says which day, so it does not read as t
   const html = drafted(DRAFT, { [postedKey("o/r#1@aaa111")]: NOW - 86_400_000 });
   const day = "(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \\d{1,2} [A-Z][a-z]{2}";
   assert.match(html, new RegExp(`<p class="fix-note">Posted ${day} \\d\\d:\\d\\d</p>`));
-  assert.match(html, new RegExp(`<p class="review-status" role="status">Posted ${day} \\d\\d:\\d\\d</p>`));
+  assert.match(
+    html,
+    new RegExp(`<p class="review-status" role="status">Posted ${day} \\d\\d:\\d\\d</p>`),
+  );
 });
 
 test("a note's text cannot close its box or carry markup into the page", () => {
-  const nasty = { ...DRAFT, summary: 'a & b "q"', findings: [{ file: 'x"><b>.ts', line: "1", severity: "nit", comment: "</textarea><script>alert(1)</script>" }] };
+  const nasty = {
+    ...DRAFT,
+    summary: 'a & b "q"',
+    findings: [
+      {
+        file: 'x"><b>.ts',
+        line: "1",
+        severity: "nit",
+        comment: "</textarea><script>alert(1)</script>",
+      },
+    ],
+  };
   const html = drafted(nasty);
   assert.ok(!html.includes("</textarea><script>"));
   assert.ok(!html.includes("<script>"));

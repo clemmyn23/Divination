@@ -21,7 +21,12 @@ export interface FixTotals {
   skipped: number;
 }
 
-const COUNTED: Record<FixResult["outcome"], keyof FixTotals> = { pushed: "pushed", "gave-up": "gaveUp", failed: "failed", refused: "refused" };
+const COUNTED: Record<FixResult["outcome"], keyof FixTotals> = {
+  pushed: "pushed",
+  "gave-up": "gaveUp",
+  failed: "failed",
+  refused: "refused",
+};
 
 /**
  * What the Fix button and the `fix` command run. `key` is one of my PRs, or `all` for
@@ -37,7 +42,11 @@ export async function fixJob(
   ctx: Context,
   sources: Source<any>[],
   key: string,
-  opts: { shouldStop?: () => boolean; onProgress?: (progress: FixProgress) => void; fix?: typeof fixOne } = {},
+  opts: {
+    shouldStop?: () => boolean;
+    onProgress?: (progress: FixProgress) => void;
+    fix?: typeof fixOne;
+  } = {},
 ): Promise<FixTotals> {
   const fix = opts.fix ?? fixOne;
   const source = sources.find((s) => s.id === "github");

@@ -1,18 +1,28 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { storeFor } from "./secret-store.ts";
 
 test("macOS keeps tokens in the Keychain, through the security tool", () => {
   const store = storeFor("darwin")!;
   assert.equal(store.label, "the macOS Keychain");
-  assert.deepEqual(store.read("slack"), { cmd: "security", args: ["find-generic-password", "-s", "divination", "-a", "slack", "-w"] });
-  assert.deepEqual(store.write("slack"), { cmd: "security", args: ["add-generic-password", "-U", "-s", "divination", "-a", "slack", "-w"] });
+  assert.deepEqual(store.read("slack"), {
+    cmd: "security",
+    args: ["find-generic-password", "-s", "divination", "-a", "slack", "-w"],
+  });
+  assert.deepEqual(store.write("slack"), {
+    cmd: "security",
+    args: ["add-generic-password", "-U", "-s", "divination", "-a", "slack", "-w"],
+  });
 });
 
 test("Linux keeps tokens in the desktop keyring, through secret-tool", () => {
   const store = storeFor("linux")!;
   assert.equal(store.label, "the desktop keyring");
-  assert.deepEqual(store.read("slack"), { cmd: "secret-tool", args: ["lookup", "service", "divination", "account", "slack"] });
+  assert.deepEqual(store.read("slack"), {
+    cmd: "secret-tool",
+    args: ["lookup", "service", "divination", "account", "slack"],
+  });
   assert.deepEqual(store.write("slack"), {
     cmd: "secret-tool",
     args: ["store", "--label", "divination slack", "service", "divination", "account", "slack"],

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { captureLog, contextWith } from "../../../test/helpers.ts";
+
 import { SLACK_LOCAL } from "../../../test/fixtures/slack/api.ts";
+import { captureLog, contextWith } from "../../../test/helpers.ts";
 import { sweepPlanCommand } from "./sweep-plan.ts";
 
 test("sweep-plan prints what a Slack sweep should read, as JSON", async () => {

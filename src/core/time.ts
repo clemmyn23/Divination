@@ -56,10 +56,24 @@ export function offsetAt(ms: number, tz: string): number {
 
 /** The instant a wall-clock reading in a timezone refers to. */
 export function fromZoned(
-  wall: { year: number; month: number; day: number; hour?: number; minute?: number; second?: number },
+  wall: {
+    year: number;
+    month: number;
+    day: number;
+    hour?: number;
+    minute?: number;
+    second?: number;
+  },
   tz: string,
 ): number {
-  const asUtc = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour ?? 0, wall.minute ?? 0, wall.second ?? 0);
+  const asUtc = Date.UTC(
+    wall.year,
+    wall.month - 1,
+    wall.day,
+    wall.hour ?? 0,
+    wall.minute ?? 0,
+    wall.second ?? 0,
+  );
   // The offset can differ between the guess and the answer on a daylight-saving day, so settle it twice.
   const guess = asUtc - offsetAt(asUtc, tz);
   return asUtc - offsetAt(guess, tz);

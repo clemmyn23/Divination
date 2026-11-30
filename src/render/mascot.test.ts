@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { mascotMood, mascotSvg } from "./mascot.ts";
 
 test("mascot moods", () => {
-  assert.deepEqual([0, 1, 3, 4, 12].map(mascotMood), ["sleepy", "awake", "awake", "alarmed", "alarmed"]);
+  assert.deepEqual([0, 1, 3, 4, 12].map(mascotMood), [
+    "sleepy",
+    "awake",
+    "awake",
+    "alarmed",
+    "alarmed",
+  ]);
 });
 
 test("the svg carries its mood on the root element", () => {
@@ -21,8 +28,13 @@ test("each mood draws a different face", () => {
 
 test("the face stays small and friendly: no eye is drawn larger than a dot", () => {
   for (const n of [0, 2, 9]) {
-    const radii = [...mascotSvg(n).matchAll(/<circle class="eye"[^>]* r="([\d.]+)"/g)].map((m) => Number(m[1]));
-    assert.ok(radii.every((r) => r <= 4), `eyes for ${n}: ${radii.join(", ")}`);
+    const radii = [...mascotSvg(n).matchAll(/<circle class="eye"[^>]* r="([\d.]+)"/g)].map((m) =>
+      Number(m[1]),
+    );
+    assert.ok(
+      radii.every((r) => r <= 4),
+      `eyes for ${n}: ${radii.join(", ")}`,
+    );
   }
 });
 

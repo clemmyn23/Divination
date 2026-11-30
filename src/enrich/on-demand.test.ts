@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
+
 import { contextWith, sourceWith } from "../../test/helpers.ts";
 import { buildView } from "../core/pipeline.ts";
 import type { Context, EnrichItem, Enricher, Source } from "../core/types.ts";
@@ -30,7 +31,10 @@ beforeEach(() => {
 
 test("one key sends one item; a second press is a cache hit", async () => {
   assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "a"), { ran: 1, cached: 0 });
-  assert.deepEqual(runs[0].map((i) => i.key), ["a"]);
+  assert.deepEqual(
+    runs[0].map((i) => i.key),
+    ["a"],
+  );
   assert.equal(cacheGet(ctx, "fake-enricher", "hash-a"), "out-a");
 
   assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "a"), { ran: 0, cached: 1 });
@@ -39,8 +43,14 @@ test("one key sends one item; a second press is a cache hit", async () => {
 
 test("asked again, an item already done is sent again and its new answer replaces the old one", async () => {
   cachePut(ctx, "fake-enricher", "hash-a", "old");
-  assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "a", { again: true }), { ran: 1, cached: 0 });
-  assert.deepEqual(runs.map((r) => r.map((i) => i.key)), [["a"]]);
+  assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "a", { again: true }), {
+    ran: 1,
+    cached: 0,
+  });
+  assert.deepEqual(
+    runs.map((r) => r.map((i) => i.key)),
+    [["a"]],
+  );
   assert.equal(cacheGet(ctx, "fake-enricher", "hash-a"), "out-a");
 });
 
@@ -49,19 +59,28 @@ test("a rerun that fails keeps the answer that was there", async () => {
   enricher.run = async () => {
     throw new Error("claude failed");
   };
-  await assert.rejects(enrichOnDemand(ctx, [src], "fake-enricher", "a", { again: true }), /claude failed/);
+  await assert.rejects(
+    enrichOnDemand(ctx, [src], "fake-enricher", "a", { again: true }),
+    /claude failed/,
+  );
   assert.equal(cacheGet(ctx, "fake-enricher", "hash-a"), "old");
 });
 
 test("all sends only what is not cached, in one call", async () => {
   cachePut(ctx, "fake-enricher", "hash-a", "out-a");
   assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "all"), { ran: 1, cached: 1 });
-  assert.deepEqual(runs.map((r) => r.map((i) => i.key)), [["b"]]);
+  assert.deepEqual(
+    runs.map((r) => r.map((i) => i.key)),
+    [["b"]],
+  );
 });
 
 test("unknown enricher or key is an error and calls nothing", async () => {
   await assert.rejects(enrichOnDemand(ctx, [src], "nope", "a"), /unknown enricher nope/);
-  await assert.rejects(enrichOnDemand(ctx, [src], "fake-enricher", "zzz"), /nothing to enrich for zzz/);
+  await assert.rejects(
+    enrichOnDemand(ctx, [src], "fake-enricher", "zzz"),
+    /nothing to enrich for zzz/,
+  );
   assert.equal(runs.length, 0);
 });
 
@@ -83,7 +102,10 @@ test("bad output is not cached", async () => {
 
 test("an item the enricher skipped is not counted or cached", async () => {
   const partial = sourceWith(ctx, { ...enricher, run: async () => ({ a: "out-a" }) });
-  assert.deepEqual(await enrichOnDemand(ctx, [partial], "fake-enricher", "all"), { ran: 1, cached: 0 });
+  assert.deepEqual(await enrichOnDemand(ctx, [partial], "fake-enricher", "all"), {
+    ran: 1,
+    cached: 0,
+  });
   assert.equal(cacheGet(ctx, "fake-enricher", "hash-b"), undefined);
 });
 

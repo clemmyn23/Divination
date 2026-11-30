@@ -19,7 +19,8 @@ export function who(name: string): string {
 }
 
 /** A link that opens a channel or a message in the Slack app. Nothing else with that scheme is let through. */
-const SLACK_APP = /^slack:\/\/channel\?team=[A-Z0-9]+&id=[A-Z0-9]+(&message=\d+\.\d+)?(&thread_ts=\d+\.\d+)?$/;
+const SLACK_APP =
+  /^slack:\/\/channel\?team=[A-Z0-9]+&id=[A-Z0-9]+(&message=\d+\.\d+)?(&thread_ts=\d+\.\d+)?$/;
 
 /** The URL if it is a plain `https://` address or a Slack app link, otherwise undefined. */
 export function safeUrl(u: unknown): string | undefined {
@@ -37,5 +38,7 @@ export function link(text: string, url: unknown): string {
   const safe = safeUrl(url);
   // An app link hands over to the app; a new tab for it would just sit there empty.
   if (safe?.startsWith("slack://")) return `<a href="${esc(safe)}">${esc(text)}</a>`;
-  return safe ? `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>` : esc(text);
+  return safe
+    ? `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`
+    : esc(text);
 }

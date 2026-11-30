@@ -213,7 +213,11 @@ button[data-enrich][data-stop]::before {
   padding: 8px 12px;
   border: 1.5px solid var(--line);
   border-radius: 10px;
-  font: 12px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+  font:
+    12px/1.6 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
   white-space: pre;
   color: var(--ink);
   background: var(--card);
@@ -260,7 +264,11 @@ button[data-enrich][data-stop]::before {
   padding: 10px 14px;
   max-height: 62vh;
   overflow: auto;
-  font: 12px/1.55 ui-monospace, "SF Mono", Menlo, monospace;
+  font:
+    12px/1.55 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

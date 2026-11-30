@@ -42,7 +42,8 @@ interface Review {
 function asReview(value: unknown): Review | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const v = value as Partial<Review>;
-  if (typeof v.verdict !== "string" || typeof v.summary !== "string" || !Array.isArray(v.findings)) return undefined;
+  if (typeof v.verdict !== "string" || typeof v.summary !== "string" || !Array.isArray(v.findings))
+    return undefined;
   return v as Review;
 }
 
@@ -82,9 +83,17 @@ const KINDS: [string, string][] = [
  * then its text to edit. A note's heading also carries its severity and a Copy button;
  * the summary's says where it ends up instead.
  */
-function entry(pick: string, where: string, text: string, label: string, severity?: string): string {
+function entry(
+  pick: string,
+  where: string,
+  text: string,
+  label: string,
+  severity?: string,
+): string {
   const note = severity !== undefined;
-  const tail = note ? `<span class="severity">${esc(severity)}</span>\n<button type="button" data-copy-text>Copy</button>` : '<span class="hint">goes in the overall comment</span>';
+  const tail = note
+    ? `<span class="severity">${esc(severity)}</span>\n<button type="button" data-copy-text>Copy</button>`
+    : '<span class="hint">goes in the overall comment</span>';
   return `<div class="finding"${note ? ` data-severity="${esc(severity)}"` : ""}>
 <div class="note-head"><label class="pick"><input type="checkbox" autocomplete="off" data-pick="${esc(pick)}"> <span class="where">${esc(where)}</span></label> ${tail}</div>
 <textarea data-text autocomplete="off" rows="${note ? 4 : 3}" aria-label="${esc(label)}">${esc(text)}</textarea>
@@ -103,9 +112,12 @@ function entry(pick: string, where: string, text: string, label: string, severit
 function dialogHtml(pr: PullRequest, review: Review, posted: string): string {
   const key = reviewKey(pr);
   const count = review.findings.length;
-  const notes = review.findings.map((f, i) => entry(String(i), `${f.file}:${f.line}`, f.comment, `Note on ${f.file}:${f.line}`, f.severity));
+  const notes = review.findings.map((f, i) =>
+    entry(String(i), `${f.file}:${f.line}`, f.comment, `Note on ${f.file}:${f.line}`, f.severity),
+  );
   const kinds = KINDS.map(
-    ([value, label]) => `<label><input type="radio" autocomplete="off" name="event:${esc(key)}" value="${value}"${value === "COMMENT" ? " checked" : ""}> ${label}</label>`,
+    ([value, label]) =>
+      `<label><input type="radio" autocomplete="off" name="event:${esc(key)}" value="${value}"${value === "COMMENT" ? " checked" : ""}> ${label}</label>`,
   );
   return `<dialog class="review-dialog" data-review="${esc(key)}" data-draft="${hashOf(review)}" aria-label="Review of ${esc(pr.title)}">
 <h2>${link(pr.title, pr.url)}</h2>
@@ -148,7 +160,8 @@ function item(pr: PullRequest, view: View): string {
     // A draft can be asked for again: a rerun replaces it, and a rerun that fails keeps it.
     if (review) {
       const at = view.done[postedKey(reviewKey(pr))];
-      const posted = at === undefined ? "" : `Posted ${when(at, view.now, view.config.me.timezone)}`;
+      const posted =
+        at === undefined ? "" : `Posted ${when(at, view.now, view.config.me.timezone)}`;
       const open = `<button type="button" data-review-open="${esc(reviewKey(pr))}">Open review</button>`;
       extra = `\n${reviewHtml(review)}\n${open}\n${dialogHtml(pr, review, posted)}\n<button ${ask} data-again>Rerun review</button>`;
       if (posted) extra += `\n<p class="fix-note">${posted}</p>`;
@@ -174,17 +187,34 @@ export function githubPanels(data: GithubData, view: View): Panel[] {
   const groups = GROUPS.map(({ id, title, buckets }) => {
     const prs = fresh.filter((pr) => buckets.includes(pr.rank.bucket));
     if (prs.length === 0) return "";
-    return fold(id, `${title} · ${prs.length}`, `<ul class="items">\n${prs.map((pr) => item(pr, view)).join("\n")}\n</ul>`);
+    return fold(
+      id,
+      `${title} · ${prs.length}`,
+      `<ul class="items">\n${prs.map((pr) => item(pr, view)).join("\n")}\n</ul>`,
+    );
   }).filter((html) => html !== "");
 
   if (stale.length > 0) {
-    groups.push(staleAccordion(stale.length, `<ul class="items">\n${stale.map((pr) => item(pr, view)).join("\n")}\n</ul>`));
+    groups.push(
+      staleAccordion(
+        stale.length,
+        `<ul class="items">\n${stale.map((pr) => item(pr, view)).join("\n")}\n</ul>`,
+      ),
+    );
   }
 
   if (done.length > 0) {
-    groups.push(doneAccordion(done.length, `<ul class="items">\n${done.map((pr) => item(pr, view)).join("\n")}\n</ul>`));
+    groups.push(
+      doneAccordion(
+        done.length,
+        `<ul class="items">\n${done.map((pr) => item(pr, view)).join("\n")}\n</ul>`,
+      ),
+    );
   }
 
   const html = groups.length > 0 ? groups.join("\n") : '<p class="quiet">No reviews waiting.</p>';
-  return [{ id: "prs", title: "Review queue", tint: "blush", size: "short", html }, myPrsPanel(data, view)];
+  return [
+    { id: "prs", title: "Review queue", tint: "blush", size: "short", html },
+    myPrsPanel(data, view),
+  ];
 }

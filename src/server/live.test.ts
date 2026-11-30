@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
+
 import { NOW, contextWith, fakeTimers } from "../../test/helpers.ts";
 import { readJson } from "../core/store.ts";
 import { createLive } from "./live.ts";
@@ -9,9 +10,13 @@ test("start ticks now and every 15 minutes; pause stops; the choice is saved", (
   const ctx = contextWith();
   const timers = fakeTimers();
   let ticks = 0;
-  const live = createLive(ctx, async () => {
-    ticks++;
-  }, timers);
+  const live = createLive(
+    ctx,
+    async () => {
+      ticks++;
+    },
+    timers,
+  );
 
   assert.deepEqual(live.state(), { live: true, nextTickAt: null }); // on by default, nothing scheduled until start()
 
@@ -33,9 +38,13 @@ test("each interval ticks again and moves the next time on", () => {
   const ctx = contextWith({}, { now: () => now });
   const timers = fakeTimers();
   let ticks = 0;
-  const live = createLive(ctx, async () => {
-    ticks++;
-  }, timers);
+  const live = createLive(
+    ctx,
+    async () => {
+      ticks++;
+    },
+    timers,
+  );
   live.start();
 
   now = NOW + 15 * 60_000;
@@ -58,9 +67,13 @@ test("start after pause schedules again and saves the choice", () => {
 test("a tick that fails does not stop the timer or escape", async () => {
   const ctx = contextWith();
   const timers = fakeTimers();
-  const live = createLive(ctx, async () => {
-    throw new Error("tick blew up");
-  }, timers);
+  const live = createLive(
+    ctx,
+    async () => {
+      throw new Error("tick blew up");
+    },
+    timers,
+  );
   live.start();
   timers.fire();
   await new Promise((resolve) => setImmediate(resolve));

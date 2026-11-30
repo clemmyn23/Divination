@@ -25,7 +25,8 @@ async function fetchCalendar(ctx: Context): Promise<string> {
   if (!address) throw new Error(`no calendar address; run: ${SET_IT}`);
 
   const url = address.replace(/^webcals?:\/\//i, "https://");
-  if (!url.startsWith("https://")) throw new Error("the calendar address must start with https:// or webcal://");
+  if (!url.startsWith("https://"))
+    throw new Error("the calendar address must start with https:// or webcal://");
 
   let text: string;
   try {
@@ -36,9 +37,12 @@ async function fetchCalendar(ctx: Context): Promise<string> {
     if (e instanceof HttpError) throw new Error(`the calendar address answered HTTP ${e.status}`);
     const message = e instanceof Error ? e.message : String(e);
     // oxlint-disable-next-line preserve-caught-error
-    throw new Error(message.replaceAll(url, "the calendar address").replaceAll(address, "the calendar address"));
+    throw new Error(
+      message.replaceAll(url, "the calendar address").replaceAll(address, "the calendar address"),
+    );
   }
-  if (!text.includes("BEGIN:VCALENDAR")) throw new Error("the calendar address did not return a calendar");
+  if (!text.includes("BEGIN:VCALENDAR"))
+    throw new Error("the calendar address did not return a calendar");
   return text;
 }
 
@@ -48,7 +52,13 @@ async function collect(ctx: Context): Promise<CalendarData> {
   const now = ctx.now();
   const { events, unsupported } = eventsForDay(raw, startOfDay(now, timezone), timezone);
   const cls = dayClass(events);
-  return { date: isoDate(now, timezone), events, dayClass: cls, headline: headline(cls, events, name, timezone), unsupported };
+  return {
+    date: isoDate(now, timezone),
+    events,
+    dayClass: cls,
+    headline: headline(cls, events, name, timezone),
+    unsupported,
+  };
 }
 
 function validate(data: unknown): string[] {
@@ -57,7 +67,8 @@ function validate(data: unknown): string[] {
   const problems: string[] = [];
   if (typeof d.date !== "string") problems.push("date must be a string");
   if (!Array.isArray(d.events)) problems.push("events must be a list");
-  if (!CLASSES.includes(d.dayClass as string)) problems.push(`dayClass must be one of ${CLASSES.join(", ")}`);
+  if (!CLASSES.includes(d.dayClass as string))
+    problems.push(`dayClass must be one of ${CLASSES.join(", ")}`);
   if (typeof d.headline !== "string") problems.push("headline must be a string");
   if (!Array.isArray(d.unsupported)) problems.push("unsupported must be a list");
   return problems;
@@ -68,18 +79,36 @@ function inboxCheck(ctx: Context): Check {
   const fix = "run /calendar-read in Claude, in this folder";
   try {
     const dropped = readDropped(ctx.paths.inbox("calendar"), "out/inbox/calendar.json");
-    if (dropped === undefined) return { name: "inbox file", ok: false, detail: "nothing has been read into out/inbox/calendar.json yet", fix };
+    if (dropped === undefined)
+      return {
+        name: "inbox file",
+        ok: false,
+        detail: "nothing has been read into out/inbox/calendar.json yet",
+        fix,
+      };
     const data = fromInbox(dropped, ctx);
     const n = data.events.length;
-    return { name: "inbox file", ok: true, detail: `${n} ${n === 1 ? "event" : "events"} for ${data.date}` };
+    return {
+      name: "inbox file",
+      ok: true,
+      detail: `${n} ${n === 1 ? "event" : "events"} for ${data.date}`,
+    };
   } catch (e) {
-    return { name: "inbox file", ok: false, detail: e instanceof Error ? e.message : String(e), fix };
+    return {
+      name: "inbox file",
+      ok: false,
+      detail: e instanceof Error ? e.message : String(e),
+      fix,
+    };
   }
 }
 
 async function doctor(ctx: Context): Promise<Check[]> {
   if (ctx.config.calendar.transport === "inbox") {
-    return [inboxCheck(ctx), ...(claudeReadsUnasked(ctx.config, "calendar") ? [await claudeCheck(ctx)] : [])];
+    return [
+      inboxCheck(ctx),
+      ...(claudeReadsUnasked(ctx.config, "calendar") ? [await claudeCheck(ctx)] : []),
+    ];
   }
   if (!(await ctx.secrets.get(SECRET))) {
     return [{ name: "address", ok: false, detail: "no calendar address is stored", fix: SET_IT }];
@@ -87,9 +116,18 @@ async function doctor(ctx: Context): Promise<Check[]> {
   const checks: Check[] = [{ name: "address", ok: true, detail: "a calendar address is stored" }];
   try {
     const count = parseIcs(await fetchCalendar(ctx), ctx.config.me.email).length;
-    checks.push({ name: "calendar file", ok: true, detail: `${count} events in the calendar file` });
+    checks.push({
+      name: "calendar file",
+      ok: true,
+      detail: `${count} events in the calendar file`,
+    });
   } catch (e) {
-    checks.push({ name: "calendar file", ok: false, detail: e instanceof Error ? e.message : String(e), fix: SET_IT });
+    checks.push({
+      name: "calendar file",
+      ok: false,
+      detail: e instanceof Error ? e.message : String(e),
+      fix: SET_IT,
+    });
   }
   return checks;
 }

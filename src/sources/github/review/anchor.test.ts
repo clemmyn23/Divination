@@ -1,10 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { lineRange, place, reviewBody, rightLines } from "./anchor.ts";
 
-const PATCH = ["@@ -1,4 +1,5 @@", " one", "-two", "+two!", "+two and a half", " three", " four", "@@ -20,3 +21,3 @@", " twenty", "-old", "+new", " last", "\\ No newline at end of file"].join(
-  "\n",
-);
+const PATCH = [
+  "@@ -1,4 +1,5 @@",
+  " one",
+  "-two",
+  "+two!",
+  "+two and a half",
+  " three",
+  " four",
+  "@@ -20,3 +21,3 @@",
+  " twenty",
+  "-old",
+  "+new",
+  " last",
+  "\\ No newline at end of file",
+].join("\n");
 
 test("the lines of the new file that a comment can sit on: context and added lines, by hunk", () => {
   const lines = rightLines(PATCH);
@@ -41,12 +54,22 @@ test("a note on one line of the diff is placed there", () => {
 });
 
 test("a range inside one hunk is a comment on the whole range", () => {
-  assert.deepEqual(place({ file: "src/a.ts", line: "2-4" }, FILES), { path: "src/a.ts", line: 4, start_line: 2 });
+  assert.deepEqual(place({ file: "src/a.ts", line: "2-4" }, FILES), {
+    path: "src/a.ts",
+    line: 4,
+    start_line: 2,
+  });
 });
 
 test("a range across two hunks, or starting outside the diff, is placed on its last line", () => {
-  assert.deepEqual(place({ file: "src/a.ts", line: "4-22" }, FILES), { path: "src/a.ts", line: 22 });
-  assert.deepEqual(place({ file: "src/a.ts", line: "10-21" }, FILES), { path: "src/a.ts", line: 21 });
+  assert.deepEqual(place({ file: "src/a.ts", line: "4-22" }, FILES), {
+    path: "src/a.ts",
+    line: 22,
+  });
+  assert.deepEqual(place({ file: "src/a.ts", line: "10-21" }, FILES), {
+    path: "src/a.ts",
+    line: 21,
+  });
 });
 
 test("a range whose end is outside the diff is placed on its first line", () => {
@@ -61,7 +84,9 @@ test("a note that cannot be placed is not placed: no such file, no such line, no
 });
 
 test("the overall comment is my message, then the summary, then the notes that have no line", () => {
-  const body = reviewBody(" lgtm \n", "Looks fine.", [{ file: "src/b.ts", line: "9", text: "Rename this.\n" }]);
+  const body = reviewBody(" lgtm \n", "Looks fine.", [
+    { file: "src/b.ts", line: "9", text: "Rename this.\n" },
+  ]);
   assert.equal(body, "lgtm\n\nLooks fine.\n\n**`src/b.ts:9`**\n\nRename this.");
 });
 
@@ -74,7 +99,10 @@ test("parts that are missing or blank leave no gap", () => {
 });
 
 test("a file name with a backtick in it cannot break out of its label", () => {
-  assert.equal(reviewBody("", undefined, [{ file: "a`b", line: "1", text: "x" }]), "**`a'b:1`**\n\nx");
+  assert.equal(
+    reviewBody("", undefined, [{ file: "a`b", line: "1", text: "x" }]),
+    "**`a'b:1`**\n\nx",
+  );
 });
 
 test("a blank context line that arrives with nothing on it still counts as a line", () => {

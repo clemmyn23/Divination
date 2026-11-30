@@ -1,4 +1,5 @@
 import { dirname, join } from "node:path";
+
 import { buildView, enabledSources } from "../../core/pipeline.ts";
 import type { Context, Source } from "../../core/types.ts";
 import { type PageEntry, renderPage } from "../../render/page.ts";
@@ -25,7 +26,10 @@ export function renderCommand(getCtx: () => Context, all: Source<any>[]): Comman
         };
         const path = join(dirname(ctx.paths.site), "fixture.html");
         const view = { ...buildView(ctx, []), enrich: sample.fixtureEnrich?.() ?? {} };
-        writePage(path, renderPage({ view, entries: sample.fixtureEntries(ctx.now(), ctx.config.me.timezone) }));
+        writePage(
+          path,
+          renderPage({ view, entries: sample.fixtureEntries(ctx.now(), ctx.config.me.timezone) }),
+        );
         console.log(path);
         return 0;
       }

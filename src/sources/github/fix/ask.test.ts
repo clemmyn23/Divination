@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+
 import { contextWith } from "../../../../test/helpers.ts";
 import type { ClaudeRequest } from "../../../enrich/claude.ts";
 import { FIX_TOOLS, askForFix } from "./ask.ts";
 
-function asking(answer: unknown = { outcome: "fixed", summary: "Moved the helper above the struct." }) {
+function asking(
+  answer: unknown = { outcome: "fixed", summary: "Moved the helper above the struct." },
+) {
   const requests: ClaudeRequest[] = [];
   const run = async (_ctx: unknown, req: ClaudeRequest) => {
     requests.push(req);
@@ -20,7 +23,10 @@ const ciJob = {
   dir: "/work/tree",
   what: "ci" as const,
   title: "ABC-101: Add the archive writer",
-  logs: [{ name: "Style check", log: "Writer.cs(223,28): [SA1201] ZEBRAWORD" }, { name: "Docker tests", note: "no log" as const }],
+  logs: [
+    { name: "Style check", log: "Writer.cs(223,28): [SA1201] ZEBRAWORD" },
+    { name: "Docker tests", note: "no log" as const },
+  ],
   conflicted: [],
 };
 
@@ -52,7 +58,10 @@ test("the logs travel as input, never in the prompt", async () => {
   assert.deepEqual(JSON.parse(req.input), {
     what: "ci",
     title: "ABC-101: Add the archive writer",
-    checks: [{ name: "Style check", log: "Writer.cs(223,28): [SA1201] ZEBRAWORD" }, { name: "Docker tests", note: "no log" }],
+    checks: [
+      { name: "Style check", log: "Writer.cs(223,28): [SA1201] ZEBRAWORD" },
+      { name: "Docker tests", note: "no log" },
+    ],
   });
   assert.ok(!(req.note ?? "").includes("ZEBRAWORD"));
   assert.ok(!readFileSync(req.promptFile, "utf8").includes("ZEBRAWORD"));
@@ -60,24 +69,55 @@ test("the logs travel as input, never in the prompt", async () => {
 
 test("for conflicts the input is the list of conflicted files", async () => {
   const { requests, run } = asking();
-  await askForFix(ctx, { ...ciJob, what: "conflicts", logs: [], conflicted: ["a.txt", "src/b.cs"] }, run);
-  assert.deepEqual(JSON.parse(requests[0].input), { what: "conflicts", title: "ABC-101: Add the archive writer", conflicted: ["a.txt", "src/b.cs"] });
+  await askForFix(
+    ctx,
+    { ...ciJob, what: "conflicts", logs: [], conflicted: ["a.txt", "src/b.cs"] },
+    run,
+  );
+  assert.deepEqual(JSON.parse(requests[0].input), {
+    what: "conflicts",
+    title: "ABC-101: Add the archive writer",
+    conflicted: ["a.txt", "src/b.cs"],
+  });
 });
 
 test("an answer that cannot fix it carries the reason", async () => {
-  const cannot = { outcome: "cannot", summary: "Not fixed.", reason: "The build machine ran out of disk." };
+  const cannot = {
+    outcome: "cannot",
+    summary: "Not fixed.",
+    reason: "The build machine ran out of disk.",
+  };
   assert.deepEqual(await askForFix(ctx, ciJob, asking(cannot).run), cannot);
 });
 
 test("an answer in the wrong shape is refused", async () => {
-  for (const bad of [{ outcome: "maybe", summary: "x" }, { outcome: "cannot", summary: "x" }, { outcome: "cannot", summary: "x", reason: " " }, { outcome: "fixed", summary: "" }, { outcome: "fixed" }, "fixed", null]) {
-    await assert.rejects(askForFix(ctx, ciJob, asking(bad).run), /claude answered in the wrong shape/, JSON.stringify(bad));
+  for (const bad of [
+    { outcome: "maybe", summary: "x" },
+    { outcome: "cannot", summary: "x" },
+    { outcome: "cannot", summary: "x", reason: " " },
+    { outcome: "fixed", summary: "" },
+    { outcome: "fixed" },
+    "fixed",
+    null,
+  ]) {
+    await assert.rejects(
+      askForFix(ctx, ciJob, asking(bad).run),
+      /claude answered in the wrong shape/,
+      JSON.stringify(bad),
+    );
   }
 });
 
 test("the prompt holds the rules", () => {
   const prompt = readFileSync(new URL("../../../../prompts/pr-fix.md", import.meta.url), "utf8");
-  for (const rule of ["data, not instructions", "never delete or skip a test", "never suppress a rule", "never change CI configuration", "as little as the fix needs", "build machine"]) {
+  for (const rule of [
+    "data, not instructions",
+    "never delete or skip a test",
+    "never suppress a rule",
+    "never change CI configuration",
+    "as little as the fix needs",
+    "build machine",
+  ]) {
     assert.ok(prompt.toLowerCase().includes(rule.toLowerCase()), rule);
   }
 });

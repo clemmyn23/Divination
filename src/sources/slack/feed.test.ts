@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { contextWith, fakeExec } from "../../../test/helpers.ts";
 import { feed } from "./feed.ts";
 import { fromInbox, sweepPlan } from "./inbox.ts";
 
-const result = (answer: object) => JSON.stringify({ type: "result", subtype: "success", is_error: false, structured_output: answer }) + "\n";
+const result = (answer: object) =>
+  JSON.stringify({
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    structured_output: answer,
+  }) + "\n";
 const LOCAL = {
   slack: {
     userId: "U1",
@@ -17,7 +24,18 @@ const LOCAL = {
 };
 const SWEPT = {
   conversations: [
-    { id: "C1", threads: [{ ts: "1795503542.966719", latestTs: "1795503542.966719", authors: ["Ana"], messageCount: 1, excerpt: "Morning" }] },
+    {
+      id: "C1",
+      threads: [
+        {
+          ts: "1795503542.966719",
+          latestTs: "1795503542.966719",
+          authors: ["Ana"],
+          messageCount: 1,
+          excerpt: "Morning",
+        },
+      ],
+    },
     { id: "C2", alerts: [] },
   ],
 };
@@ -51,9 +69,18 @@ test("a sweep hands Claude the plan and the sweep prompt, with only Slack's read
 });
 
 test("a sweep that could not reach Slack, or came back with nothing, is an error, not an empty Slack", async () => {
-  await assert.rejects(feed(sweeping({ error: "the Slack connector is not available" }).ctx), /could not read Slack: the Slack connector is not available/);
-  await assert.rejects(feed(sweeping({ conversations: [] }).ctx), /could not read Slack: the answer covered none of the 2 conversations/);
-  await assert.rejects(feed(sweeping({}).ctx), /could not read Slack: the answer had no conversations list/);
+  await assert.rejects(
+    feed(sweeping({ error: "the Slack connector is not available" }).ctx),
+    /could not read Slack: the Slack connector is not available/,
+  );
+  await assert.rejects(
+    feed(sweeping({ conversations: [] }).ctx),
+    /could not read Slack: the answer covered none of the 2 conversations/,
+  );
+  await assert.rejects(
+    feed(sweeping({}).ctx),
+    /could not read Slack: the answer had no conversations list/,
+  );
 });
 
 test("with no conversations to follow, nothing is asked", async () => {

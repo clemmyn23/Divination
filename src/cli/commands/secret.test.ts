@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { storeFor } from "../../core/secret-store.ts";
 import { secretCommand } from "./secret.ts";
 
@@ -31,7 +32,10 @@ test("secret set hands the name to the keychain tool and lets it ask for the val
   const r = recorder();
   assert.equal(await secretCommand(r.run, MAC).run(["set", "slack"]), 0);
   assert.deepEqual(r.calls, [
-    { cmd: "security", args: ["add-generic-password", "-U", "-s", "divination", "-a", "slack", "-w"] },
+    {
+      cmd: "security",
+      args: ["add-generic-password", "-U", "-s", "divination", "-a", "slack", "-w"],
+    },
   ]);
 });
 
@@ -58,7 +62,10 @@ test("on Linux and Windows it hands the name to that platform's own tool", async
   const linux = recorder();
   assert.equal(await secretCommand(linux.run, storeFor("linux")).run(["set", "slack"]), 0);
   assert.deepEqual(linux.calls, [
-    { cmd: "secret-tool", args: ["store", "--label", "divination slack", "service", "divination", "account", "slack"] },
+    {
+      cmd: "secret-tool",
+      args: ["store", "--label", "divination slack", "service", "divination", "account", "slack"],
+    },
   ]);
 
   const windows = recorder();
@@ -83,6 +90,8 @@ test("on a platform with no store it runs nothing and names the environment vari
   const lines = await printed(async () => {
     assert.equal(await secretCommand(r.run, null).run(["set", "slack"]), 1);
   });
-  assert.deepEqual(lines, ["There is no token store for this platform. Set DIVINATION_SLACK in the environment instead."]);
+  assert.deepEqual(lines, [
+    "There is no token store for this platform. Set DIVINATION_SLACK in the environment instead.",
+  ]);
   assert.equal(r.calls.length, 0);
 });

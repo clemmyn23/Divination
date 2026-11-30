@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { ConfigError } from "../core/config.ts";
 import { main } from "./main.ts";
 
@@ -9,7 +10,12 @@ function capture(): { lines: string[]; restore(): void } {
   console.log = (...args: unknown[]) => {
     lines.push(args.join(" "));
   };
-  return { lines, restore: () => { console.log = original; } };
+  return {
+    lines,
+    restore: () => {
+      console.log = original;
+    },
+  };
 }
 
 test("a config error is printed and returns 1 instead of crashing", async () => {
@@ -31,7 +37,14 @@ test("a config error is printed and returns 1 instead of crashing", async () => 
 });
 
 test("other errors are not swallowed", async () => {
-  const table = { broken: { summary: "", run: async (): Promise<number> => { throw new Error("real bug"); } } };
+  const table = {
+    broken: {
+      summary: "",
+      run: async (): Promise<number> => {
+        throw new Error("real bug");
+      },
+    },
+  };
   await assert.rejects(main(["broken"], table), /real bug/);
 });
 

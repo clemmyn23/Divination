@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+
 import type { Exec } from "./types.ts";
 
 const TIMED_OUT = 124;
@@ -36,10 +37,15 @@ export const realExec: Exec = (cmd, args, opts = {}) =>
           resolve({ code: STOPPED, stdout, stderr: "" });
           return;
         }
-        const code = typeof error.code === "number" ? error.code : error.killed ? TIMED_OUT : COULD_NOT_START;
+        const code =
+          typeof error.code === "number" ? error.code : error.killed ? TIMED_OUT : COULD_NOT_START;
         // Node's own message for a failed run is the whole command line, arguments and all:
         // that is never error output. Only a program that could not start has words worth keeping.
-        resolve({ code, stdout, stderr: stderr || (code === COULD_NOT_START ? error.message : "") });
+        resolve({
+          code,
+          stdout,
+          stderr: stderr || (code === COULD_NOT_START ? error.message : ""),
+        });
       },
     );
     if (opts.onStdout) child.stdout?.on("data", opts.onStdout);

@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+
 import { endOfDay, isoDate, startOfDay } from "../../core/time.ts";
 import type { Context } from "../../core/types.ts";
 import { runClaude } from "../../enrich/claude.ts";
@@ -28,7 +29,17 @@ const SCHEMA = {
       type: "array",
       items: {
         type: "object",
-        properties: { title: text, start: text, end: text, allDay: flag, response: text, optional: flag, type: text, cancelled: flag, calendar: text },
+        properties: {
+          title: text,
+          start: text,
+          end: text,
+          allDay: flag,
+          response: text,
+          optional: flag,
+          type: text,
+          cancelled: flag,
+          calendar: text,
+        },
         required: ["start"],
       },
     },
@@ -46,7 +57,11 @@ export async function feed(ctx: Context): Promise<unknown> {
   const answer = (await runClaude(ctx, {
     promptFile,
     note: NOTE,
-    input: JSON.stringify({ date, next: isoDate(endOfDay(dayStart, timezone), timezone), timezone }),
+    input: JSON.stringify({
+      date,
+      next: isoDate(endOfDay(dayStart, timezone), timezone),
+      timezone,
+    }),
     model,
     schema: SCHEMA,
     allowedTools: tools,
@@ -55,7 +70,8 @@ export async function feed(ctx: Context): Promise<unknown> {
   })) as { events?: unknown; error?: unknown };
 
   const failed = (why: string) => new Error(`could not read the calendar: ${why}`);
-  if (typeof answer.error === "string" && answer.error.trim() !== "") throw failed(answer.error.trim());
+  if (typeof answer.error === "string" && answer.error.trim() !== "")
+    throw failed(answer.error.trim());
   if (!Array.isArray(answer.events)) throw failed("the answer had no events list");
   // The day is the one that was asked for, whatever the answer says.
   return { date, events: answer.events };

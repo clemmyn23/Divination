@@ -1,4 +1,5 @@
 import { join } from "node:path";
+
 import { readJson, writeJson } from "../../../core/store.ts";
 import type { Config, Context } from "../../../core/types.ts";
 import type { Attempt, Ci, FixState } from "../types.ts";
@@ -76,7 +77,8 @@ export function fixState(
   attempts: Attempt[],
 ): FixState {
   const row = chain(attempts, pr.headSha);
-  const fixable = !pr.draft && (pr.ci === "fail" || pr.conflicts) && Object.hasOwn(fix.clones, pr.repo);
+  const fixable =
+    !pr.draft && (pr.ci === "fail" || pr.conflicts) && Object.hasOwn(fix.clones, pr.repo);
   const usedUp = row.filter((attempt) => attempt.ranClaude).length >= fix.maxAttempts;
   const newest = row.at(-1);
   return {

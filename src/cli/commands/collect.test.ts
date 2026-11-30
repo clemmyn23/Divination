@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { captureLog, contextWith, fakeSource } from "../../../test/helpers.ts";
 import { collectCommand } from "./collect.ts";
 import { doctorCommand } from "./doctor.ts";
@@ -82,7 +83,12 @@ test("doctor exits 0 when everything passes, and a doctor that throws counts as 
   const out = captureLog();
   try {
     assert.equal(await doctorCommand(() => ctx, [healthy]).run([]), 0);
-    const crashing = { ...good, doctor: async () => { throw new Error("kaboom"); } };
+    const crashing = {
+      ...good,
+      doctor: async () => {
+        throw new Error("kaboom");
+      },
+    };
     assert.equal(await doctorCommand(() => ctx, [crashing]).run([]), 1);
   } finally {
     out.restore();

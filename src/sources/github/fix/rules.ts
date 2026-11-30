@@ -61,7 +61,8 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
   const wanted = new Set<number>();
   lines.forEach((line, i) => {
     if (!FAILURE.test(line)) return;
-    for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++) wanted.add(j);
+    for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++)
+      wanted.add(j);
   });
   for (const i of [...wanted].toSorted((a, b) => a - b)) {
     if (keep.has(i)) continue;
@@ -112,7 +113,9 @@ export function commitMessage(
  * glob alone lets dot files and dot folders through.
  */
 export function touched(paths: string[], patterns: string[]): string | undefined {
-  const covers = (pattern: string, path: string) => (pattern.endsWith("/**") && path.startsWith(pattern.slice(0, -2))) || matchesGlob(path, pattern);
+  const covers = (pattern: string, path: string) =>
+    (pattern.endsWith("/**") && path.startsWith(pattern.slice(0, -2))) ||
+    matchesGlob(path, pattern);
   return paths.find((path) => patterns.some((pattern) => covers(pattern, path)));
 }
 
@@ -135,12 +138,18 @@ export function originIs(url: string, host: string, repo: string): boolean {
     foundHost = short[1]!;
     path = short[2]!;
   }
-  const found = path.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\.git$/i, "");
-  return foundHost.toLowerCase() === host.toLowerCase() && found.toLowerCase() === repo.toLowerCase();
+  const found = path
+    .replace(/^\/+/, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/i, "");
+  return (
+    foundHost.toLowerCase() === host.toLowerCase() && found.toLowerCase() === repo.toLowerCase()
+  );
 }
 
 /** How many attempts a PR has had, in the words used at the limit: "tried twice". */
-export const tried = (times: number): string => `tried ${times === 1 ? "once" : times === 2 ? "twice" : `${times} times`}, over to you`;
+export const tried = (times: number): string =>
+  `tried ${times === 1 ? "once" : times === 2 ? "twice" : `${times} times`}, over to you`;
 
 /** A folder name for a PR's worktree: `acme/monolith#501` becomes `acme-monolith-501`. */
 export function worktreeName(key: string): string {

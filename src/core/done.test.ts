@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { NOW, contextWith } from "../../test/helpers.ts";
 import { readDone, setDone } from "./done.ts";
 import { buildView } from "./pipeline.ts";
@@ -26,9 +27,15 @@ test("a mark can be taken back", () => {
 
 test("marks older than two weeks are dropped when the file is next written", () => {
   const ctx = contextWith();
-  writeJson(`${ctx.paths.out}/done.json`, { old: NOW - 15 * 86_400_000, recent: NOW - 13 * 86_400_000 });
+  writeJson(`${ctx.paths.out}/done.json`, {
+    old: NOW - 15 * 86_400_000,
+    recent: NOW - 13 * 86_400_000,
+  });
   setDone(ctx, "new", true);
-  assert.deepEqual(Object.keys(readJson(`${ctx.paths.out}/done.json`, {})).toSorted(), ["new", "recent"]);
+  assert.deepEqual(Object.keys(readJson(`${ctx.paths.out}/done.json`, {})).toSorted(), [
+    "new",
+    "recent",
+  ]);
 });
 
 test("a key must be a short, non-empty string, and a damaged file reads as empty", () => {

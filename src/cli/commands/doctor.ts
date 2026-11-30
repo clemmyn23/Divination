@@ -14,7 +14,9 @@ export function doctorCommand(getCtx: () => Context, all: Source<any>[]): Comman
         try {
           checks = await source.doctor(ctx);
         } catch (e) {
-          checks = [{ name: "doctor", ok: false, detail: e instanceof Error ? e.message : String(e) }];
+          checks = [
+            { name: "doctor", ok: false, detail: e instanceof Error ? e.message : String(e) },
+          ];
         }
         console.log(source.title);
         for (const check of checks) {

@@ -35,7 +35,9 @@ export function rightLines(patch: string | undefined): Map<number, number> {
 
 /** A note's line as written in a draft (`42`, `42-48`, `L42–L48`): its first and last whole number, in order. */
 export function lineRange(text: string): { start: number; end: number } | undefined {
-  const numbers = (text.match(/\d+/g) ?? []).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
+  const numbers = (text.match(/\d+/g) ?? [])
+    .map(Number)
+    .filter((n) => Number.isSafeInteger(n) && n > 0);
   if (numbers.length === 0) return undefined;
   const first = numbers[0];
   const last = numbers.at(-1)!;
@@ -54,7 +56,10 @@ export interface Placed {
  * else on its last line, else on its first. `files` maps each file in the PR to its
  * `rightLines`.
  */
-export function place(note: { file: string; line: string }, files: Map<string, Map<number, number>>): Placed | undefined {
+export function place(
+  note: { file: string; line: string },
+  files: Map<string, Map<number, number>>,
+): Placed | undefined {
   const lines = files.get(note.file);
   const range = lineRange(note.line);
   if (!lines || !range) return undefined;
@@ -72,8 +77,13 @@ export function place(note: { file: string; line: string }, files: Map<string, M
  * The review's overall comment: my own message first, then the draft's summary if it was
  * ticked, then each ticked note that has no line to sit on, under its file and line.
  */
-export function reviewBody(message: string, summary: string | undefined, loose: { file: string; line: string; text: string }[]): string {
-  const label = (note: { file: string; line: string }) => `**\`${`${note.file}:${note.line}`.replaceAll("`", "'")}\`**`;
+export function reviewBody(
+  message: string,
+  summary: string | undefined,
+  loose: { file: string; line: string; text: string }[],
+): string {
+  const label = (note: { file: string; line: string }) =>
+    `**\`${`${note.file}:${note.line}`.replaceAll("`", "'")}\`**`;
   return [message, summary ?? "", ...loose.map((note) => `${label(note)}\n\n${note.text.trim()}`)]
     .map((part) => part.trim())
     .filter((part) => part !== "")

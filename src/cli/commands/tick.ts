@@ -1,5 +1,6 @@
 import { appendFileSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+
 import { collectAll, enabledSources } from "../../core/pipeline.ts";
 import { withinActiveHours } from "../../core/time.ts";
 import type { Context, Source } from "../../core/types.ts";
@@ -23,7 +24,11 @@ function lockIsHeld(ctx: Context): boolean {
  * One update: collect every source with plain API calls, then rebuild the page.
  * It never calls an LLM. Outside working hours it collects nothing unless forced.
  */
-export async function tick(ctx: Context, sources: Source<any>[], opts: { force?: boolean } = {}): Promise<TickResult> {
+export async function tick(
+  ctx: Context,
+  sources: Source<any>[],
+  opts: { force?: boolean } = {},
+): Promise<TickResult> {
   if (!opts.force && !withinActiveHours(ctx.now(), ctx.config.tick, ctx.config.me.timezone)) {
     // Nothing is collected outside working hours, but the page is still redrawn: its date,
     // its "updated" times and what counts as stale must stay true while it sits open.
@@ -60,10 +65,13 @@ export async function tick(ctx: Context, sources: Source<any>[], opts: { force?:
 /** `tick [--force]` runs one update now and says what happened. */
 export function tickCommand(getCtx: () => Context, all: Source<any>[]): Command {
   return {
-    summary: "tick [--force]: collect and render once (no LLM); skipped outside working hours unless forced",
+    summary:
+      "tick [--force]: collect and render once (no LLM); skipped outside working hours unless forced",
     async run(args) {
       const ctx = getCtx();
-      console.log(await tick(ctx, enabledSources(ctx.config, all), { force: args.includes("--force") }));
+      console.log(
+        await tick(ctx, enabledSources(ctx.config, all), { force: args.includes("--force") }),
+      );
       return 0;
     },
   };

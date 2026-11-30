@@ -38,7 +38,12 @@ export interface Config {
    * refresh. `everyMinutes` names the sources the live timer also reads, by source id,
    * and how often; a source that is not named, or is given 0, is never read on the timer.
    */
-  claudeReads: { onRefresh: boolean; throttleMinutes: number; timeoutMinutes: number; everyMinutes: Record<string, number> };
+  claudeReads: {
+    onRefresh: boolean;
+    throttleMinutes: number;
+    timeoutMinutes: number;
+    everyMinutes: Record<string, number>;
+  };
   server: { port: number };
   github: {
     transport: Transport;
@@ -64,7 +69,12 @@ export interface Config {
       /** A fix that changes more files than this is thrown away. */
       maxFiles: number;
     };
-    rank: { riskPaths: RiskPath[]; docsPattern: string; quickWinMaxLines: number; largeLines: number };
+    rank: {
+      riskPaths: RiskPath[];
+      docsPattern: string;
+      quickWinMaxLines: number;
+      largeLines: number;
+    };
     /**
      * The review crew I am in, if any. Left empty there is no crew: nothing is a rotation
      * pick, nobody is a crew member and no review channel is read.

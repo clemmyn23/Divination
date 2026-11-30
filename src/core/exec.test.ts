@@ -1,24 +1,36 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { realExec } from "./exec.ts";
 
 const node = process.execPath;
 
 test("runs a program and returns its output and exit code", async () => {
-  const ok = await realExec(node, ["-e", "process.stdout.write('out'); process.stderr.write('err')"]);
+  const ok = await realExec(node, [
+    "-e",
+    "process.stdout.write('out'); process.stderr.write('err')",
+  ]);
   assert.deepEqual(ok, { code: 0, stdout: "out", stderr: "err" });
   const bad = await realExec(node, ["-e", "process.exit(3)"]);
   assert.equal(bad.code, 3);
 });
 
 test("arguments are passed as they are, never through a shell", async () => {
-  const res = await realExec(node, ["-e", "process.stdout.write(process.argv[1])", "a b; echo hi $HOME"]);
+  const res = await realExec(node, [
+    "-e",
+    "process.stdout.write(process.argv[1])",
+    "a b; echo hi $HOME",
+  ]);
   assert.equal(res.stdout, "a b; echo hi $HOME");
 });
 
 test("input goes to stdin and env is added to the environment", async () => {
-  const script = "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(s+':'+process.env.DIVINATION_TEST_VAR))";
-  const res = await realExec(node, ["-e", script], { input: "hello", env: { DIVINATION_TEST_VAR: "yes" } });
+  const script =
+    "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>process.stdout.write(s+':'+process.env.DIVINATION_TEST_VAR))";
+  const res = await realExec(node, ["-e", script], {
+    input: "hello",
+    env: { DIVINATION_TEST_VAR: "yes" },
+  });
   assert.equal(res.stdout, "hello:yes");
 });
 
@@ -43,7 +55,8 @@ test("output can be watched as it arrives, and is still returned whole at the en
   const seen: string[] = [];
   let finished = false;
   let finishedAtFirstChunk: boolean | undefined;
-  const script = "process.stdout.write('one\\n'); setTimeout(() => process.stdout.write('two\\n'), 150)";
+  const script =
+    "process.stdout.write('one\\n'); setTimeout(() => process.stdout.write('two\\n'), 150)";
   const res = await realExec(process.execPath, ["-e", script], {
     onStdout: (chunk) => {
       if (seen.length === 0) finishedAtFirstChunk = finished;

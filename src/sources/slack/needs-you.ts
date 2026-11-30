@@ -1,6 +1,7 @@
 import type { SlackConversation, SlackMessage } from "./types.ts";
 
-const reactedBy = (m: SlackMessage, me: string) => (m.reactions ?? []).some((r) => r.users.includes(me));
+const reactedBy = (m: SlackMessage, me: string) =>
+  (m.reactions ?? []).some((r) => r.users.includes(me));
 
 /**
  * Why a thread is waiting on me, if it is. `messages` are in time order. Only what came
@@ -10,7 +11,11 @@ const reactedBy = (m: SlackMessage, me: string) => (m.reactions ?? []).some((r) 
  * 2. It is a direct message and the last word is not mine.
  * 3. I am in the thread and the last message, not mine, ends with a question mark.
  */
-export function needsYou(messages: SlackMessage[], me: string, kind: SlackConversation["kind"]): string | undefined {
+export function needsYou(
+  messages: SlackMessage[],
+  me: string,
+  kind: SlackConversation["kind"],
+): string | undefined {
   const last = messages[messages.length - 1];
   if (!last) return undefined;
 

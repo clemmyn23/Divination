@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+
 import { settle } from "../../../test/helpers.ts";
 
 const source = readFileSync(fileURLToPath(new URL("./app.js", import.meta.url)), "utf8");
@@ -32,7 +33,8 @@ class FakeElement {
     if (selector === "button[data-fix]" && "fix" in this.dataset) return this;
     if (selector === "button[data-feed]" && "feed" in this.dataset) return this;
     if (selector === "input[data-reads]" && "reads" in this.dataset) return this;
-    if (selector === ".panel" && this.panelId) return { id: this.panelId } as unknown as FakeElement;
+    if (selector === ".panel" && this.panelId)
+      return { id: this.panelId } as unknown as FakeElement;
     return null;
   }
   // For the parts of a panel: its scrolling body and its folds.
@@ -91,14 +93,22 @@ function fakeReview(key: string, draft: string) {
     for (const element of [box, words, copy]) element.within[".finding"] = finding;
     return { box, words, copy };
   };
-  const entries = { summary: entry("summary", "Adds an avatar menu."), first: entry("0", "The handler is never removed."), second: entry("1", "Rename `x`.") };
+  const entries = {
+    summary: entry("summary", "Adds an avatar menu."),
+    first: entry("0", "The handler is never removed."),
+    second: entry("1", "Rename `x`."),
+  };
   const kind = (value: string, checked = false) => {
     const radio = inside(new FakeElement(`kind-${value}`));
     radio.value = value;
     radio.checked = checked;
     return radio;
   };
-  const kinds = { comment: kind("COMMENT", true), approve: kind("APPROVE"), changes: kind("REQUEST_CHANGES") };
+  const kinds = {
+    comment: kind("COMMENT", true),
+    approve: kind("APPROVE"),
+    changes: kind("REQUEST_CHANGES"),
+  };
   const message = inside(new FakeElement("message"));
   const post = inside(new FakeElement("post", "Post"));
   post.dataset.reviewPost = "";
@@ -143,14 +153,30 @@ interface Status {
   nextTickAt: number | null;
   renderedAt: number;
   startedAt: number;
-  sources?: { id: string; title: string; state: string; at: number; ms?: number; error?: string; byHand?: boolean; asking?: boolean }[];
+  sources?: {
+    id: string;
+    title: string;
+    state: string;
+    at: number;
+    ms?: number;
+    error?: string;
+    byHand?: boolean;
+    asking?: boolean;
+  }[];
   feeds?: { id: string; title: string; onRefresh: boolean; everyMinutes: number }[];
   job: { name: string; startedAt: number } | null;
   lastJob: { name: string; ok: boolean; error?: string; finishedAt: number } | null;
   fix?: { key: string; index: number; total: number; stopping: boolean } | null;
 }
 
-const LIVE: Status = { live: true, nextTickAt: Date.parse("2026-11-25T03:15:00Z"), renderedAt: 100, startedAt: 50, job: null, lastJob: null };
+const LIVE: Status = {
+  live: true,
+  nextTickAt: Date.parse("2026-11-25T03:15:00Z"),
+  renderedAt: 100,
+  startedAt: 50,
+  job: null,
+  lastJob: null,
+};
 
 interface Options {
   /** What sessionStorage holds when the page loads. */
@@ -238,8 +264,17 @@ function page(stored: string | null, opts: Options = {}) {
     /** What the server answers when a refresh option is switched. */
     readsStatus: 200,
     /** What the server answers a posted review with. */
-    review: { status: 200, body: { comments: 2, inBody: 1 } as object, hold: null as Promise<void> | null },
-    requests: [] as { url: string; method: string; headers: Record<string, string>; body: unknown }[],
+    review: {
+      status: 200,
+      body: { comments: 2, inBody: 1 } as object,
+      hold: null as Promise<void> | null,
+    },
+    requests: [] as {
+      url: string;
+      method: string;
+      headers: Record<string, string>;
+      body: unknown;
+    }[],
   };
   const intervals: { fn: () => unknown; ms: number }[] = [];
   let reloads = 0;
@@ -262,29 +297,56 @@ function page(stored: string | null, opts: Options = {}) {
         },
       },
     },
-    location: { reload: () => { reloads++; } },
-    fetch: async (url: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) => {
+    location: {
+      reload: () => {
+        reloads++;
+      },
+    },
+    fetch: async (
+      url: string,
+      init: { method?: string; headers?: Record<string, string>; body?: string } = {},
+    ) => {
       const method = init.method ?? "GET";
       // Copy the headers: objects made inside the sandbox belong to another realm and never compare equal.
-      server.requests.push({ url, method, headers: { ...init.headers }, body: init.body ? JSON.parse(init.body) : undefined });
+      server.requests.push({
+        url,
+        method,
+        headers: { ...init.headers },
+        body: init.body ? JSON.parse(init.body) : undefined,
+      });
       if (server.status === null) throw new Error("connection refused");
       if (method === "POST" && url === "/api/review/post") {
         if (server.review.hold) await server.review.hold; // GitHub is taking its time
         const { status, body } = server.review;
-        if (status === 200) server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 }; // the server redraws the page
+        if (status === 200)
+          server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 }; // the server redraws the page
         return { ok: status === 200, status, json: async () => body };
       }
       if (method === "POST" && url === "/api/reads") {
-        if (server.readsStatus !== 200) return { ok: false, status: server.readsStatus, json: async () => ({ error: "no" }) };
+        if (server.readsStatus !== 200)
+          return { ok: false, status: server.readsStatus, json: async () => ({ error: "no" }) };
         const { source: id, on } = JSON.parse(init.body!) as { source: string; on: boolean };
-        server.status = { ...server.status, feeds: (server.status.feeds ?? []).map((f) => (f.id === id ? { ...f, onRefresh: on } : f)) };
+        server.status = {
+          ...server.status,
+          feeds: (server.status.feeds ?? []).map((f) =>
+            f.id === id ? { ...f, onRefresh: on } : f,
+          ),
+        };
       }
       if (method === "POST") {
-        if (server.postStatus === 409) return { ok: false, status: 409, json: async () => ({ error: "busy" }) };
-        if (url === "/api/live") server.status = { ...server.status, live: (JSON.parse(init.body!) as { on: boolean }).on, nextTickAt: null };
-        if (url === "/api/done") server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 }; // the server redraws the page
+        if (server.postStatus === 409)
+          return { ok: false, status: 409, json: async () => ({ error: "busy" }) };
+        if (url === "/api/live")
+          server.status = {
+            ...server.status,
+            live: (JSON.parse(init.body!) as { on: boolean }).on,
+            nextTickAt: null,
+          };
+        if (url === "/api/done")
+          server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 }; // the server redraws the page
       }
-      if (url === "/api/activity") return { ok: true, status: 200, json: async () => ({ lines: server.activity }) };
+      if (url === "/api/activity")
+        return { ok: true, status: 200, json: async () => ({ lines: server.activity }) };
       return { ok: true, status: 200, json: async () => server.status };
     },
     sessionStorage: {
@@ -310,7 +372,8 @@ function page(stored: string | null, opts: Options = {}) {
     document: {
       documentElement: root,
       getElementById: (id: string) => (parsed ? (elements[id] ?? null) : null),
-      querySelector: (selector: string) => (parsed && selector === 'meta[name="divination-token"]' ? { content: "tok" } : null),
+      querySelector: (selector: string) =>
+        parsed && selector === 'meta[name="divination-token"]' ? { content: "tok" } : null,
       querySelectorAll: (selector: string) => {
         if (!parsed) return [];
         if (selector === "button[data-enrich]") return [draft, summarise];
@@ -363,7 +426,8 @@ function page(stored: string | null, opts: Options = {}) {
     copied,
     /** Something in a dialog was ticked or typed in, as the browser reports it. */
     async input(target: FakeElement) {
-      for (const type of ["input", "change"]) for (const fn of listeners[type] ?? []) await fn({ target });
+      for (const type of ["input", "change"])
+        for (const fn of listeners[type] ?? []) await fn({ target });
       await settle();
     },
     toggle: elements["theme-toggle"],
@@ -426,13 +490,22 @@ test("pressing the toggle cycles auto, light, dark and remembers the choice", as
   await p.finishParsing();
 
   await p.click(p.toggle);
-  assert.deepEqual([p.root.dataset.theme, p.toggle.textContent, p.store.get("divination-theme")], ["light", "☀ Light", "light"]);
+  assert.deepEqual(
+    [p.root.dataset.theme, p.toggle.textContent, p.store.get("divination-theme")],
+    ["light", "☀ Light", "light"],
+  );
 
   await p.click(p.toggle);
-  assert.deepEqual([p.root.dataset.theme, p.toggle.textContent, p.store.get("divination-theme")], ["dark", "☾ Dark", "dark"]);
+  assert.deepEqual(
+    [p.root.dataset.theme, p.toggle.textContent, p.store.get("divination-theme")],
+    ["dark", "☾ Dark", "dark"],
+  );
 
   await p.click(p.toggle);
-  assert.deepEqual([p.root.dataset.theme, p.toggle.textContent, p.store.get("divination-theme")], [undefined, "◐ Auto", "auto"]);
+  assert.deepEqual(
+    [p.root.dataset.theme, p.toggle.textContent, p.store.get("divination-theme")],
+    [undefined, "◐ Auto", "auto"],
+  );
   assert.equal(p.posts().length, 0); // the theme is the browser's business, not the server's
 });
 
@@ -474,8 +547,14 @@ test("while live the button offers Pause and the status says when the next updat
   await p.finishParsing();
   assert.equal(p.liveToggle.textContent, "Pause");
   assert.match(p.liveStatus.textContent, /^next update \d\d:\d\d$/);
-  assert.deepEqual(p.server.requests.map((r) => [r.method, r.url]), [["GET", "/api/status"]]);
-  assert.deepEqual(p.intervals.map((i) => i.ms), [3000, 1000]); // the slow poll, and a fast one for while something is running
+  assert.deepEqual(
+    p.server.requests.map((r) => [r.method, r.url]),
+    [["GET", "/api/status"]],
+  );
+  assert.deepEqual(
+    p.intervals.map((i) => i.ms),
+    [3000, 1000],
+  ); // the slow poll, and a fast one for while something is running
 });
 
 test("while paused the button offers Start", async () => {
@@ -489,7 +568,12 @@ test("pressing Pause tells the server, with the page's token, and the page follo
   await p.finishParsing();
   await p.click(p.liveToggle);
   assert.deepEqual(p.posts(), [
-    { url: "/api/live", method: "POST", headers: { "content-type": "application/json", "x-divination-token": "tok" }, body: { on: false } },
+    {
+      url: "/api/live",
+      method: "POST",
+      headers: { "content-type": "application/json", "x-divination-token": "tok" },
+      body: { on: false },
+    },
   ]);
   assert.deepEqual([p.liveToggle.textContent, p.liveStatus.textContent], ["Start", "paused"]);
 
@@ -502,7 +586,10 @@ test("Refresh now asks for an update", async () => {
   const p = page(null);
   await p.finishParsing();
   await p.click(p.refreshNow);
-  assert.deepEqual(p.posts().map((r) => [r.url, r.headers["x-divination-token"]]), [["/api/tick", "tok"]]);
+  assert.deepEqual(
+    p.posts().map((r) => [r.url, r.headers["x-divination-token"]]),
+    [["/api/tick", "tok"]],
+  );
 });
 
 test("the status follows the running job", async () => {
@@ -518,7 +605,12 @@ test("the status follows the running job", async () => {
 });
 
 test("a failed job shows its error", async () => {
-  const lastJob = { name: "enrich:pr-review:x", ok: false, error: "claude failed: Failed to authenticate", finishedAt: 5 };
+  const lastJob = {
+    name: "enrich:pr-review:x",
+    ok: false,
+    error: "claude failed: Failed to authenticate",
+    finishedAt: 5,
+  };
   const p = page(null, { status: { ...LIVE, lastJob } });
   await p.finishParsing();
   assert.equal(p.liveStatus.textContent, "failed: claude failed: Failed to authenticate");
@@ -604,15 +696,24 @@ test("while Claude works for a sparkle button, that button stops it and the othe
   await p.finishParsing();
   p.server.status = ASKING; // what the server answers the press with
   await p.click(p.draft);
-  assert.deepEqual([p.draft.textContent, p.draft.disabled, "stop" in p.draft.dataset], ["Stop", false, true]);
-  assert.deepEqual([p.summarise.textContent, p.summarise.disabled, "stop" in p.summarise.dataset], ["Summarise threads", true, false]);
+  assert.deepEqual(
+    [p.draft.textContent, p.draft.disabled, "stop" in p.draft.dataset],
+    ["Stop", false, true],
+  );
+  assert.deepEqual(
+    [p.summarise.textContent, p.summarise.disabled, "stop" in p.summarise.dataset],
+    ["Summarise threads", true, false],
+  );
   assert.equal(p.liveStatus.textContent, "asking Claude…");
 
   await p.click(p.draft);
-  assert.deepEqual(p.posts().map((r) => [r.url, r.body]), [
-    ["/api/enrich", { enricher: "pr-review", key: "o/r#1@aaa111" }],
-    ["/api/enrich/stop", {}],
-  ]);
+  assert.deepEqual(
+    p.posts().map((r) => [r.url, r.body]),
+    [
+      ["/api/enrich", { enricher: "pr-review", key: "o/r#1@aaa111" }],
+      ["/api/enrich/stop", {}],
+    ],
+  );
   assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stopping…", true]);
   await p.poll(); // still on its way out
   assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stopping…", true]);
@@ -620,7 +721,10 @@ test("while Claude works for a sparkle button, that button stops it and the othe
   // When it is over the button is itself again, and so are the others.
   p.server.status = { ...LIVE, lastJob: { name: ASKING.job!.name, ok: true, finishedAt: 9 } };
   await p.poll();
-  assert.deepEqual([p.draft.textContent, p.draft.disabled, "stop" in p.draft.dataset], ["Draft review", false, false]);
+  assert.deepEqual(
+    [p.draft.textContent, p.draft.disabled, "stop" in p.draft.dataset],
+    ["Draft review", false, false],
+  );
   assert.equal(p.summarise.disabled, false);
 });
 
@@ -631,7 +735,10 @@ test("a page that did not start the call can stop it too, and a stop the server 
 
   p.server.postStatus = 409;
   await p.click(p.draft);
-  assert.deepEqual(p.posts().map((r) => r.url), ["/api/enrich/stop"]);
+  assert.deepEqual(
+    p.posts().map((r) => r.url),
+    ["/api/enrich/stop"],
+  );
   assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stop", false]);
 
   // The call ran to its end without being stopped: the button is itself again.
@@ -641,7 +748,9 @@ test("a page that did not start the call can stop it too, and a stop the server 
 });
 
 test("a call for another item, or a refresh, turns no button into Stop", async () => {
-  const other = page(null, { status: { ...LIVE, job: { name: "enrich:pr-review:o/r#2@bbb222", startedAt: 1 } } });
+  const other = page(null, {
+    status: { ...LIVE, job: { name: "enrich:pr-review:o/r#2@bbb222", startedAt: 1 } },
+  });
   await other.finishParsing();
   assert.deepEqual([other.draft.textContent, other.draft.disabled], ["Draft review", true]);
   const refresh = page(null, { status: { ...LIVE, job: { name: "tick", startedAt: 1 } } });
@@ -655,7 +764,10 @@ test("opened as a file, or with the server down, every server button is off and 
   const p = page(null, { status: null });
   await p.finishParsing();
   assert.equal(p.liveStatus.textContent, "server not running");
-  assert.deepEqual([p.liveToggle.disabled, p.refreshNow.disabled, p.draft.disabled], [true, true, true]);
+  assert.deepEqual(
+    [p.liveToggle.disabled, p.refreshNow.disabled, p.draft.disabled],
+    [true, true, true],
+  );
   assert.equal(p.toggle.disabled, false); // the theme toggle needs no server
 
   await p.click(p.draft);
@@ -668,7 +780,10 @@ test("the buttons come back when the server does", async () => {
   await p.finishParsing();
   p.server.status = LIVE;
   await p.poll();
-  assert.deepEqual([p.liveToggle.disabled, p.refreshNow.disabled, p.draft.disabled], [false, false, false]);
+  assert.deepEqual(
+    [p.liveToggle.disabled, p.refreshNow.disabled, p.draft.disabled],
+    [false, false, false],
+  );
   assert.equal(p.liveToggle.textContent, "Pause");
 });
 
@@ -679,7 +794,12 @@ test("ticking a line tells the server which line and that it is now done, then t
   await p.finishParsing();
   await p.click(p.tick);
   assert.deepEqual(p.posts(), [
-    { url: "/api/done", method: "POST", headers: { "content-type": "application/json", "x-divination-token": "tok" }, body: { key: "pr:o/r#1@aaa111", done: true } },
+    {
+      url: "/api/done",
+      method: "POST",
+      headers: { "content-type": "application/json", "x-divination-token": "tok" },
+      body: { key: "pr:o/r#1@aaa111", done: true },
+    },
   ]);
   assert.equal(p.reloads, 1);
 });
@@ -713,7 +833,10 @@ test("a reload keeps my place: each panel's scroll position and which folds were
   p.body.scrollTop = 240;
   p.fold.open = true;
   await p.click(p.tick); // reloads
-  assert.deepEqual(JSON.parse(p.session.get("divination-view")!), { scroll: { prs: 240 }, open: ["prs:stale done"] });
+  assert.deepEqual(JSON.parse(p.session.get("divination-view")!), {
+    scroll: { prs: 240 },
+    open: ["prs:stale done"],
+  });
 
   const next = page(null, { session: p.session.get("divination-view")! });
   await next.finishParsing();
@@ -827,7 +950,12 @@ test("flipping a switch tells the server, and a switch the server refuses flips 
 
   p.reads.checked = false; // as a click on it does
   await p.changed(p.reads);
-  assert.deepEqual(p.posts().at(-1), { url: "/api/reads", method: "POST", headers: { "content-type": "application/json", "x-divination-token": "tok" }, body: { source: "fake", on: false } });
+  assert.deepEqual(p.posts().at(-1), {
+    url: "/api/reads",
+    method: "POST",
+    headers: { "content-type": "application/json", "x-divination-token": "tok" },
+    body: { source: "fake", on: false },
+  });
   assert.equal(p.reads.checked, false);
   await p.poll();
   assert.equal(p.reads.checked, false); // the server remembers
@@ -847,7 +975,9 @@ test("Read now asks the server to have Claude read that one source", async () =>
 });
 
 test("while something runs Read now waits, and with the server down so do the switches", async () => {
-  const busy = page(null, { status: { ...LIVE, feeds: FEEDS, job: { name: "tick", startedAt: 1 } } });
+  const busy = page(null, {
+    status: { ...LIVE, feeds: FEEDS, job: { name: "tick", startedAt: 1 } },
+  });
   await busy.finishParsing();
   assert.deepEqual([busy.readNow.disabled, busy.reads.disabled], [true, false]);
 
@@ -867,7 +997,10 @@ test("open refresh options are open again after the page reloads itself", async 
   await p.click(p.tick); // the server redraws the page, which reloads this one
   assert.equal(JSON.parse(p.session.get("divination-view")!).options, true);
 
-  const next = page(null, { session: p.session.get("divination-view")!, status: { ...LIVE, feeds: FEEDS } });
+  const next = page(null, {
+    session: p.session.get("divination-view")!,
+    status: { ...LIVE, feeds: FEEDS },
+  });
   await next.finishParsing();
   assert.equal(next.options.open, true);
 
@@ -884,12 +1017,22 @@ const at = (iso: string) => Date.parse(iso);
 const SOURCES = [
   { id: "calendar", title: "Today", state: "ok", at: at("2026-11-25T04:11:00Z"), byHand: true },
   { id: "github", title: "Review queue", state: "running", at: at("2026-11-25T05:00:00Z") },
-  { id: "slack", title: "Slack", state: "failed", at: 0, ms: 40, error: "inbox file missing", byHand: true },
+  {
+    id: "slack",
+    title: "Slack",
+    state: "failed",
+    at: 0,
+    ms: 40,
+    error: "inbox file missing",
+    byHand: true,
+  },
   { id: "extra", title: "Extra", state: "ok", at: at("2026-11-25T05:24:00Z"), ms: 1234 },
 ];
 
 test("the breakdown lists every source: reading, read and when, read by hand, or failed and why", async () => {
-  const p = page(null, { status: { ...LIVE, job: { name: "tick", startedAt: 1 }, sources: SOURCES } });
+  const p = page(null, {
+    status: { ...LIVE, job: { name: "tick", startedAt: 1 }, sources: SOURCES },
+  });
   await p.finishParsing();
   const lines = p.pop.textContent.split("\n");
   assert.equal(lines.length, 4);
@@ -907,8 +1050,18 @@ test("with nothing to break down, the breakdown is empty and the status reads as
   assert.match(p.liveStatus.textContent, /^next update /);
 });
 
-const LINE1 = { id: 11, at: at("2026-11-25T05:00:00Z"), level: "info", text: "Refresh started (Refresh now)" };
-const LINE2 = { id: 12, at: at("2026-11-25T05:00:42Z"), level: "error", text: "Claude (haiku) failed in 0.1 s\n  claude failed: Failed to authenticate" };
+const LINE1 = {
+  id: 11,
+  at: at("2026-11-25T05:00:00Z"),
+  level: "info",
+  text: "Refresh started (Refresh now)",
+};
+const LINE2 = {
+  id: 12,
+  at: at("2026-11-25T05:00:42Z"),
+  level: "error",
+  text: "Claude (haiku) failed in 0.1 s\n  claude failed: Failed to authenticate",
+};
 
 test("clicking the status opens the log, which follows the server's activity stream, newest last", async () => {
   const p = page(null);
@@ -917,7 +1070,10 @@ test("clicking the status opens the log, which follows the server's activity str
 
   await p.click(p.liveStatus);
   assert.equal(p.dialog.open, true);
-  assert.deepEqual(p.streams.map((s) => s.url), ["/api/activity/stream"]);
+  assert.deepEqual(
+    p.streams.map((s) => s.url),
+    ["/api/activity/stream"],
+  );
   p.emit("line", LINE1);
   p.emit("line", LINE2);
   const text = p.logLines.textContent.split("\n");
@@ -938,7 +1094,12 @@ test("a line Claude is still writing grows in place", async () => {
   assert.match(p.logLines.textContent, /^\d\d:\d\d:\d\d  Claude: Reading the diff\.$/);
 
   // After a dropped connection the server sends the growing line again; it replaces the page's copy.
-  p.emit("line", { id: 20, at: at("2026-11-25T05:00:00Z"), level: "info", text: "Claude: Reading the diff. Fine." });
+  p.emit("line", {
+    id: 20,
+    at: at("2026-11-25T05:00:00Z"),
+    level: "info",
+    text: "Claude: Reading the diff. Fine.",
+  });
   p.emit("line", LINE1); // an older line sent again is not added twice
   assert.match(p.logLines.textContent, /^\d\d:\d\d:\d\d  Claude: Reading the diff\. Fine\.$/);
 });
@@ -1008,7 +1169,10 @@ test("an open log is open again, and following, after the page reloads itself", 
   const next = page(null, { session: p.session.get("divination-view")! });
   await next.finishParsing();
   assert.equal(next.dialog.open, true);
-  assert.deepEqual(next.streams.map((s) => s.url), ["/api/activity/stream"]);
+  assert.deepEqual(
+    next.streams.map((s) => s.url),
+    ["/api/activity/stream"],
+  );
 });
 
 test("an open log does not make the page ask the server for anything more often", async () => {
@@ -1023,7 +1187,14 @@ test("an open log does not make the page ask the server for anything more often"
 test("while Claude is reading a source, the status and the breakdown say it is Claude", async () => {
   const sources = [
     { id: "github", title: "Review queue", state: "ok", at: at("2026-11-25T05:00:00Z"), ms: 900 },
-    { id: "slack", title: "Slack", state: "running", at: at("2026-11-25T04:00:00Z"), byHand: true, asking: true },
+    {
+      id: "slack",
+      title: "Slack",
+      state: "running",
+      at: at("2026-11-25T04:00:00Z"),
+      byHand: true,
+      asking: true,
+    },
   ];
   const p = page(null, { status: { ...LIVE, job: { name: "tick", startedAt: 1 }, sources } });
   await p.finishParsing();
@@ -1033,14 +1204,23 @@ test("while Claude is reading a source, the status and the breakdown say it is C
 
 // Fixing a PR
 
-const FIXING_ALL: Status = { ...LIVE, job: { name: "fix:all", startedAt: 1 }, fix: { key: "o/r#8", index: 2, total: 14, stopping: false } };
+const FIXING_ALL: Status = {
+  ...LIVE,
+  job: { name: "fix:all", startedAt: 1 },
+  fix: { key: "o/r#8", index: 2, total: 14, stopping: false },
+};
 
 test("a Fix button asks the server to fix exactly that PR and shows it is working", async () => {
   const p = page(null);
   await p.finishParsing();
   await p.click(p.fix);
   assert.deepEqual(p.posts(), [
-    { url: "/api/fix", method: "POST", headers: { "content-type": "application/json", "x-divination-token": "tok" }, body: { key: "o/r#8" } },
+    {
+      url: "/api/fix",
+      method: "POST",
+      headers: { "content-type": "application/json", "x-divination-token": "tok" },
+      body: { key: "o/r#8" },
+    },
   ]);
   assert.equal(p.fix.textContent, "Fixing…");
   assert.equal(p.fix.disabled, true);
@@ -1050,7 +1230,10 @@ test("Fix all asks for all", async () => {
   const p = page(null);
   await p.finishParsing();
   await p.click(p.fixAll);
-  assert.deepEqual(p.posts().map((r) => [r.url, r.body]), [["/api/fix", { key: "all" }]]);
+  assert.deepEqual(
+    p.posts().map((r) => [r.url, r.body]),
+    [["/api/fix", { key: "all" }]],
+  );
 });
 
 test("nothing asks for a fix unless a Fix button is pressed", async () => {
@@ -1070,26 +1253,44 @@ test("while a fix runs, the status line says which PR and how far", async () => 
   await all.finishParsing();
   assert.equal(all.liveStatus.textContent, "fixing o/r#8, 2 of 14");
 
-  const one = page(null, { status: { ...LIVE, job: { name: "fix:o/r#8", startedAt: 1 }, fix: { key: "o/r#8", index: 1, total: 1, stopping: false } } });
+  const one = page(null, {
+    status: {
+      ...LIVE,
+      job: { name: "fix:o/r#8", startedAt: 1 },
+      fix: { key: "o/r#8", index: 1, total: 1, stopping: false },
+    },
+  });
   await one.finishParsing();
   assert.equal(one.liveStatus.textContent, "fixing o/r#8");
-  assert.deepEqual([one.fix.disabled, one.fixAll.disabled, one.fixAll.textContent], [true, true, "Fix all"]);
+  assert.deepEqual(
+    [one.fix.disabled, one.fixAll.disabled, one.fixAll.textContent],
+    [true, true, "Fix all"],
+  );
 });
 
 test("while Fix all runs its button stops it, and the other Fix buttons wait", async () => {
   const p = page(null, { status: FIXING_ALL });
   await p.finishParsing();
-  assert.deepEqual([p.fixAll.textContent, p.fixAll.disabled, p.fix.disabled], ["Stop after this one", false, true]);
+  assert.deepEqual(
+    [p.fixAll.textContent, p.fixAll.disabled, p.fix.disabled],
+    ["Stop after this one", false, true],
+  );
 
   p.server.status = { ...FIXING_ALL, fix: { ...FIXING_ALL.fix!, stopping: true } }; // what the server answers once asked
   await p.click(p.fixAll);
-  assert.deepEqual(p.posts().map((r) => [r.url, r.body]), [["/api/fix/stop", {}]]);
+  assert.deepEqual(
+    p.posts().map((r) => [r.url, r.body]),
+    [["/api/fix/stop", {}]],
+  );
   assert.deepEqual([p.fixAll.textContent, p.fixAll.disabled], ["Stopping after this one…", true]);
 
   // When it is over, the button is itself again.
   p.server.status = { ...LIVE, lastJob: { name: "fix:all", ok: true, finishedAt: 9 } };
   await p.poll();
-  assert.deepEqual([p.fixAll.textContent, p.fixAll.disabled, p.fix.disabled], ["Fix all", false, false]);
+  assert.deepEqual(
+    [p.fixAll.textContent, p.fixAll.disabled, p.fix.disabled],
+    ["Fix all", false, false],
+  );
 });
 
 test("when the server is busy a Fix button says so and can be pressed again", async () => {
@@ -1137,7 +1338,10 @@ test("Post is off until there is something to send, and its label says what it w
   r.second.box.checked = true;
   r.choose(r.kinds.changes);
   await p.input(r.kinds.changes);
-  assert.deepEqual([r.post.textContent, r.post.disabled], ["Post 2 comments · Request changes", false]);
+  assert.deepEqual(
+    [r.post.textContent, r.post.disabled],
+    ["Post 2 comments · Request changes", false],
+  );
 
   r.first.box.checked = false;
   r.second.box.checked = false;
@@ -1172,9 +1376,23 @@ test("Post sends what is ticked, as it was edited, with my message and the kind 
   await p.input(r.message);
   await p.click(r.post);
 
-  assert.deepEqual(p.posts().map((q) => [q.url, q.headers["x-divination-token"], q.body]), [
-    ["/api/review/post", "tok", { key: REVIEW_KEY, draft: "print-1", event: "APPROVE", message: "lgtm", summary: "Adds an avatar menu.", notes: [{ index: 1, text: "Rename `x` to `total`." }] }],
-  ]);
+  assert.deepEqual(
+    p.posts().map((q) => [q.url, q.headers["x-divination-token"], q.body]),
+    [
+      [
+        "/api/review/post",
+        "tok",
+        {
+          key: REVIEW_KEY,
+          draft: "print-1",
+          event: "APPROVE",
+          message: "lgtm",
+          summary: "Adds an avatar menu.",
+          notes: [{ index: 1, text: "Rename `x` to `total`." }],
+        },
+      ],
+    ],
+  );
   assert.equal(r.status.textContent, "Posted: 2 comments on lines, 1 in the overall comment.");
   assert.equal(r.post.disabled, true); // one press, one review
 
@@ -1192,7 +1410,13 @@ test("a note that is not ticked is not sent, and neither is a ticked note whose 
   await p.input(r.second.box);
   assert.equal(r.post.textContent, "Post 1 comment · Comment");
   await p.click(r.post);
-  assert.deepEqual(p.posts()[0].body, { key: REVIEW_KEY, draft: "print-1", event: "COMMENT", message: "", notes: [{ index: 1, text: "Rename `x`." }] });
+  assert.deepEqual(p.posts()[0].body, {
+    key: REVIEW_KEY,
+    draft: "print-1",
+    event: "COMMENT",
+    message: "",
+    notes: [{ index: 1, text: "Rename `x`." }],
+  });
 });
 
 test("what was posted is said plainly, whatever the mix", async () => {
@@ -1212,13 +1436,20 @@ test("what was posted is said plainly, whatever the mix", async () => {
 
 test("a post that was refused says why in the dialog, and can be tried again", async () => {
   const p = page(null);
-  p.server.review = { status: 409, body: { error: "the PR has new commits since this draft was written; rerun the review" }, hold: null };
+  p.server.review = {
+    status: 409,
+    body: { error: "the PR has new commits since this draft was written; rerun the review" },
+    hold: null,
+  };
   await p.finishParsing();
   const r = p.review;
   r.message.value = "lgtm";
   await p.input(r.message);
   await p.click(r.post);
-  assert.equal(r.status.textContent, "Not posted: the PR has new commits since this draft was written; rerun the review");
+  assert.equal(
+    r.status.textContent,
+    "Not posted: the PR has new commits since this draft was written; rerun the review",
+  );
   assert.equal(r.post.disabled, false);
 
   p.server.review = { status: 200, body: { comments: 0, inBody: 0 }, hold: null };
@@ -1313,12 +1544,21 @@ test("ticks, edits, my message and the kind are kept across a reload", async () 
   const again = page(null, { reviews: first.session.get("divination-review")! });
   await again.finishParsing();
   const b = again.review;
-  assert.deepEqual([b.summary.box.checked, b.first.box.checked, b.second.box.checked], [false, false, true]);
+  assert.deepEqual(
+    [b.summary.box.checked, b.first.box.checked, b.second.box.checked],
+    [false, false, true],
+  );
   assert.equal(b.second.words.value, "Rename `x` to `total`.");
   assert.equal(b.first.words.value, "The handler is never removed.");
   assert.equal(b.message.value, "lgtm");
-  assert.deepEqual([b.kinds.comment.checked, b.kinds.approve.checked, b.kinds.changes.checked], [false, false, true]);
-  assert.deepEqual([b.post.textContent, b.post.disabled], ["Post 1 comment · Request changes", false]);
+  assert.deepEqual(
+    [b.kinds.comment.checked, b.kinds.approve.checked, b.kinds.changes.checked],
+    [false, false, true],
+  );
+  assert.deepEqual(
+    [b.post.textContent, b.post.disabled],
+    ["Post 1 comment · Request changes", false],
+  );
 });
 
 test("what was kept for one draft is not put on another: a rerun starts clean", async () => {
@@ -1328,7 +1568,10 @@ test("what was kept for one draft is not put on another: a rerun starts clean", 
   first.review.message.value = "lgtm";
   await first.input(first.review.message);
 
-  const rerun = page(null, { reviews: first.session.get("divination-review")!, draftPrint: "print-2" });
+  const rerun = page(null, {
+    reviews: first.session.get("divination-review")!,
+    draftPrint: "print-2",
+  });
   await rerun.finishParsing();
   assert.equal(rerun.review.first.box.checked, false);
   assert.equal(rerun.review.message.value, "");
@@ -1346,7 +1589,13 @@ test("a posted review's ticks are not kept", async () => {
 });
 
 test("junk kept for reviews, or storage that is blocked, does not stop the page", async () => {
-  for (const reviews of ["{not json", "null", "[]", '{"o/r#1@aaa111":7}', '{"o/r#1@aaa111":{"draft":"print-1","picks":"all","event":"MERGE","message":7}}']) {
+  for (const reviews of [
+    "{not json",
+    "null",
+    "[]",
+    '{"o/r#1@aaa111":7}',
+    '{"o/r#1@aaa111":{"draft":"print-1","picks":"all","event":"MERGE","message":7}}',
+  ]) {
     const p = page(null, { reviews });
     await p.finishParsing();
     assert.equal(p.review.kinds.comment.checked, true, reviews);

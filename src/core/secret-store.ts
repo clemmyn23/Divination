@@ -37,14 +37,24 @@ function checked(name: string): string {
 const keychain: SecretStore = {
   label: "the macOS Keychain",
   missing: "The security tool is part of macOS; check that /usr/bin is on your PATH.",
-  read: (name) => ({ cmd: "security", args: ["find-generic-password", "-s", SERVICE, "-a", checked(name), "-w"] }),
-  write: (name) => ({ cmd: "security", args: ["add-generic-password", "-U", "-s", SERVICE, "-a", checked(name), "-w"] }),
+  read: (name) => ({
+    cmd: "security",
+    args: ["find-generic-password", "-s", SERVICE, "-a", checked(name), "-w"],
+  }),
+  write: (name) => ({
+    cmd: "security",
+    args: ["add-generic-password", "-U", "-s", SERVICE, "-a", checked(name), "-w"],
+  }),
 };
 
 const keyring: SecretStore = {
   label: "the desktop keyring",
-  missing: "Install it from your distribution's libsecret tools package (libsecret-tools on Debian and Ubuntu, libsecret on Fedora and Arch).",
-  read: (name) => ({ cmd: "secret-tool", args: ["lookup", "service", SERVICE, "account", checked(name)] }),
+  missing:
+    "Install it from your distribution's libsecret tools package (libsecret-tools on Debian and Ubuntu, libsecret on Fedora and Arch).",
+  read: (name) => ({
+    cmd: "secret-tool",
+    args: ["lookup", "service", SERVICE, "account", checked(name)],
+  }),
   write: (name) => ({
     cmd: "secret-tool",
     args: ["store", "--label", `${SERVICE} ${checked(name)}`, "service", SERVICE, "account", name],

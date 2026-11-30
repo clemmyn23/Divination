@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { HttpError, createHttp } from "./http.ts";
 
 test("retries after 429 and honours Retry-After", async () => {
   const waits: number[] = [];
   let n = 0;
   const f = async () =>
-    ++n < 3 ? new Response("slow down", { status: 429, headers: { "retry-after": "2" } }) : Response.json({ ok: 1 });
+    ++n < 3
+      ? new Response("slow down", { status: 429, headers: { "retry-after": "2" } })
+      : Response.json({ ok: 1 });
   const http = createHttp(f, async (ms) => {
     waits.push(ms);
   });
@@ -41,19 +44,24 @@ test("gives up after three retries", async () => {
 test("error text never contains the token", async () => {
   const f = async () => new Response("denied", { status: 401 });
   await assert.rejects(
-    createHttp(f as typeof fetch).json("https://x.example/a", { headers: { authorization: "Bearer sekrit" } }),
+    createHttp(f as typeof fetch).json("https://x.example/a", {
+      headers: { authorization: "Bearer sekrit" },
+    }),
     (e: Error) => !/sekrit/.test(e.message + JSON.stringify(e)) && /401/.test(e.message),
   );
 });
 
 test("an error carries the status, the url and at most 200 characters of the body", async () => {
   const f = async () => new Response("x".repeat(500), { status: 500 });
-  await assert.rejects(createHttp(f as typeof fetch).json("https://x.example/a"), (e: HttpError) => {
-    assert.equal(e.status, 500);
-    assert.equal(e.url, "https://x.example/a");
-    assert.equal(e.body.length, 200);
-    return true;
-  });
+  await assert.rejects(
+    createHttp(f as typeof fetch).json("https://x.example/a"),
+    (e: HttpError) => {
+      assert.equal(e.status, 500);
+      assert.equal(e.url, "https://x.example/a");
+      assert.equal(e.body.length, 200);
+      return true;
+    },
+  );
 });
 
 test("method, headers and body are sent, and response headers come back", async () => {
@@ -62,11 +70,14 @@ test("method, headers and body are sent, and response headers come back", async 
     seen = { url, init };
     return Response.json({ n: 1 }, { headers: { link: "<next>" } });
   };
-  const res = await createHttp(f as unknown as typeof fetch).json<{ n: number }>("https://x.example/a", {
-    method: "POST",
-    headers: { authorization: "Bearer t" },
-    body: "{}",
-  });
+  const res = await createHttp(f as unknown as typeof fetch).json<{ n: number }>(
+    "https://x.example/a",
+    {
+      method: "POST",
+      headers: { authorization: "Bearer t" },
+      body: "{}",
+    },
+  );
   assert.equal(res.data.n, 1);
   assert.equal(res.headers.get("link"), "<next>");
   assert.equal(seen!.url, "https://x.example/a");
@@ -87,13 +98,17 @@ test("a host that cannot be reached says so plainly", async () => {
   const f = async () => {
     throw new TypeError("fetch failed");
   };
-  await assert.rejects(createHttp(f as typeof fetch).json("https://git.example.com/api/v3/user"), /cannot reach git\.example\.com/);
+  await assert.rejects(
+    createHttp(f as typeof fetch).json("https://git.example.com/api/v3/user"),
+    /cannot reach git\.example\.com/,
+  );
 });
 
 test("text returns the body as it came, and shares the retry and error rules", async () => {
   const waits: number[] = [];
   let n = 0;
-  const f = async () => (++n < 2 ? new Response("", { status: 429 }) : new Response("BEGIN:VCALENDAR\r\nEND:VCALENDAR"));
+  const f = async () =>
+    ++n < 2 ? new Response("", { status: 429 }) : new Response("BEGIN:VCALENDAR\r\nEND:VCALENDAR");
   const http = createHttp(f, async (ms) => {
     waits.push(ms);
   });
@@ -102,5 +117,8 @@ test("text returns the body as it came, and shares the retry and error rules", a
   assert.deepEqual(waits, [1000]);
 
   const gone = async () => new Response("nope", { status: 404 });
-  await assert.rejects(createHttp(gone).text("https://x.example/cal.ics"), (e: HttpError) => e.status === 404);
+  await assert.rejects(
+    createHttp(gone).text("https://x.example/cal.ics"),
+    (e: HttpError) => e.status === 404,
+  );
 });

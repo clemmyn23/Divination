@@ -21,11 +21,16 @@ export function createSlack(ctx: Context) {
   const usersPath = ctx.paths.cache("slack", "users.json");
   let users: Record<string, string> | undefined;
 
-  async function call<T extends SlackAnswer>(method: string, params: [string, string][]): Promise<T> {
+  async function call<T extends SlackAnswer>(
+    method: string,
+    params: [string, string][],
+  ): Promise<T> {
     token ??= await ctx.secrets.get("slack");
     if (!token) throw new Error("no Slack token; run: divination secret set slack");
     const query = params.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
-    const { data } = await ctx.http.json<T>(`${API}${method}?${query}`, { headers: { authorization: `Bearer ${token}` } });
+    const { data } = await ctx.http.json<T>(`${API}${method}?${query}`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
     if (!data.ok) throw new Error(`slack: ${data.error ?? "unknown error"}`);
     return data;
   }
@@ -35,7 +40,10 @@ export function createSlack(ctx: Context) {
     const out: SlackMessage[] = [];
     let cursor = "";
     for (let page = 0; page < MAX_PAGES; page++) {
-      const answer = await call<SlackAnswer & { messages?: SlackMessage[] }>(method, cursor ? [...params, ["cursor", cursor]] : params);
+      const answer = await call<SlackAnswer & { messages?: SlackMessage[] }>(
+        method,
+        cursor ? [...params, ["cursor", cursor]] : params,
+      );
       out.push(...(answer.messages ?? []));
       cursor = answer.response_metadata?.next_cursor ?? "";
       if (!cursor) break;
@@ -46,7 +54,10 @@ export function createSlack(ctx: Context) {
   return {
     /** Who the token belongs to. */
     async authTest(): Promise<{ userId: string; user: string; team: string }> {
-      const a = await call<SlackAnswer & { user_id?: string; user?: string; team?: string }>("auth.test", []);
+      const a = await call<SlackAnswer & { user_id?: string; user?: string; team?: string }>(
+        "auth.test",
+        [],
+      );
       return { userId: a.user_id ?? "", user: a.user ?? "", team: a.team ?? "" };
     },
 
@@ -70,7 +81,9 @@ export function createSlack(ctx: Context) {
 
     /** The channels I have posted in since `afterDate` (`YYYY-MM-DD`), each once, most recent first. */
     async searchFromMe(afterDate: string): Promise<{ id: string; name: string }[]> {
-      const answer = await call<SlackAnswer & { messages?: { matches?: { channel?: { id?: string; name?: string } }[] } }>("search.messages", [
+      const answer = await call<
+        SlackAnswer & { messages?: { matches?: { channel?: { id?: string; name?: string } }[] } }
+      >("search.messages", [
         ["query", `from:<@${ctx.config.slack.userId}> after:${afterDate}`],
         ["count", "100"],
       ]);
@@ -88,8 +101,13 @@ export function createSlack(ctx: Context) {
       const known = users[id];
       if (known) return known;
       try {
-        const a = await call<SlackAnswer & { user?: { real_name?: string; profile?: { display_name?: string; real_name?: string } } }>("users.info", [["user", id]]);
-        const name = a.user?.profile?.display_name || a.user?.profile?.real_name || a.user?.real_name;
+        const a = await call<
+          SlackAnswer & {
+            user?: { real_name?: string; profile?: { display_name?: string; real_name?: string } };
+          }
+        >("users.info", [["user", id]]);
+        const name =
+          a.user?.profile?.display_name || a.user?.profile?.real_name || a.user?.real_name;
         if (!name) return id;
         users[id] = name;
         writeJson(usersPath, users);

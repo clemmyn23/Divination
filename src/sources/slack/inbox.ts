@@ -56,7 +56,8 @@ export function sweepPlan(ctx: Context): SweepPlan {
   };
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
  * Turn the facts a sweep dropped into Slack data. Code, not the reader, decides what
@@ -65,7 +66,8 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
  */
 export function fromInbox(dropped: unknown, ctx: Context): SlackData {
   if (!isObject(dropped)) throw new Error("slack inbox must be an object");
-  if (!Array.isArray(dropped.conversations)) throw new Error("slack inbox: conversations must be a list");
+  if (!Array.isArray(dropped.conversations))
+    throw new Error("slack inbox: conversations must be a list");
 
   const { workspaceUrl, muteAuthors, alerts: patterns } = ctx.config.slack;
   const since = startOfDay(ctx.now(), ctx.config.me.timezone);
@@ -78,17 +80,23 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
 
   dropped.conversations.forEach((raw: unknown, i: number) => {
     const at = `slack inbox: conversations[${i}]`;
-    if (!isObject(raw) || typeof raw.id !== "string" || raw.id === "") throw new Error(`${at} needs an id`);
+    if (!isObject(raw) || typeof raw.id !== "string" || raw.id === "")
+      throw new Error(`${at} needs an id`);
     const conversation = followed.get(raw.id);
-    const linkId = typeof raw.channelId === "string" && raw.channelId !== "" ? raw.channelId : raw.id;
+    const linkId =
+      typeof raw.channelId === "string" && raw.channelId !== "" ? raw.channelId : raw.id;
 
-    const alertMessages: SlackMessage[] = (Array.isArray(raw.alerts) ? raw.alerts : []).map((a: unknown, j: number) => {
-      if (!isObject(a) || typeof a.ts !== "string" || !TS.test(a.ts)) throw new Error(`${at}.alerts[${j}] needs a ts`);
-      return { ts: a.ts, text: typeof a.title === "string" ? a.title : "" };
-    });
+    const alertMessages: SlackMessage[] = (Array.isArray(raw.alerts) ? raw.alerts : []).map(
+      (a: unknown, j: number) => {
+        if (!isObject(a) || typeof a.ts !== "string" || !TS.test(a.ts))
+          throw new Error(`${at}.alerts[${j}] needs a ts`);
+        return { ts: a.ts, text: typeof a.title === "string" ? a.title : "" };
+      },
+    );
 
     const read = (Array.isArray(raw.threads) ? raw.threads : []).map((t: unknown, j: number) => {
-      if (!isObject(t) || typeof t.ts !== "string" || !TS.test(t.ts)) throw new Error(`${at}.threads[${j}] needs a ts`);
+      if (!isObject(t) || typeof t.ts !== "string" || !TS.test(t.ts))
+        throw new Error(`${at}.threads[${j}] needs a ts`);
       return t as Record<string, unknown> & { ts: string };
     });
 
@@ -99,7 +107,8 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
     }
 
     for (const t of read) {
-      const messageCount = typeof t.messageCount === "number" && t.messageCount >= 1 ? Math.floor(t.messageCount) : 1;
+      const messageCount =
+        typeof t.messageCount === "number" && t.messageCount >= 1 ? Math.floor(t.messageCount) : 1;
       const lastFromMe = t.lastFromMe === true;
       const mentionsMe = t.mentionsMe === true && !lastFromMe;
       if (t.fromApp === true && messageCount === 1) continue; // a lone app post is noise, even when it names me
@@ -111,7 +120,9 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
           : t.iPosted === true && !lastFromMe && t.lastIsQuestion === true
             ? "question in a thread you're in"
             : undefined;
-      const authors = Array.isArray(t.authors) ? t.authors.filter((a): a is string => typeof a === "string" && a !== "") : [];
+      const authors = Array.isArray(t.authors)
+        ? t.authors.filter((a): a is string => typeof a === "string" && a !== "")
+        : [];
       if (isMuted(authors, muteAuthors) && !reason) continue;
       const summary = typeof t.summary === "string" ? t.summary.replace(/\s+/g, " ").trim() : "";
 
@@ -120,7 +131,10 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
         ts: t.ts,
         url: permalink(workspaceUrl, linkId, t.ts),
         authors,
-        excerpt: cut(typeof t.excerpt === "string" ? t.excerpt.replace(/\s+/g, " ").trim() : "", EXCERPT_MAX),
+        excerpt: cut(
+          typeof t.excerpt === "string" ? t.excerpt.replace(/\s+/g, " ").trim() : "",
+          EXCERPT_MAX,
+        ),
         text: "",
         messageCount,
         latestTs: typeof t.latestTs === "string" && TS.test(t.latestTs) ? t.latestTs : t.ts,

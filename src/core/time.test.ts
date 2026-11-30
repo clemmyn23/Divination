@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
 import { endOfDay, hhmm, isoDate, parseHhmm, startOfDay, when, withinActiveHours } from "./time.ts";
 
 const at = (iso: string) => Date.parse(iso);
@@ -54,7 +55,10 @@ test("the local date and the next local midnight", () => {
   assert.equal(isoDate(at("2026-01-04T12:59:00Z"), SYDNEY), "2026-01-04");
   assert.equal(endOfDay(at("2026-11-24T13:00:00Z"), SYDNEY), at("2026-11-25T13:00:00Z"));
   // Sydney's clocks go forward on 4 October 2026, so that day is 23 hours long.
-  assert.equal(endOfDay(at("2026-10-03T14:00:00Z"), SYDNEY) - at("2026-10-03T14:00:00Z"), 23 * 3_600_000);
+  assert.equal(
+    endOfDay(at("2026-10-03T14:00:00Z"), SYDNEY) - at("2026-10-03T14:00:00Z"),
+    23 * 3_600_000,
+  );
 });
 
 test("a time today is just the clock; a time on another day says which day", () => {
