@@ -59,9 +59,9 @@ test("ticked notes are posted as one review: each on its line, at the draft's co
 
   assert.deepEqual(result, { comments: 2, inBody: 0, url: `https://${HOST}/o/r/pull/1#pullrequestreview-9` });
   assert.equal(posted.length, 1);
-  assert.equal(posted[0]!.repo, "o/r");
-  assert.equal(posted[0]!.number, 1);
-  assert.deepEqual(posted[0]!.review, {
+  assert.equal(posted[0].repo, "o/r");
+  assert.equal(posted[0].number, 1);
+  assert.deepEqual(posted[0].review, {
     commit_id: "aaa111",
     event: "COMMENT",
     body: "",
@@ -78,15 +78,15 @@ test("my message comes first, then the ticked summary, then a note that has no l
 
   assert.equal(result.comments, 0);
   assert.equal(result.inBody, 1);
-  assert.equal(posted[0]!.review.event, "REQUEST_CHANGES");
-  assert.equal(posted[0]!.review.body, "lgtm, mostly\n\nAdds an avatar menu.\n\n**`src/b.ts:90`**\n\nNot in the diff.");
-  assert.deepEqual(posted[0]!.review.comments, []);
+  assert.equal(posted[0].review.event, "REQUEST_CHANGES");
+  assert.equal(posted[0].review.body, "lgtm, mostly\n\nAdds an avatar menu.\n\n**`src/b.ts:90`**\n\nNot in the diff.");
+  assert.deepEqual(posted[0].review.comments, []);
 });
 
 test("a note that was not ticked is not posted, and neither is the summary", async () => {
   const { post, posted } = setup();
   await post({ message: "lgtm", notes: [{ index: 0, text: "x" }] });
-  const sent = JSON.stringify(posted[0]!.review);
+  const sent = JSON.stringify(posted[0].review);
   assert.ok(!sent.includes("Rename"));
   assert.ok(!sent.includes("Not in the diff"));
   assert.ok(!sent.includes("avatar menu"));
@@ -95,7 +95,7 @@ test("a note that was not ticked is not posted, and neither is the summary", asy
 test("an approval may be bare", async () => {
   const { post, posted } = setup();
   assert.deepEqual(await post({ event: "APPROVE" }), { comments: 0, inBody: 0, url: `https://${HOST}/o/r/pull/1#pullrequestreview-9` });
-  assert.deepEqual(posted[0]!.review, { commit_id: "aaa111", event: "APPROVE", body: "", comments: [] });
+  assert.deepEqual(posted[0].review, { commit_id: "aaa111", event: "APPROVE", body: "", comments: [] });
 });
 
 test("a comment or a change request with nothing to say is refused, and nothing is sent", async () => {

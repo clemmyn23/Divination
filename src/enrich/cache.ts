@@ -16,7 +16,7 @@ export function hashOf(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
 }
 
-export function cacheGet(ctx: Context, enricherId: string, hash: string): unknown | undefined {
+export function cacheGet(ctx: Context, enricherId: string, hash: string): unknown {
   const entry = readJson<{ value: unknown } | null>(fileFor(ctx, enricherId, hash), null);
   return entry === null ? undefined : entry.value;
 }

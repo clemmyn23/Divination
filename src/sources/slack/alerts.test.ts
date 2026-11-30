@@ -37,7 +37,7 @@ test("alerts are counted by title since the start of today", () => {
       ["Recovered: B", 1, "resolved", "110"],
     ],
   );
-  assert.equal(rows[0]!.url, "https://w.slack.com/archives/C2/p120");
+  assert.equal(rows[0].url, "https://w.slack.com/archives/C2/p120");
 });
 
 test("firing rows come first, then the most frequent", () => {

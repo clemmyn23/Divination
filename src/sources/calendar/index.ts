@@ -31,8 +31,11 @@ async function fetchCalendar(ctx: Context): Promise<string> {
   try {
     text = (await ctx.http.text(url)).data;
   } catch (e) {
+    // Neither error keeps its cause: the cause would carry the secret address.
+    // oxlint-disable-next-line preserve-caught-error
     if (e instanceof HttpError) throw new Error(`the calendar address answered HTTP ${e.status}`);
     const message = e instanceof Error ? e.message : String(e);
+    // oxlint-disable-next-line preserve-caught-error
     throw new Error(message.replaceAll(url, "the calendar address").replaceAll(address, "the calendar address"));
   }
   if (!text.includes("BEGIN:VCALENDAR")) throw new Error("the calendar address did not return a calendar");

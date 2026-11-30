@@ -59,7 +59,7 @@ function slackPanel(data: SlackData, view: View): string {
   for (const group of groups) {
     const threads = shown
       .filter((t) => byId.get(t.channelId)!.group === group)
-      .sort((a, b) => Number(b.needsYou !== undefined) - Number(a.needsYou !== undefined) || tsMs(b.latestTs) - tsMs(a.latestTs) || b.latestTs.localeCompare(a.latestTs));
+      .toSorted((a, b) => Number(b.needsYou !== undefined) - Number(a.needsYou !== undefined) || tsMs(b.latestTs) - tsMs(a.latestTs) || b.latestTs.localeCompare(a.latestTs));
     if (threads.length === 0) continue;
     parts.push(fold(group, esc(group), `<ul class="items">\n${threads.map((t) => threadItem(t, byId.get(t.channelId)!, view)).join("\n")}\n</ul>`));
   }

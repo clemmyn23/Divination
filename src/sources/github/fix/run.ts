@@ -83,7 +83,7 @@ export async function fixOne(ctx: Context, key: string, deps: Partial<FixDeps> =
   // ---- May it run, and what is there to fix? Nothing is recorded for a refusal. ----
   const named = KEY.exec(key);
   if (!named) return refuse(`${key} is not a PR`);
-  const repo = named[1]!;
+  const repo = named[1];
   const number = Number(named[2]);
   const clone = Object.hasOwn(fix.clones, repo) ? fix.clones[repo] : undefined;
   if (!clone) return refuse(`no clone of ${repo} is named in github.fix.clones`);

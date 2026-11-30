@@ -109,9 +109,9 @@ test("every line has an id that only goes up, and the lines after an id can be a
   a.record("collect-start", { source: "github" });
   a.record("tick", { result: "ran", ms: 10 });
   const ids = a.lines().map((l) => l.id);
-  assert.ok(ids[0]! < ids[1]! && ids[1]! < ids[2]!);
-  assert.deepEqual(a.linesAfter(ids[0]!).map((l) => l.id), [ids[1], ids[2]]);
-  assert.deepEqual(a.linesAfter(ids[2]!), []);
+  assert.ok(ids[0] < ids[1] && ids[1] < ids[2]);
+  assert.deepEqual(a.linesAfter(ids[0]).map((l) => l.id), [ids[1], ids[2]]);
+  assert.deepEqual(a.linesAfter(ids[2]), []);
 });
 
 test("a server started later numbers its lines above an earlier server's", () => {
@@ -119,7 +119,7 @@ test("a server started later numbers its lines above an earlier server's", () =>
   for (let i = 0; i < 50; i++) first.record("tick-start", {});
   const second = createActivity(() => T0 + 1000, []);
   second.record("tick-start", {});
-  assert.ok(second.lines()[0]!.id > first.lines().at(-1)!.id);
+  assert.ok(second.lines()[0].id > first.lines().at(-1)!.id);
 });
 
 test("a listener hears each new line as it is said, until it stops listening", () => {
@@ -150,7 +150,7 @@ test("what Claude writes grows one line as it streams; a tool or a new passage s
     a.lines().map((l) => l.text),
     ["Claude: Reading the diff.", "Claude is using Bash: gh pr diff 12", "Claude: Looks fine.", "Claude: Second thought.", "Claude is using Read"],
   );
-  const first = a.lines()[0]!.id;
+  const first = a.lines()[0].id;
   assert.deepEqual(heard.slice(0, 2), [
     { type: "line", line: { id: first, at: T0, level: "info", text: "Claude: Reading " } },
     { type: "more", id: first, text: "the diff." },
@@ -172,18 +172,18 @@ test("a streamed line stops growing at 4000 characters, and says it was cut", ()
   a.subscribe((update) => heard.push(update));
   a.record("llm-text", { text: "y".repeat(3000) });
   a.record("llm-text", { text: "z".repeat(10) });
-  const text = a.lines()[0]!.text;
+  const text = a.lines()[0].text;
   assert.equal(text.length, 4000);
   assert.ok(text.endsWith("y…"));
   assert.equal(heard.length, 1); // the listener hears only what was kept
-  assert.equal(heard[0]!.text!.length, 4000 - "Claude: ".length - 3000);
+  assert.equal(heard[0].text!.length, 4000 - "Claude: ".length - 3000);
 });
 
 test("a page catching up is also given the line still being written, which may have grown", () => {
   const { a } = activity();
   a.record("tick-start", { forced: true });
   a.record("llm-text", { text: "Read", start: true });
-  const growing = a.lines()[1]!.id;
+  const growing = a.lines()[1].id;
   a.record("llm-text", { text: "ing" });
   assert.deepEqual(a.linesAfter(growing).map((l) => l.text), ["Claude: Reading"]);
   a.record("llm-tool", { name: "Bash", detail: "ls" });
@@ -218,8 +218,8 @@ test("a Claude read that fails leaves its source marked failed, with why", () =>
 test("a read held back by the throttle says so, and how long is left", () => {
   const { a } = activity([{ id: "slack", title: "Slack", state: "ok", at: T0, byHand: true }]);
   a.record("feed-skip", { source: "slack", waitMs: 90_000, throttleMinutes: 2 });
-  assert.equal(a.lines()[0]!.text, "Slack: Claude was asked less than 2 minutes ago, so it was not asked again (90 s to go)");
-  assert.equal(a.sources()[0]!.state, "ok");
+  assert.equal(a.lines()[0].text, "Slack: Claude was asked less than 2 minutes ago, so it was not asked again (90 s to go)");
+  assert.equal(a.sources()[0].state, "ok");
 });
 
 test("switching a source on or off for Refresh now is a line in the log", () => {
@@ -235,21 +235,21 @@ test("switching a source on or off for Refresh now is a line in the log", () => 
 test("tools a Claude run was refused are named on its closing line", () => {
   const { a } = activity();
   a.record("llm", { ok: true, ms: 1000, model: "haiku", turns: 2, denied: ["Bash", "mcp__x__send"] });
-  assert.equal(a.lines()[0]!.text, "Claude (haiku) finished in 1 s · 2 turns · refused: Bash, mcp__x__send");
+  assert.equal(a.lines()[0].text, "Claude (haiku) finished in 1 s · 2 turns · refused: Bash, mcp__x__send");
 });
 
 test("the tokens a Claude run read and wrote are on its closing line, with how much came from the cache", () => {
   const { a } = activity();
   a.record("llm", { ok: false, ms: 31_000, model: "haiku", costUsd: 0.51, turns: 14, tokens: { in: 1200, cacheWrite: 30_000, cacheRead: 400_000, out: 950 }, error: "claude failed: stopped" });
-  assert.equal(a.lines()[0]!.text, "Claude (haiku) failed in 31 s · $0.51 · 14 turns · 431k tokens in (400k cached), 950 out\n  claude failed: stopped");
+  assert.equal(a.lines()[0].text, "Claude (haiku) failed in 31 s · $0.51 · 14 turns · 431k tokens in (400k cached), 950 out\n  claude failed: stopped");
 });
 
 test("what a Claude run loaded before it began is one line of counts", () => {
   const { a } = activity();
   a.record("llm-loaded", { tools: 312, servers: ["claude.ai Slack", "playwright"], skills: 56, plugins: 8 });
   a.record("llm-loaded", { tools: 2, servers: [], skills: 0, plugins: 0 });
-  assert.equal(a.lines()[0]!.text, "Claude loaded 312 tools, 2 MCP servers (claude.ai Slack, playwright), 56 skills, 8 plugins");
-  assert.equal(a.lines()[1]!.text, "Claude loaded 2 tools, 0 MCP servers, 0 skills, 0 plugins");
+  assert.equal(a.lines()[0].text, "Claude loaded 312 tools, 2 MCP servers (claude.ai Slack, playwright), 56 skills, 8 plugins");
+  assert.equal(a.lines()[1].text, "Claude loaded 2 tools, 0 MCP servers, 0 skills, 0 plugins");
 });
 
 test("a fix reads as a story: which PR, each step, how it ended", () => {

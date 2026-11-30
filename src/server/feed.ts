@@ -28,7 +28,7 @@ export function readsOnRefresh(ctx: Context, id: string): boolean {
 
 export function setReadsOnRefresh(ctx: Context, id: string, on: boolean): void {
   const state = readState(ctx);
-  writeJson(statePath(ctx), { ...state, reads: { ...(state.reads ?? {}), [id]: on } });
+  writeJson(statePath(ctx), { ...state, reads: { ...state.reads, [id]: on } });
 }
 
 /** How often the timer has Claude read this source, in minutes. 0 is never. */

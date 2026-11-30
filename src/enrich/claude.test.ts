@@ -22,7 +22,7 @@ test("runClaude builds the command and reads the structured field", async () => 
   const { ctx, exec } = withClaude(fixture("claude-output.json"));
   assert.deepEqual(await runClaude(ctx, req), { doubled: 4 });
 
-  const args = exec.calls[0]!;
+  const args = exec.calls[0];
   assert.deepEqual(args.slice(0, 3), ["claude", "-p", "Return the number doubled."]);
   for (const flag of ["--output-format", "--verbose", "--include-partial-messages", "--strict-mcp-config", "--no-session-persistence", "--json-schema"]) {
     assert.ok(args.includes(flag), flag);
@@ -37,7 +37,7 @@ test("runClaude builds the command and reads the structured field", async () => 
 test("allowed tools go last, so they cannot swallow another argument", async () => {
   const { ctx, exec } = withClaude(fixture("claude-output.json"));
   await runClaude(ctx, { ...req, allowedTools: ["Bash(gh pr diff:*)", "Bash(gh pr view:*)"] });
-  assert.deepEqual(exec.calls[0]!.slice(-3), ["--allowedTools", "Bash(gh pr diff:*)", "Bash(gh pr view:*)"]);
+  assert.deepEqual(exec.calls[0].slice(-3), ["--allowedTools", "Bash(gh pr diff:*)", "Bash(gh pr view:*)"]);
 });
 
 test("without a structured field the result text is parsed, code fences and all", async () => {
@@ -95,7 +95,7 @@ test("a Claude call is logged at start and end with its model, tools, time, cost
   await runClaude(ctx, { ...req, input: "private thread text", allowedTools: ["Bash(gh pr view:*)"] });
 
   assert.deepEqual(logged[0], ["llm-start", { model: "haiku", prompt: "prompt.md", tools: ["Bash(gh pr view:*)"] }]);
-  const [event, end] = logged[1]!;
+  const [event, end] = logged[1];
   assert.equal(event, "llm");
   assert.deepEqual({ ...end, ms: 0 }, { ok: true, ms: 0, model: "haiku", costUsd: 0.0312, turns: 3, output: '{\n  "doubled": 4\n}' });
   assert.equal(typeof end.ms, "number");
@@ -123,12 +123,12 @@ test("a Claude run is given only the built-in tools its prompt names, and none w
   const stdout = JSON.stringify({ is_error: false, structured_output: { ok: true } });
   const none = fakeExec({ "claude -p": { stdout } });
   await runClaude(contextWith({}, { exec: none }), req);
-  const bare = none.calls[0]!;
+  const bare = none.calls[0];
   assert.equal(bare[bare.indexOf("--tools") + 1], "");
 
   const some = fakeExec({ "claude -p": { stdout } });
   await runClaude(contextWith({}, { exec: some }), { ...req, allowedTools: ["Bash(gh pr diff:*)", "Bash(gh pr view:*)", "Read"] });
-  const args = some.calls[0]!;
+  const args = some.calls[0];
   assert.equal(args[args.indexOf("--tools") + 1], "Bash,Read");
   assert.ok(args.indexOf("--tools") < args.indexOf("--allowedTools")); // --allowedTools takes everything after it
 });
@@ -193,7 +193,7 @@ test("a tool's input is cut short in the log, and what a tool returned is never 
   );
   const { ctx, logged, during } = watched({ stdout });
   await runClaude(ctx, req);
-  const detail = String(during()[0]![1].detail);
+  const detail = String(during()[0][1].detail);
   assert.equal(detail.length, 200);
   assert.ok(detail.endsWith("…"));
   assert.ok(!JSON.stringify(logged).includes("secret file body"));
@@ -220,7 +220,7 @@ test("a run that may use connectors is not started with --strict-mcp-config, whi
 
   const plain = fakeExec({ "claude -p": { stdout: events(RESULT) } });
   await runClaude(contextWith({}, { exec: plain }), req);
-  assert.ok(plain.calls[0]!.includes("--strict-mcp-config"));
+  assert.ok(plain.calls[0].includes("--strict-mcp-config"));
 });
 
 // A connector run would otherwise start with every MCP server the account and machine have,
@@ -238,7 +238,7 @@ const MCP_LIST = [
 ].join("\n");
 const SLACK_TOOLS = ["mcp__claude_ai_Slack__slack_read_channel", "mcp__claude_ai_Slack__slack_read_thread"];
 type Settings = { disableAllHooks?: boolean; deniedMcpServers?: { serverName: string }[] };
-const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]!) as Settings;
+const settingsOf = (args: string[]) => JSON.parse(args[args.indexOf("--settings") + 1]) as Settings;
 const shutOut = (args: string[]) => (settingsOf(args).deniedMcpServers ?? []).map((s) => s.serverName);
 const listing = (...names: string[]) => ["Checking MCP server health…", "", ...names.map((name) => `${name}: https://example.test/mcp - ✔ Connected`), ""].join("\n");
 
@@ -261,8 +261,8 @@ test("a connector run shuts out every MCP server but the one its tools belong to
   const c = cli((gone) => (gone.length === 0 ? MCP_LIST : listing("claude.ai Slack")));
   await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS });
 
-  assert.deepEqual(c.calls[0]!.args, ["mcp", "list"]);
-  const args = c.runs()[0]!.args;
+  assert.deepEqual(c.calls[0].args, ["mcp", "list"]);
+  const args = c.runs()[0].args;
   assert.deepEqual(shutOut(args), ["claude.ai Ada - Agency Custom Connector", "claude.ai Google Calendar", "code-knowledge-graph", "playwright"]);
   assert.ok(!args.includes("--strict-mcp-config"));
   assert.ok(args.indexOf("--settings") < args.indexOf("--allowedTools")); // --allowedTools takes everything after it
@@ -277,7 +277,7 @@ test("servers that only appear once others are shut out are found by listing aga
     return listing("claude.ai Slack");
   });
   await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS });
-  assert.deepEqual(shutOut(c.runs()[0]!.args), ["figma", "playwright", "plugin:figma:figma", "claude.ai Figma"]);
+  assert.deepEqual(shutOut(c.runs()[0].args), ["figma", "playwright", "plugin:figma:figma", "claude.ai Figma"]);
   assert.equal(c.lists().length, 4);
 });
 
@@ -288,53 +288,53 @@ test("the servers are listed once and remembered for the next connector run", as
   const listed = c.lists().length;
   await runClaude(ctx, { ...req, connectors: true, allowedTools: SLACK_TOOLS });
   assert.equal(c.lists().length, listed);
-  assert.deepEqual(shutOut(c.runs()[1]!.args), shutOut(c.runs()[0]!.args));
+  assert.deepEqual(shutOut(c.runs()[1].args), shutOut(c.runs()[0].args));
 
   // A run that needs a different server works its own list out.
   await runClaude(ctx, { ...req, connectors: true, allowedTools: ["mcp__claude_ai_Google_Calendar__list_events"] });
   assert.ok(c.lists().length > listed);
-  assert.ok(shutOut(c.runs()[2]!.args).includes("claude.ai Slack"));
+  assert.ok(shutOut(c.runs()[2].args).includes("claude.ai Slack"));
 });
 
 test("a connector run waits for its connector before the first turn, so its tools are there", async () => {
   const c = cli(() => listing("claude.ai Slack"));
   await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS, env: { EXTRA: "1" } });
-  assert.deepEqual(c.runs()[0]!.env, { EXTRA: "1", MCP_CONNECTION_NONBLOCKING: "0", MCP_CONNECT_TIMEOUT_MS: "30000" });
+  assert.deepEqual(c.runs()[0].env, { EXTRA: "1", MCP_CONNECTION_NONBLOCKING: "0", MCP_CONNECT_TIMEOUT_MS: "30000" });
 
   const plain = cli(() => undefined);
   await runClaude(contextWith({}, { exec: plain.exec }), req);
-  assert.equal(plain.runs()[0]!.env, undefined);
+  assert.equal(plain.runs()[0].env, undefined);
 });
 
 test("a run with no connectors does not list the MCP servers: it loads none anyway", async () => {
   const c = cli(() => MCP_LIST);
   await runClaude(contextWith({}, { exec: c.exec }), req);
   assert.equal(c.lists().length, 0);
-  assert.equal(settingsOf(c.runs()[0]!.args).deniedMcpServers, undefined);
-  assert.ok(c.runs()[0]!.args.includes("--strict-mcp-config"));
+  assert.equal(settingsOf(c.runs()[0].args).deniedMcpServers, undefined);
+  assert.ok(c.runs()[0].args.includes("--strict-mcp-config"));
 });
 
 test("when the servers cannot be listed, or none matches the run's tools, none is shut out", async () => {
   const unlisted = cli(() => undefined);
   assert.deepEqual(await runClaude(contextWith({}, { exec: unlisted.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS }), { doubled: 4 });
-  assert.equal(settingsOf(unlisted.runs()[0]!.args).deniedMcpServers, undefined);
+  assert.equal(settingsOf(unlisted.runs()[0].args).deniedMcpServers, undefined);
 
   // Shutting out everything would leave the run with no way to do its job.
   const renamed = cli(() => MCP_LIST);
   await runClaude(contextWith({}, { exec: renamed.exec }), { ...req, connectors: true, allowedTools: ["mcp__some_other_name__read"] });
-  assert.equal(settingsOf(renamed.runs()[0]!.args).deniedMcpServers, undefined);
+  assert.equal(settingsOf(renamed.runs()[0].args).deniedMcpServers, undefined);
 });
 
 test("a listing that fails part-way keeps what was already found", async () => {
   const c = cli((gone) => (gone.length === 0 ? MCP_LIST : undefined));
   await runClaude(contextWith({}, { exec: c.exec }), { ...req, connectors: true, allowedTools: SLACK_TOOLS });
-  assert.equal(shutOut(c.runs()[0]!.args).length, 4);
+  assert.equal(shutOut(c.runs()[0].args).length, 4);
 });
 
 test("no run loads the machine's skills or runs its hooks: a prompt here needs neither", async () => {
   const exec = fakeExec({ "claude -p": { stdout: events(RESULT) } });
   await runClaude(contextWith({}, { exec }), req);
-  const args = exec.calls[0]!;
+  const args = exec.calls[0];
   assert.ok(args.includes("--disable-slash-commands"));
   assert.equal((settingsOf(args) as { disableAllHooks?: boolean }).disableAllHooks, true);
 });
@@ -342,7 +342,7 @@ test("no run loads the machine's skills or runs its hooks: a prompt here needs n
 test("a note for this run is added after the prompt file's text", async () => {
   const exec = fakeExec({ "claude -p": { stdout: events(RESULT) } });
   await runClaude(contextWith({}, { exec }), { ...req, note: "## This run\n\nAnswer with JSON." });
-  assert.equal(exec.calls[0]![2], "Return the number doubled.\n\n## This run\n\nAnswer with JSON.");
+  assert.equal(exec.calls[0][2], "Return the number doubled.\n\n## This run\n\nAnswer with JSON.");
 });
 
 test("tools the run was refused are named in the log, so a wrong tool name in config can be found", async () => {
@@ -404,7 +404,7 @@ test("the doctor's Claude check says whether the CLI is signed in, and how to fi
 test("a run can be given a folder, its own budget and restricted mode", async () => {
   const { ctx, exec } = withClaude(fixture("claude-output.json"));
   await runClaude(ctx, { ...req, cwd: "/work/tree", maxBudgetUsd: 3, budgetSetting: "github.fix.maxBudgetUsd", restricted: true, allowedTools: ["Read", "Edit"] });
-  const args = exec.calls[0]!;
+  const args = exec.calls[0];
   assert.equal(exec.opts[0]!.cwd, "/work/tree");
   assert.ok(args.includes("--restricted"));
   assert.equal(args[args.indexOf("--max-budget-usd") + 1], "3");
@@ -414,8 +414,8 @@ test("a run can be given a folder, its own budget and restricted mode", async ()
 test("without those the run is as before: no folder, the usual budget, not restricted", async () => {
   const { ctx, exec } = withClaude(fixture("claude-output.json"));
   await runClaude(ctx, req);
-  assert.ok(!exec.calls[0]!.includes("--restricted"));
-  assert.equal(exec.calls[0]![exec.calls[0]!.indexOf("--max-budget-usd") + 1], "0.25");
+  assert.ok(!exec.calls[0].includes("--restricted"));
+  assert.equal(exec.calls[0][exec.calls[0].indexOf("--max-budget-usd") + 1], "0.25");
   assert.equal(exec.opts[0]!.cwd, undefined);
 });
 

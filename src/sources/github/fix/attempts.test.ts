@@ -74,8 +74,8 @@ test("attempts are kept per PR, in order", () => {
   recordAttempt(c, "acme/monolith#501", a("s1", "s2"));
   recordAttempt(c, "acme/monolith#502", a("x", undefined));
   const all = readAttempts(c);
-  assert.deepEqual(all["acme/monolith#501"]!.map((t) => t.pushedSha), ["s1", "s2"]);
-  assert.equal(all["acme/monolith#502"]!.length, 1);
+  assert.deepEqual(all["acme/monolith#501"].map((t) => t.pushedSha), ["s1", "s2"]);
+  assert.equal(all["acme/monolith#502"].length, 1);
   assert.ok(attemptsPath(c).endsWith("/out/fix/attempts.json"));
 });
 
@@ -93,5 +93,5 @@ test("a missing, empty or hand-broken attempts file reads as no attempts", () =>
   writeFileSync(attemptsPath(c), JSON.stringify({ bad: "x", worse: [{ startSha: 7 }], thin, good: [a("s0", "s1"), { outcome: "nope", startSha: "s" }] }));
   assert.deepEqual(readAttempts(c), { good: [a("s0", "s1")] });
   recordAttempt(c, "good", a("s1", "s2")); // and it can still be added to
-  assert.equal(readAttempts(c).good!.length, 2);
+  assert.equal(readAttempts(c).good.length, 2);
 });

@@ -67,7 +67,7 @@ test("what Claude read is checked, written to the inbox, collected and drawn", a
   assert.ok(readFileSync(ctx.paths.site, "utf8").includes("doubled 2"));
 
   assert.deepEqual(logged[0], ["feed-start", { source: "fake" }]);
-  const [event, end] = logged[1]!;
+  const [event, end] = logged[1];
   assert.equal(event, "feed");
   assert.deepEqual({ ...end, ms: 0 }, { source: "fake", ok: true, ms: 0 });
   assert.deepEqual(logged.slice(2).map(([e]) => e), ["collect-start", "collect"]);

@@ -17,7 +17,7 @@ const GROUPS: { title: string; on: Waits["on"] }[] = [
 const VERDICT: Record<ReviewState, string> = { approved: "approved", changes_requested: "changes requested", none: "" };
 
 // Already shown on the meta line by the CI mark and the verdict's lozenge.
-const SHOWN_ELSEWHERE = ["CI failing", "CI running", "changes requested"];
+const SHOWN_ELSEWHERE = new Set(["CI failing", "CI running", "changes requested"]);
 
 /**
  * The key that marks one of my PRs done. It includes the head commit and what the PR is
@@ -27,7 +27,7 @@ export const myDoneKey = (pr: MyPull) => `mine:${pr.key}@${pr.headSha}:${pr.wait
 
 function meta(pr: MyPull): string {
   const verdict = Object.hasOwn(VERDICT, pr.review) ? VERDICT[pr.review] : "";
-  const why = pr.waits.reasons.filter((r) => !SHOWN_ELSEWHERE.includes(r)).join(", ");
+  const why = pr.waits.reasons.filter((r) => !SHOWN_ELSEWHERE.has(r)).join(", ");
   const parts = [
     esc(pr.key),
     sizeMark(pr.additions, pr.deletions),
@@ -52,7 +52,7 @@ function fixNote(pr: MyPull, view: View): string {
   let words = "";
   if (pr.fix?.spent) {
     const said = tried(view.config.github.fix.maxAttempts);
-    words = `${said[0]!.toUpperCase()}${said.slice(1)}.${last ? ` Last: ${last.text}` : ""}`;
+    words = `${said[0].toUpperCase()}${said.slice(1)}.${last ? ` Last: ${last.text}` : ""}`;
   } else if (last?.outcome === "pushed") {
     words = `Fix pushed ${when(last.at, view)}: ${last.text}${pr.ci === "pending" ? " Waiting on CI." : ""}`;
   } else if (last?.outcome === "gave-up") words = `Could not fix: ${last.text}`;

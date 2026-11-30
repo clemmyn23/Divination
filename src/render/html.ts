@@ -9,7 +9,8 @@ const ENTITIES: Record<string, string> = {
 /** Escape text for use in HTML, in element content or in a quoted attribute. */
 export function esc(s: unknown): string {
   if (s === undefined || s === null) return "";
-  return String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]!);
+  // oxlint-disable-next-line typescript/no-base-to-string -- any value may be drawn; numbers are the usual ones.
+  return String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 }
 
 /** Someone's name on a line of small print, in bold so it can be found at a glance. */

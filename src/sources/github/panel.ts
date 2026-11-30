@@ -24,7 +24,7 @@ const GROUPS: { id: string; title: string; buckets: Bucket[] }[] = [
 ];
 
 // Already shown on the meta line by the CI mark and the request tag.
-const SHOWN_ELSEWHERE = ["rotation", "CI passing", "CI failing"];
+const SHOWN_ELSEWHERE = new Set(["rotation", "CI passing", "CI failing"]);
 
 interface Finding {
   file: string;
@@ -126,7 +126,7 @@ ${kinds.join("\n")}
 }
 
 function meta(pr: PullRequest): string {
-  const why = pr.rank.reasons.filter((r) => !SHOWN_ELSEWHERE.includes(r)).join(", ");
+  const why = pr.rank.reasons.filter((r) => !SHOWN_ELSEWHERE.has(r)).join(", ");
   const parts = [
     esc(pr.key),
     who(pr.author),

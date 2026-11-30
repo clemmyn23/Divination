@@ -28,7 +28,7 @@ test("marks older than two weeks are dropped when the file is next written", () 
   const ctx = contextWith();
   writeJson(`${ctx.paths.out}/done.json`, { old: NOW - 15 * 86_400_000, recent: NOW - 13 * 86_400_000 });
   setDone(ctx, "new", true);
-  assert.deepEqual(Object.keys(readJson(`${ctx.paths.out}/done.json`, {})).sort(), ["new", "recent"]);
+  assert.deepEqual(Object.keys(readJson(`${ctx.paths.out}/done.json`, {})).toSorted(), ["new", "recent"]);
 });
 
 test("a key must be a short, non-empty string, and a damaged file reads as empty", () => {

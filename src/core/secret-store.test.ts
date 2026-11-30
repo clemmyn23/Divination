@@ -27,15 +27,15 @@ test("Windows keeps tokens in the Credential Manager, through Windows PowerShell
   const read = store.read("calendar_ics");
   assert.equal(read.cmd, "powershell.exe");
   assert.deepEqual(read.args.slice(0, 3), ["-NoProfile", "-NonInteractive", "-Command"]);
-  assert.match(read.args[3]!, /PasswordVault/);
-  assert.match(read.args[3]!, /\.Retrieve\('divination', 'calendar_ics'\)/);
+  assert.match(read.args[3], /PasswordVault/);
+  assert.match(read.args[3], /\.Retrieve\('divination', 'calendar_ics'\)/);
 
   const write = store.write("calendar_ics");
   assert.equal(write.cmd, "powershell.exe");
   // It has to ask in the terminal, so it is not run non-interactively.
   assert.deepEqual(write.args.slice(0, 2), ["-NoProfile", "-Command"]);
-  assert.match(write.args[2]!, /Read-Host -AsSecureString/);
-  assert.match(write.args[2]!, /PasswordCredential\('divination', 'calendar_ics', /);
+  assert.match(write.args[2], /Read-Host -AsSecureString/);
+  assert.match(write.args[2], /PasswordCredential\('divination', 'calendar_ics', /);
 });
 
 test("the Windows scripts hold no double quotes or line breaks, so they survive being passed as one argument", () => {

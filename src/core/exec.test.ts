@@ -61,8 +61,8 @@ test("output can be watched as it arrives, and is still returned whole at the en
 test("a program runs in the folder it is given", async () => {
   const { mkdtempSync, realpathSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
-  const { join } = await import("node:path");
-  const dir = realpathSync(mkdtempSync(join(tmpdir(), "divination-cwd-")));
+  const path = await import("node:path");
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "divination-cwd-")));
   const res = await realExec(node, ["-e", "process.stdout.write(process.cwd())"], { cwd: dir });
   assert.equal(realpathSync(res.stdout), dir);
 });

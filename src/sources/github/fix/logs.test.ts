@@ -22,7 +22,7 @@ test("each failing build's raw log is read and cut", async () => {
     { name: "Style check", log: cutLog(long) },
     { name: "Unit tests", log: "short log\n" },
   ]);
-  assert.ok(logs[0]!.log!.includes("ZEBRAWORD") && logs[0]!.log!.length < long.length);
+  assert.ok(logs[0].log.includes("ZEBRAWORD") && logs[0].log.length < long.length);
 });
 
 test("a check with no build link, or whose log cannot be read, is noted", async () => {

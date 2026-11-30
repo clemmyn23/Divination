@@ -39,6 +39,8 @@ export function createHttp(fetchImpl: typeof fetch = fetch, sleep: (ms: number) 
       try {
         res = await fetchImpl(url, { method: init.method ?? "GET", headers: init.headers, body: init.body });
       } catch (e) {
+        // Only the host is named, and the cause is left behind: an address can hold a secret.
+        // oxlint-disable-next-line preserve-caught-error
         throw new Error(`cannot reach ${hostOf(url)}: ${(e as Error).message}`);
       }
 

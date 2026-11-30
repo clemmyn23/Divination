@@ -45,6 +45,9 @@ function seconds(ms: unknown): string {
   return `${s >= 10 ? Math.round(s) : Math.round(s * 10) / 10} s`;
 }
 
+/** A field that should be text, or the fallback when it is not. */
+const str = (value: unknown, fallback = ""): string => (typeof value === "string" ? value : fallback);
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** A token count in few characters: 431200 is "431k". */
@@ -54,7 +57,7 @@ const thousands = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : Strin
 function tokensPart(tokens: unknown): string[] {
   if (typeof tokens !== "object" || tokens === null) return [];
   const t = tokens as Record<string, unknown>;
-  const n = (key: string) => (typeof t[key] === "number" ? (t[key] as number) : 0);
+  const n = (key: string) => (typeof t[key] === "number" ? (t[key]) : 0);
   const read = n("in") + n("cacheWrite") + n("cacheRead");
   const cached = n("cacheRead") > 0 ? ` (${thousands(n("cacheRead"))} cached)` : "";
   return [`${thousands(read)} tokens in${cached}, ${thousands(n("out"))} out`];
@@ -192,7 +195,7 @@ export function createActivity(now: () => number, initial: SourceState[]) {
 
         case "fix-end": {
           const how: Record<string, string> = { pushed: "fix pushed", "gave-up": "could not fix", failed: "fix failed", refused: "not fixed" };
-          say(`${String(f.key)}: ${how[String(f.outcome)] ?? "fix ended"}: ${String(f.text ?? "")}`, f.outcome === "failed" ? "error" : "info");
+          say(`${String(f.key)}: ${how[String(f.outcome)] ?? "fix ended"}: ${str(f.text)}`, f.outcome === "failed" ? "error" : "info");
           break;
         }
 
@@ -208,7 +211,7 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           const comments = Number(f.comments ?? 0);
           const inBody = Number(f.inBody ?? 0);
           const parts = [
-            String(f.event ?? "comment").replaceAll("_", " "),
+            str(f.event, "comment").replaceAll("_", " "),
             ...(comments > 0 ? [comments === 1 ? "1 comment on a line" : `${comments} comments on lines`] : []),
             ...(inBody > 0 ? [`${inBody} in the overall comment`] : []),
           ];
@@ -217,7 +220,7 @@ export function createActivity(now: () => number, initial: SourceState[]) {
         }
 
         case "review-post-failed":
-          say(`Could not post the review on ${String(f.key)}: ${String(f.error ?? "unknown error")}`, "error");
+          say(`Could not post the review on ${String(f.key)}: ${str(f.error, "unknown error")}`, "error");
           break;
 
         case "llm-start": {

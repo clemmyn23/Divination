@@ -28,7 +28,7 @@ export async function startServer(ctx: Context, sources: Source<any>[], timers?:
   try {
     close = await listen(app, port);
   } catch (e) {
-    throw new Error(`could not listen on 127.0.0.1:${port}: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`could not listen on 127.0.0.1:${port}: ${e instanceof Error ? e.message : String(e)}`, { cause: e });
   }
   if (app.live.state().live) app.live.start();
   return { app, close };
@@ -36,7 +36,7 @@ export async function startServer(ctx: Context, sources: Source<any>[], timers?:
 
 /** The server as a child process running this same program with `serve --no-watch`. */
 function spawnServer(): Child {
-  const proc = spawn(process.execPath, [...process.execArgv, process.argv[1]!, "serve", "--no-watch"], { stdio: "inherit" });
+  const proc = spawn(process.execPath, [...process.execArgv, process.argv[1], "serve", "--no-watch"], { stdio: "inherit" });
   return {
     kill: (signal) => proc.kill(signal),
     onExit: (fn) => proc.once("exit", (code, signal) => fn(code ?? (signal ? 1 : 0))),

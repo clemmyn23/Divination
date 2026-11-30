@@ -51,7 +51,7 @@ test("the activity stream stays open over HTTP and delivers lines as they are lo
   try {
     // The server's own page redraw happened before anyone was listening, so start something now.
     const page = await (await fetch("http://127.0.0.1:48979/")).text();
-    const token = /name="divination-token" content="([^"]+)"/.exec(page)![1]!;
+    const token = /name="divination-token" content="([^"]+)"/.exec(page)![1];
     await fetch("http://127.0.0.1:48979/api/tick", { method: "POST", headers: { "x-divination-token": token } });
     await waitFor("Refresh started (Refresh now)");
     await waitFor("Refresh finished in ");

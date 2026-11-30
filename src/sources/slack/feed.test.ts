@@ -45,8 +45,8 @@ test("a sweep hands Claude the plan and the sweep prompt, with only Slack's read
   assert.ok(!args.includes("--strict-mcp-config"));
   assert.equal(args[args.indexOf("--tools") + 1], "");
   assert.deepEqual(args.slice(args.indexOf("--allowedTools") + 1), ctx.config.slack.sweep.tools);
-  assert.match(args[2]!, /^You are reading one person's Slack/); // the same prompt as /slack-sweep
-  assert.match(args[2]!, /## This run/);
+  assert.match(args[2], /^You are reading one person's Slack/); // the same prompt as /slack-sweep
+  assert.match(args[2], /## This run/);
   assert.deepEqual(JSON.parse(inputs[0]!), sweepPlan(ctx)); // the plan is worked out here, not by the model
 });
 

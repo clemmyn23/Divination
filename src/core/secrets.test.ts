@@ -36,7 +36,7 @@ test("on Linux the desktop keyring is asked, and on Windows the Credential Manag
 
   const windows = fakeExec({ "powershell.exe -NoProfile -NonInteractive -Command": { stdout: "from-vault\r\n" } });
   assert.equal(await createSecrets({}, windows, storeFor("win32")).get("slack"), "from-vault");
-  assert.match(windows.calls[0]!.at(-1)!, /Retrieve\('divination', 'slack'\)/);
+  assert.match(windows.calls[0].at(-1)!, /Retrieve\('divination', 'slack'\)/);
 });
 
 test("a store whose tool is missing or has nothing answers undefined", async () => {

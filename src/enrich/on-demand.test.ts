@@ -30,7 +30,7 @@ beforeEach(() => {
 
 test("one key sends one item; a second press is a cache hit", async () => {
   assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "a"), { ran: 1, cached: 0 });
-  assert.deepEqual(runs[0]!.map((i) => i.key), ["a"]);
+  assert.deepEqual(runs[0].map((i) => i.key), ["a"]);
   assert.equal(cacheGet(ctx, "fake-enricher", "hash-a"), "out-a");
 
   assert.deepEqual(await enrichOnDemand(ctx, [src], "fake-enricher", "a"), { ran: 0, cached: 1 });

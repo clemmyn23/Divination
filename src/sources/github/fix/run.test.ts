@@ -45,8 +45,8 @@ function scripted(over: Record<string, Reply | (() => Reply)> = {}) {
     // As git would: a worktree that was made is a folder with a .git file in it.
     const made = args.indexOf("--detach");
     if (made >= 0 && (reply.code ?? 0) === 0) {
-      mkdirSync(args[made + 1]!, { recursive: true });
-      writeFileSync(join(args[made + 1]!, ".git"), "gitdir: /the/clone/.git/worktrees/o-r-8\n");
+      mkdirSync(args[made + 1], { recursive: true });
+      writeFileSync(join(args[made + 1], ".git"), "gitdir: /the/clone/.git/worktrees/o-r-8\n");
     }
     return { code: reply.code ?? 0, stdout: reply.stdout ?? "", stderr: reply.stderr ?? "" };
   };
@@ -84,7 +84,7 @@ async function fixing(setup: Setup = {}) {
 function said(call: string[]): string[] {
   const out: string[] = [];
   for (let i = 1; i < call.length; i++) {
-    const arg = call[i]!;
+    const arg = call[i];
     if (out.length === 0 && (arg === "-c" || arg === "-C")) i++;
     else if (out.length === 0 && (arg.startsWith("--git-dir=") || arg.startsWith("--work-tree="))) continue;
     else out.push(arg);
@@ -127,8 +127,8 @@ test("a failing PR is fixed: logs, worktree, Claude, commit, push, clean up", as
   const commit = s.calls.find((c) => c.includes("commit"))!;
   const push = s.calls.find((c) => c.includes("push"))!;
   // Every git call runs with hooks off, and every call in the worktree names git's own folder for it.
-  assert.ok(s.calls.filter((c) => c[0] === "git").every((c) => c[1] === "-c" && c[2]!.startsWith("core.hooksPath=")));
-  for (const inTree of s.calls.filter((c) => c[0] === "git" && ["add", "write-tree", "diff", "commit", "push"].includes(said(c)[0]!))) {
+  assert.ok(s.calls.filter((c) => c[0] === "git").every((c) => c[1] === "-c" && c[2].startsWith("core.hooksPath=")));
+  for (const inTree of s.calls.filter((c) => c[0] === "git" && ["add", "write-tree", "diff", "commit", "push"].includes(said(c)[0]))) {
     assert.ok(inTree.includes(`--work-tree=${tree}`) && inTree.includes("--git-dir=/the/clone/.git/worktrees/o-r-8"), inTree.join(" "));
   }
   assert.ok(!existsSync(tree));
@@ -138,7 +138,7 @@ test("a failing PR is fixed: logs, worktree, Claude, commit, push, clean up", as
   assert.deepEqual(s.calls.filter((c) => c.some((a) => /^(--force|-f|--force-with-lease)$/.test(a) || a.startsWith("+HEAD"))), []);
 
   assert.deepEqual(s.asked.map((j) => [j.dir, j.what, j.title, j.conflicted]), [[tree, "ci", "ABC-8: PR number 8", []]]);
-  assert.deepEqual(s.asked[0]!.logs, [{ name: "Style check", log: "Writer.cs(223,28): [SA1201] ZEBRAWORD\n" }]);
+  assert.deepEqual(s.asked[0].logs, [{ name: "Style check", log: "Writer.cs(223,28): [SA1201] ZEBRAWORD\n" }]);
   assert.deepEqual(record(s.ctx), [
     { at: s.ctx.now(), what: "ci", checks: ["Style check"], startSha: SHA, pushedSha: "fixsha", outcome: "pushed", text: "Moved the helper above the struct.", ranClaude: true, costUsd: 0.42 },
   ]);
@@ -185,9 +185,9 @@ async function stops(setup: Setup, expected: { outcome: string; text: RegExp; re
   const kept = record(s.ctx);
   assert.equal(kept.length, expected.recorded ? 1 : 0);
   if (expected.recorded) {
-    assert.equal(kept[0]!.ranClaude, expected.ranClaude);
-    assert.equal(kept[0]!.outcome, expected.outcome);
-    assert.equal(kept[0]!.pushedSha, undefined);
+    assert.equal(kept[0].ranClaude, expected.ranClaude);
+    assert.equal(kept[0].outcome, expected.outcome);
+    assert.equal(kept[0].pushedSha, undefined);
   }
   assert.deepEqual(s.logged.filter(([e]) => e === "fix-end").map(([, f]) => f.outcome), [expected.outcome]);
   return s;

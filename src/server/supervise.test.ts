@@ -69,12 +69,12 @@ test("a change stops the server, and the new one starts only once the old one ha
   supervise(w.deps);
   w.touch();
   w.quiet();
-  assert.deepEqual(w.children[0]!.kills, ["SIGTERM"]);
+  assert.deepEqual(w.children[0].kills, ["SIGTERM"]);
   assert.equal(w.children.length, 1); // the port is still taken
 
-  w.children[0]!.exit(0);
+  w.children[0].exit(0);
   assert.equal(w.children.length, 2);
-  assert.deepEqual(w.children[1]!.kills, []);
+  assert.deepEqual(w.children[1].kills, []);
   assert.ok(w.logs.some((line) => /src\/core\/time\.ts/.test(line)));
 });
 
@@ -84,14 +84,14 @@ test("a burst of changes restarts once", () => {
   w.touch("src/a.ts");
   w.touch("src/b.ts");
   w.touch("src/c.ts");
-  assert.deepEqual(w.children[0]!.kills, []); // still waiting for the burst to end
+  assert.deepEqual(w.children[0].kills, []); // still waiting for the burst to end
   w.quiet();
-  assert.deepEqual(w.children[0]!.kills, ["SIGTERM"]);
+  assert.deepEqual(w.children[0].kills, ["SIGTERM"]);
 
   w.touch("src/d.ts"); // arrives while the old server is still finishing
   w.quiet();
-  assert.deepEqual(w.children[0]!.kills, ["SIGTERM"]);
-  w.children[0]!.exit(0);
+  assert.deepEqual(w.children[0].kills, ["SIGTERM"]);
+  w.children[0].exit(0);
   assert.equal(w.children.length, 2);
 });
 
@@ -100,7 +100,7 @@ test("changes to tests, output and editor leftovers do not restart anything", ()
   supervise(w.deps);
   for (const path of ["src/core/time.test.ts", "src/.time.ts.swp", "src/core/time.ts~", "docs/notes.md"]) w.touch(path);
   w.quiet();
-  assert.deepEqual(w.children[0]!.kills, []);
+  assert.deepEqual(w.children[0].kills, []);
 });
 
 test("what counts as a change worth restarting for", () => {
@@ -115,7 +115,7 @@ test("what counts as a change worth restarting for", () => {
 test("if the first server stops by itself, so does the supervisor, with the same exit code", async () => {
   const w = world();
   const { done } = supervise(w.deps);
-  w.children[0]!.exit(1); // for example: the port was already taken
+  w.children[0].exit(1); // for example: the port was already taken
   assert.equal(await done, 1);
   assert.equal(w.children.length, 1);
   assert.equal(w.watching, false);
@@ -126,8 +126,8 @@ test("a server that dies after a restart waits for the next change instead of lo
   const { done } = supervise(w.deps);
   w.touch();
   w.quiet();
-  w.children[0]!.exit(0);
-  w.children[1]!.exit(1); // the half-saved code did not start
+  w.children[0].exit(0);
+  w.children[1].exit(1); // the half-saved code did not start
   await settle();
   assert.equal(w.children.length, 2);
   assert.equal(w.watching, true);
@@ -149,10 +149,10 @@ test("stop ends the server and the watching, and nothing restarts afterwards", a
   const { done, stop } = supervise(w.deps);
   w.touch();
   stop();
-  assert.deepEqual(w.children[0]!.kills, ["SIGTERM"]);
+  assert.deepEqual(w.children[0].kills, ["SIGTERM"]);
   assert.equal(w.watching, false);
   w.quiet();
-  w.children[0]!.exit(0);
+  w.children[0].exit(0);
   assert.equal(await done, 0);
   assert.equal(w.children.length, 1);
 });

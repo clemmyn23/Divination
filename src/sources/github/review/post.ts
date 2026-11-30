@@ -41,7 +41,7 @@ export const postedKey = (reviewKey: string): string => `posted:${reviewKey}`;
 
 const KEY = /^([\w.-]+\/[\w.-]+)#(\d{1,9})@([0-9A-Za-z]{1,64})$/;
 const PRINT = /^[0-9a-f]{16}$/;
-const EVENTS: ReviewEvent[] = ["COMMENT", "APPROVE", "REQUEST_CHANGES"];
+const EVENTS: ReadonlySet<unknown> = new Set<ReviewEvent>(["COMMENT", "APPROVE", "REQUEST_CHANGES"]);
 const KEY_MAX = 300;
 const TEXT_MAX = 10_000;
 const NOTES_MAX = 100;
@@ -53,7 +53,7 @@ export function parsePost(fields: Record<string, unknown>): PostRequest | string
   const { key, draft, event, message = "", summary, notes = [] } = fields;
   if (typeof key !== "string" || key.length > KEY_MAX || !KEY.test(key)) return '"key" must be a drafted review, as owner/repo#number@commit';
   if (typeof draft !== "string" || !PRINT.test(draft)) return '"draft" must be the fingerprint of the draft being posted';
-  if (!EVENTS.includes(event as ReviewEvent)) return '"event" must be COMMENT, APPROVE or REQUEST_CHANGES';
+  if (!EVENTS.has(event)) return '"event" must be COMMENT, APPROVE or REQUEST_CHANGES';
   if (!isText(message)) return '"message" must be text, at most 10,000 characters';
   if (summary !== undefined && !isText(summary)) return '"summary" must be text, at most 10,000 characters';
   if (!Array.isArray(notes) || notes.length > NOTES_MAX) return '"notes" must be a list of at most 100 notes';
@@ -94,9 +94,9 @@ function findingsOf(draft: unknown): Finding[] | undefined {
 export async function postReview(ctx: Context, req: PostRequest, deps: { github?: (ctx: Context) => Github } = {}): Promise<PostResult> {
   const named = KEY.exec(req.key);
   if (!named) throw new Refusal(`${req.key} is not a drafted review`);
-  const repo = named[1]!;
+  const repo = named[1];
   const number = Number(named[2]);
-  const sha = named[3]!;
+  const sha = named[3];
 
   const stored = cacheGet(ctx, "pr-review", hashOf(req.key));
   const findings = findingsOf(stored);
@@ -116,7 +116,7 @@ export async function postReview(ctx: Context, req: PostRequest, deps: { github?
   const comments: ReviewComment[] = [];
   const loose: { file: string; line: string; text: string }[] = [];
   for (const note of req.notes) {
-    const finding = findings[note.index]!;
+    const finding = findings[note.index];
     const at = place(finding, files);
     if (!at) {
       loose.push({ file: finding.file, line: finding.line, text: note.text });

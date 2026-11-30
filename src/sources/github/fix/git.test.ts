@@ -310,7 +310,7 @@ test("names git would put in quotes are listed as they are", { skip }, async () 
 
   await fetchBranches(exec, s.clone, BRANCH, "main");
   const tree = await addWorktree(exec, s.clone, s.tree, head);
-  assert.deepEqual((await startMerge(exec, tree, "main")).conflicted.sort(), ["a.txt", "café.txt"]);
+  assert.deepEqual((await startMerge(exec, tree, "main")).conflicted.toSorted(), ["a.txt", "café.txt"]);
   assert.deepEqual(await markersLeft(exec, tree, ["café.txt"]), ["café.txt"]);
 
   const before = await snapshot(exec, tree);

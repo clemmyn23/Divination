@@ -70,5 +70,5 @@ export function countAlerts(messages: SlackMessage[], patterns: Patterns, worksp
       latestTs: newest.ts,
       url: permalink(workspaceUrl, channelId, newest.ts),
     }))
-    .sort((a, b) => ORDER[a.state] - ORDER[b.state] || b.count - a.count || a.title.localeCompare(b.title));
+    .toSorted((a, b) => ORDER[a.state] - ORDER[b.state] || b.count - a.count || a.title.localeCompare(b.title));
 }

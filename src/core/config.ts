@@ -119,7 +119,7 @@ function problemsIn(config: Config): string[] {
   const shown = (v: unknown) => JSON.stringify(v);
 
   for (const key of ["start", "end"] as const) {
-    if (!HHMM.test(String(config.tick?.[key]))) {
+    if (!HHMM.test(config.tick?.[key])) {
       problems.push(`tick.${key} must be HH:MM (got ${shown(config.tick?.[key])})`);
     }
   }

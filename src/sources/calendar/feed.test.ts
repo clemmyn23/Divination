@@ -30,8 +30,8 @@ test("a calendar read asks Claude, on the configured model, with only the calend
   assert.ok(!args.includes("--strict-mcp-config"));
   assert.equal(args[args.indexOf("--tools") + 1], "");
   assert.deepEqual(args.slice(-2), ["--allowedTools", "mcp__x__list_events"]);
-  assert.match(args[2]!, /^You are reading one person's Google Calendar/); // the same prompt as /calendar-read
-  assert.match(args[2]!, /## This run/);
+  assert.match(args[2], /^You are reading one person's Google Calendar/); // the same prompt as /calendar-read
+  assert.match(args[2], /## This run/);
   // The day is worked out here, in my time zone, not by the model.
   assert.deepEqual(JSON.parse(inputs[0]!), { date: "2026-11-25", next: "2026-11-26", timezone: "Australia/Sydney" });
 });

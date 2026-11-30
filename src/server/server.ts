@@ -145,7 +145,7 @@ export function createApp(
   const feed = createFeeder();
   const startedAt = ctx.now(); // changes on every restart, which tells an open page to reload
   const port = ctx.config.server.port;
-  const ownHosts = [`127.0.0.1:${port}`, `localhost:${port}`];
+  const ownHosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
 
   // The timer: the plain refresh, then Claude reads any source whose interval in
   // `claudeReads.everyMinutes` has come round. Outside working hours neither happens.
@@ -182,7 +182,7 @@ export function createApp(
   });
 
   async function handle(req: AppRequest): Promise<AppResponse> {
-    if (!ownHosts.includes(req.headers.host ?? "")) return refuse(403, "wrong host");
+    if (!ownHosts.has(req.headers.host ?? "")) return refuse(403, "wrong host");
 
     const method = ROUTES[req.path];
     if (method === undefined) return refuse(404, "not found");
@@ -281,7 +281,7 @@ export function createApp(
         const { source: id, on } = fields;
         const known = typeof id === "string" && claudeFed(ctx, sources).some((s) => s.id === id);
         if (!known || typeof on !== "boolean") return refuse(400, '"source" must be a source that Claude reads and "on" true or false');
-        setReadsOnRefresh(ctx, id as string, on);
+        setReadsOnRefresh(ctx, id, on);
         ctx.log("reads", { source: id, on });
         return json(200, status());
       }
@@ -412,7 +412,7 @@ export function listen(app: { handle(req: AppRequest): Promise<AppResponse> }, p
     let tooLarge = false;
     req.setEncoding("utf8");
     req.on("data", (chunk: string) => {
-      if (body.length + chunk.length > maxBody((req.url ?? "/").split("?")[0]!)) tooLarge = true;
+      if (body.length + chunk.length > maxBody((req.url ?? "/").split("?")[0])) tooLarge = true;
       else body += chunk;
     });
     req.on("end", async () => {
@@ -420,7 +420,7 @@ export function listen(app: { handle(req: AppRequest): Promise<AppResponse> }, p
       try {
         out = await app.handle({
           method: req.method ?? "GET",
-          path: (req.url ?? "/").split("?")[0]!,
+          path: (req.url ?? "/").split("?")[0],
           headers: req.headers as Record<string, string | undefined>,
           body: tooLarge ? "x".repeat(MAX_REVIEW_BODY + 1) : body,
         });

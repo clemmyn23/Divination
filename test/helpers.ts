@@ -78,7 +78,8 @@ export function fakeTimers() {
     }) as unknown as typeof clearInterval,
     /** Run every interval that is still scheduled, once. */
     fire() {
-      for (const fn of [...callbacks.values()]) fn();
+      // oxlint-disable-next-line unicorn/no-useless-spread -- a callback may add or drop a timer while these run.
+    for (const fn of [...callbacks.values()]) fn();
     },
   };
   return timers;
@@ -133,7 +134,7 @@ export function fakeHttp(
 ): Http & { calls: string[]; sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] } {
   const calls: string[] = [];
   const sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[] = []; // each request as it was made
-  const keys = Object.keys(routes).sort((a, b) => b.length - a.length);
+  const keys = Object.keys(routes).toSorted((a, b) => b.length - a.length);
   async function answerFor<T>(url: string, init: HttpInit = {}): Promise<{ data: T; headers: Headers }> {
     calls.push(url);
     sent.push({ url, method: init.method ?? "GET", ...(init.headers ? { headers: init.headers } : {}), ...(init.body !== undefined ? { body: init.body } : {}) });
@@ -163,14 +164,14 @@ export function fakeExec(
 ): Exec & { calls: string[][]; opts: (Parameters<Exec>[2] | undefined)[] } {
   const calls: string[][] = [];
   const given: (Parameters<Exec>[2] | undefined)[] = []; // each call's options, in call order
-  const keys = Object.keys(table).sort((a, b) => b.length - a.length);
+  const keys = Object.keys(table).toSorted((a, b) => b.length - a.length);
   const exec: Exec = async (cmd, args, opts) => {
     calls.push([cmd, ...args]);
     given.push(opts);
     const line = [cmd, ...args].join(" ");
     const key = keys.find((k) => line.startsWith(k));
     if (key === undefined) return { code: 1, stdout: "", stderr: `fakeExec: no entry for ${line}` };
-    const entry = table[key]!;
+    const entry = table[key];
     const stdout = entry.stdout ?? (entry.chunks ?? []).join("");
     for (const chunk of entry.chunks ?? (stdout === "" ? [] : [stdout])) opts?.onStdout?.(chunk);
     return { code: entry.code ?? 0, stdout, stderr: entry.stderr ?? "" };

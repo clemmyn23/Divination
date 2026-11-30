@@ -31,7 +31,7 @@ export function findSignal(
 ): Signal | undefined {
   // `/pull/1` must not match `/pull/11`.
   const link = new RegExp(`${escapeRegExp(prUrl)}(?!\\d)`);
-  const about = posts.filter((post) => link.test(haystack(post))).sort((a, b) => Number(b.ts) - Number(a.ts));
+  const about = posts.filter((post) => link.test(haystack(post))).toSorted((a, b) => Number(b.ts) - Number(a.ts));
 
   for (const post of about) {
     const reaction = (name: string) => (skipReactions.includes(name) ? post.reactions?.find((r) => r.name === name) : undefined);
@@ -51,7 +51,7 @@ export function findSignal(
 export interface ReviewPosts {
   posts: SlackMessage[];
   names: Record<string, string>;
-  linkFor(ts: string): string;
+  linkFor: (ts: string) => string;
 }
 
 /** The review posts a hand-started sweep dropped in Slack's inbox file, under `reviewPosts`. */

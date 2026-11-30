@@ -171,10 +171,10 @@ test("needs-you items older than the limit are folded away and not counted", () 
   assert.ok(aside.includes('<p class="updated">2</p>'));
 
   const [shown, folded] = aside.split('<details class="stale">');
-  assert.ok(shown!.includes("Fresh one") && shown!.includes("Undated one"));
-  assert.ok(!shown!.includes("Old one") && !shown!.includes("Ancient one"));
-  assert.ok(folded!.includes("<summary>Expand for stale tasks · 2</summary>"));
-  assert.ok(folded!.includes("Old one") && folded!.includes("Ancient one"));
+  assert.ok(shown.includes("Fresh one") && shown.includes("Undated one"));
+  assert.ok(!shown.includes("Old one") && !shown.includes("Ancient one"));
+  assert.ok(folded.includes("<summary>Expand for stale tasks · 2</summary>"));
+  assert.ok(folded.includes("Old one") && folded.includes("Ancient one"));
 });
 
 test("when everything waiting is stale the panel stays calm but still offers the accordion", () => {
@@ -241,7 +241,7 @@ test("theme defines tokens, dark mode and the phone breakpoint", () => {
 });
 
 test("no external resources", () => {
-  const refs = [...renderPage({ view, entries: [] }).matchAll(/(?:src|<link[^>]+href)="([^"]+)"/g)].map((m) => m[1]!);
+  const refs = [...renderPage({ view, entries: [] }).matchAll(/(?:src|<link[^>]+href)="([^"]+)"/g)].map((m) => m[1]);
   // The favicon is carried inside the page as a data address; nothing is fetched.
   assert.deepEqual(
     refs.filter((ref) => !ref.startsWith("data:")),
@@ -256,10 +256,10 @@ function panel() {
 test("the page carries its own favicon, with a badge when something needs you", () => {
   const calm = renderPage({ view, entries: [{ source: fakeSource(), envelope: ok({}) }] });
   assert.match(calm, /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,[^"]+">/);
-  assert.ok(!decodeURIComponent(calm.match(/<link rel="icon"[^>]*href="([^"]+)"/)![1]!).includes('class="badge"'));
+  assert.ok(!decodeURIComponent(calm.match(/<link rel="icon"[^>]*href="([^"]+)"/)![1]).includes('class="badge"'));
 
   const busy = renderPage({ view, entries: [{ source: fakeSource({ attention: () => [item("1")] }), envelope: ok({}) }] });
-  assert.ok(decodeURIComponent(busy.match(/<link rel="icon"[^>]*href="([^"]+)"/)![1]!).includes('class="badge"'));
+  assert.ok(decodeURIComponent(busy.match(/<link rel="icon"[^>]*href="([^"]+)"/)![1]).includes('class="badge"'));
 });
 
 test("a source fed by hand through its inbox stays fresh for longer", () => {

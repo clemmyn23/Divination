@@ -1,0 +1,50 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node", "promise"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "options": {
+    "typeAware": true
+  },
+  "env": {
+    "node": true,
+    "es2024": true
+  },
+  "rules": {
+    // Sources are read one page, one PR and one fix at a time on purpose.
+    "no-await-in-loop": "off",
+    // Narrowing parsed JSON with `as` after a check is how this code reads outside data.
+    "typescript/no-unsafe-type-assertion": "off",
+    // `json<T>()` names the shape a caller expects; the caller checks it.
+    "typescript/no-unnecessary-type-parameters": "off",
+    // Lists here are a handful of items, and a fresh object per item is the clearer code.
+    "oxc/no-map-spread": "off",
+    // Small helpers sit beside the one function that uses them.
+    "unicorn/consistent-function-scoping": "off",
+    // A then() that only records how something ended has nothing to return.
+    "promise/always-return": "off",
+    // It takes a string for a list, and its fix then breaks the code.
+    "unicorn/prefer-set-has": "off"
+  },
+  "ignorePatterns": ["out/**"],
+  "overrides": [
+    {
+      // node:test's `test()` returns a promise that the runner awaits itself.
+      "files": ["**/*.test.ts", "test/**/*.ts"],
+      "rules": {
+        "typescript/no-floating-promises": "off",
+        "no-shadow": "off",
+        // `unknown | (url) => unknown` says what a stand-in's route may be.
+        "typescript/no-redundant-type-constituents": "off"
+      }
+    },
+    {
+      // The page's own script runs in the browser, not in Node.
+      "files": ["src/render/client/**/*.js"],
+      "env": { "browser": true, "node": false }
+    }
+  ]
+}

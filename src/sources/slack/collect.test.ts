@@ -116,8 +116,8 @@ test("the token goes in the Authorization header and never in a URL, an error or
 test("doctor walks through token, sign-in, config and each conversation", async () => {
   const none = await slack.doctor({ ...ctx, secrets: { get: async () => undefined } });
   assert.deepEqual(none.map((c) => [c.name, c.ok]), [["token", false]]);
-  assert.match(none[0]!.fix!, /docs\/slack-app-manifest\.json/);
-  assert.match(none[0]!.fix!, /divination secret set slack/);
+  assert.match(none[0].fix!, /docs\/slack-app-manifest\.json/);
+  assert.match(none[0].fix!, /divination secret set slack/);
 
   const good = await slack.doctor(ctx);
   assert.deepEqual(
@@ -172,7 +172,7 @@ test("a posted-in channel that cannot be read is dropped, not fatal", async () =
 test("alert channels are counted since the start of today", async () => {
   const data = await collectSlack(ctx);
   assert.deepEqual(
-    data.alerts.C2!.map((r) => [r.title, r.count, r.state]),
+    data.alerts.C2.map((r) => [r.title, r.count, r.state]),
     [["Triggered: 5xx rate on checkout", 1, "firing"]], // the recovery was on Sunday
   );
 });
@@ -203,9 +203,9 @@ test("a direct message is one conversation: answering later clears it, and the n
     { ts: "1795561200.000500", user: "ME", text: "Sure, at 3." },
     { ts: "1795561000.000400", user: "U2", text: "Do you have ten minutes?" },
   ]);
-  const [thread] = waiting.threads.filter((t) => t.channelId === "D1");
-  assert.deepEqual([thread!.needsYou, thread!.excerpt, thread!.messageCount, thread!.latestTs], ["waiting on your reply", "Thanks!", 2, "1795561400.000700"]);
-  assert.equal(thread!.url, "https://w.slack.com/archives/D1/p1795561300000600");
+  const thread = waiting.threads.find((t) => t.channelId === "D1")!;
+  assert.deepEqual([thread.needsYou, thread.excerpt, thread.messageCount, thread.latestTs], ["waiting on your reply", "Thanks!", 2, "1795561400.000700"]);
+  assert.equal(thread.url, "https://w.slack.com/archives/D1/p1795561300000600");
 });
 
 test("a lone post by an app is left out, even when it names me; one with replies is kept", async () => {

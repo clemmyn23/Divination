@@ -358,7 +358,7 @@
   // logged, and the pieces of a line Claude is still writing.
 
   const LOG_MAX = 300; // as many entries as the server keeps
-  const nextFrame = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn) => setTimeout(fn, 16);
+  const nextFrame = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (fn) => setTimeout(() => fn(), 16);
   let stream = null; // the open connection to the server's activity stream
   let entries = []; // what it has sent, oldest first
   let connected = false; // the stream has connected at least once
@@ -627,7 +627,7 @@
     restoreFolds(); // before the scroll positions: a shut section changes how far its panel scrolls
     restoreView();
     restoreReviews();
-    poll();
+    void poll();
     setInterval(poll, POLL_MS);
     // While something is running, look every second so progress is seen as it happens.
     setInterval(() => (working ? poll() : undefined), FAST_POLL_MS);

@@ -30,7 +30,7 @@ test("Claude is run in the worktree, restricted, quiet, with file tools only and
   const answer = await askForFix(ctx, { ...ciJob, onUsage: (u) => costs.push(u) }, run);
   assert.deepEqual(answer, { outcome: "fixed", summary: "Moved the helper above the struct." });
 
-  const req = requests[0]!;
+  const req = requests[0];
   assert.equal(req.cwd, "/work/tree");
   assert.equal(req.restricted, true);
   assert.equal(req.quiet, true);
@@ -48,7 +48,7 @@ test("Claude is run in the worktree, restricted, quiet, with file tools only and
 test("the logs travel as input, never in the prompt", async () => {
   const { requests, run } = asking();
   await askForFix(ctx, ciJob, run);
-  const req = requests[0]!;
+  const req = requests[0];
   assert.deepEqual(JSON.parse(req.input), {
     what: "ci",
     title: "ABC-101: Add the archive writer",
@@ -61,7 +61,7 @@ test("the logs travel as input, never in the prompt", async () => {
 test("for conflicts the input is the list of conflicted files", async () => {
   const { requests, run } = asking();
   await askForFix(ctx, { ...ciJob, what: "conflicts", logs: [], conflicted: ["a.txt", "src/b.cs"] }, run);
-  assert.deepEqual(JSON.parse(requests[0]!.input), { what: "conflicts", title: "ABC-101: Add the archive writer", conflicted: ["a.txt", "src/b.cs"] });
+  assert.deepEqual(JSON.parse(requests[0].input), { what: "conflicts", title: "ABC-101: Add the archive writer", conflicted: ["a.txt", "src/b.cs"] });
 });
 
 test("an answer that cannot fix it carries the reason", async () => {

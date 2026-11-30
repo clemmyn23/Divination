@@ -2,7 +2,7 @@ import type { Ci, MyPull, ReviewState, Verdict, Voice, Waits } from "./types.ts"
 
 export type { Verdict, Voice } from "./types.ts";
 
-const DECISIVE = ["APPROVED", "CHANGES_REQUESTED", "DISMISSED"];
+const DECISIVE = new Set(["APPROVED", "CHANGES_REQUESTED", "DISMISSED"]);
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 /**
@@ -11,8 +11,8 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
  */
 export function reviewState(reviews: Verdict[], me: string): { state: ReviewState; at: number } {
   const latest = new Map<string, Verdict>();
-  for (const review of [...reviews].sort((a, b) => a.at - b.at)) {
-    if (DECISIVE.includes(review.state) && !same(review.login, me)) latest.set(review.login.toLowerCase(), review);
+  for (const review of [...reviews].toSorted((a, b) => a.at - b.at)) {
+    if (DECISIVE.has(review.state) && !same(review.login, me)) latest.set(review.login.toLowerCase(), review);
   }
   const newest = (state: string) => Math.max(0, ...[...latest.values()].filter((r) => r.state === state).map((r) => r.at));
   const changes = newest("CHANGES_REQUESTED");
@@ -79,5 +79,5 @@ const ORDER: Waits["on"][] = ["me", "fix", "others", "draft"];
 
 /** The ones that call for me first, drafts last, and the latest activity first within each. */
 export function sortMine(prs: MyPull[]): MyPull[] {
-  return [...prs].sort((a, b) => ORDER.indexOf(a.waits.on) - ORDER.indexOf(b.waits.on) || b.updatedAt - a.updatedAt);
+  return [...prs].toSorted((a, b) => ORDER.indexOf(a.waits.on) - ORDER.indexOf(b.waits.on) || b.updatedAt - a.updatedAt);
 }

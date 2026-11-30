@@ -72,7 +72,7 @@ export function rankPull(pr: Omit<PullRequest, "rank">, rules: Rules, me: string
 
 /** Bucket order, then the highest score, then the oldest. The input is left alone. */
 export function sortPulls(prs: PullRequest[]): PullRequest[] {
-  return [...prs].sort(
+  return [...prs].toSorted(
     (a, b) =>
       BUCKET_ORDER.indexOf(a.rank.bucket) - BUCKET_ORDER.indexOf(b.rank.bucket) ||
       b.rank.score - a.rank.score ||

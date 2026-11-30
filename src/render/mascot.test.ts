@@ -22,7 +22,7 @@ test("each mood draws a different face", () => {
 test("the face stays small and friendly: no eye is drawn larger than a dot", () => {
   for (const n of [0, 2, 9]) {
     const radii = [...mascotSvg(n).matchAll(/<circle class="eye"[^>]* r="([\d.]+)"/g)].map((m) => Number(m[1]));
-    assert.ok(radii.every((r) => r <= 4), `eyes for ${n}: ${radii}`);
+    assert.ok(radii.every((r) => r <= 4), `eyes for ${n}: ${radii.join(", ")}`);
   }
 });
 

@@ -7,7 +7,7 @@ const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
 /** A repeating event that runs longer than this is only looked for this many days back. */
 const MAX_LOOKBACK_DAYS = 7;
 
-const COMMON = ["FREQ", "INTERVAL", "UNTIL", "COUNT", "WKST"];
+const COMMON = new Set(["FREQ", "INTERVAL", "UNTIL", "COUNT", "WKST"]);
 const EXTRA: Record<string, string[]> = {
   DAILY: [],
   WEEKLY: ["BYDAY"],
@@ -30,7 +30,7 @@ export function isSupported(rrule: Record<string, string>): boolean {
   const freq = rrule.FREQ ?? "";
   const extra = EXTRA[freq];
   if (!extra) return false;
-  if (!Object.keys(rrule).every((key) => COMMON.includes(key) || extra.includes(key))) return false;
+  if (!Object.keys(rrule).every((key) => COMMON.has(key) || extra.includes(key))) return false;
 
   if (rrule.INTERVAL !== undefined && !WHOLE.test(rrule.INTERVAL)) return false;
   if (rrule.COUNT !== undefined && !WHOLE.test(rrule.COUNT)) return false;
@@ -77,7 +77,7 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
 
     case "WEEKLY": {
       const days = list(rrule.BYDAY);
-      if (days.length > 0 ? !days.includes(WEEKDAYS[d.weekday]!) : d.weekday !== s.weekday) return false;
+      if (days.length > 0 ? !days.includes(WEEKDAYS[d.weekday]) : d.weekday !== s.weekday) return false;
       // 1 January 1970 was a Thursday, so day n is weekday (n + 4) % 7.
       const weekStart = WEEKDAYS.indexOf(rrule.WKST ?? "MO");
       const week = (c: Civil) => Math.floor((c.n + 4 - weekStart) / 7);

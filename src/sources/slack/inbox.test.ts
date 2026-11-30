@@ -87,7 +87,7 @@ test("code, not the reader, decides what needs me, from plain facts about each t
     ["mentioned you", undefined, "question in a thread you're in", undefined, undefined, "waiting on your reply"],
   );
   const answered = fromInbox(swept([{ id: "D1", threads: [thread(today(6), { lastFromMe: true })] }]), ctx());
-  assert.equal(answered.threads[0]!.needsYou, undefined);
+  assert.equal(answered.threads[0].needsYou, undefined);
 });
 
 test("a lone post by an app is noise and is left out, even when it names me, unless someone replied", () => {
@@ -130,7 +130,7 @@ test("alert channels are counted by title, today only, with the state read from 
     ctx(),
   );
   assert.deepEqual(
-    data.alerts.C2!.map((r) => [r.title, r.count, r.state]),
+    data.alerts.C2.map((r) => [r.title, r.count, r.state]),
     [
       ["Triggered: 5xx rate on host-#", 2, "firing"],
       ["Recovered: queue depth", 1, "resolved"],
@@ -149,9 +149,9 @@ test("text is tidied and cut; missing pieces get safe defaults; a conversation t
   );
   const [t] = data.threads;
   assert.equal(data.threads.length, 1);
-  assert.ok(t!.excerpt.startsWith("spread over lines x"));
-  assert.equal(t!.excerpt.length, 200);
-  assert.deepEqual([t!.authors, t!.messageCount, t!.latestTs, t!.summary], [[], 1, today(1), undefined]);
+  assert.ok(t.excerpt.startsWith("spread over lines x"));
+  assert.equal(t.excerpt.length, 200);
+  assert.deepEqual([t.authors, t.messageCount, t.latestTs, t.summary], [[], 1, today(1), undefined]);
 });
 
 test("a file in the wrong shape is refused with a reason", () => {
@@ -173,13 +173,13 @@ test("with the inbox transport, collect and doctor work from the dropped file", 
   writeJson(c.paths.inbox("slack"), swept([{ id: "C1", threads: [thread(today(1), { mentionsMe: true, excerpt: "Can you <look>?" })] }, { id: "C2", alerts: [{ ts: today(5), title: "Triggered: A" }] }]));
   const good = await slack.doctor(c);
   assert.deepEqual(good.map((check) => [check.name, check.ok]), [["inbox file", true]]);
-  assert.match(good[0]!.detail, /1 thread and 1 alert from 2 conversations/);
+  assert.match(good[0].detail, /1 thread and 1 alert from 2 conversations/);
 
   const envelope = await collectSource(slack, c);
   assert.equal(envelope.ok, true);
   const panels = slack.panels(envelope.data as never, { ...view, config: c.config });
-  assert.ok(panels[0]!.html.includes("Can you &lt;look&gt;?"));
-  assert.ok(panels[1]!.html.includes("Triggered: A"));
+  assert.ok(panels[0].html.includes("Can you &lt;look&gt;?"));
+  assert.ok(panels[1].html.includes("Triggered: A"));
   assert.equal(slack.attention(envelope.data as never, { ...view, config: c.config }).length, 1);
 });
 
@@ -210,8 +210,8 @@ test("doctor names a swept file that is not valid JSON, and leaves it for me to 
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, '{"conversations": [,]}');
   const [check] = await slack.doctor(c);
-  assert.equal(check!.ok, false);
-  assert.match(check!.detail, /not valid JSON/);
+  assert.equal(check.ok, false);
+  assert.match(check.detail, /not valid JSON/);
   assert.equal(readFileSync(path, "utf8"), '{"conversations": [,]}');
 });
 

@@ -32,11 +32,11 @@ test("posting a review is one POST to that PR's reviews, carrying the review as 
   assert.equal(posted.html_url, "https://git.example.com/o/r/pull/1#pullrequestreview-9");
   const sent = http.sent.filter((request) => request.method !== "GET");
   assert.equal(sent.length, 1);
-  assert.equal(sent[0]!.url, `${BASE}/repos/o/r/pulls/1/reviews`);
-  assert.equal(sent[0]!.method, "POST");
-  assert.deepEqual(JSON.parse(sent[0]!.body ?? ""), review);
-  assert.equal(sent[0]!.headers?.authorization, "Bearer tok-123");
-  assert.equal(sent[0]!.headers?.["content-type"], "application/json");
+  assert.equal(sent[0].url, `${BASE}/repos/o/r/pulls/1/reviews`);
+  assert.equal(sent[0].method, "POST");
+  assert.deepEqual(JSON.parse(sent[0].body ?? ""), review);
+  assert.equal(sent[0].headers?.authorization, "Bearer tok-123");
+  assert.equal(sent[0].headers?.["content-type"], "application/json");
 });
 
 test("nothing but posting a review sends anything other than a GET", async () => {

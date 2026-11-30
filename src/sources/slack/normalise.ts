@@ -45,7 +45,7 @@ const authorOf = (m: SlackMessage, names: Record<string, string>) => (m.user ? (
 
 /** One thread from its messages: the parent first, then its replies in time order. */
 export function toThread(conv: SlackConversation, messages: SlackMessage[], names: Record<string, string>, workspaceUrl: string): SlackThread {
-  const parent = messages[0]!;
+  const parent = messages[0];
   const authors: string[] = [];
   for (const m of messages) {
     const name = authorOf(m, names);
@@ -59,7 +59,7 @@ export function toThread(conv: SlackConversation, messages: SlackMessage[], name
     excerpt: cut(plainText(parent.text, names).replace(/\s+/g, " ").trim(), EXCERPT_MAX),
     text: messages.map((m) => `${authorOf(m, names)}: ${m.text}`).join("\n").slice(0, TEXT_MAX),
     messageCount: messages.length,
-    latestTs: messages[messages.length - 1]!.ts,
+    latestTs: messages[messages.length - 1].ts,
   };
 }
 

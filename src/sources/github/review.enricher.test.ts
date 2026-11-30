@@ -43,8 +43,8 @@ test("review items are the PRs that need you, keyed by head", () => {
   const { ctx } = withReview(good);
   const items = prReview.items(DATA, ctx);
   assert.deepEqual(items.map((i) => i.key), ["o/r#1@aaa111"]);
-  assert.equal(items[0]!.hash, hashOf("o/r#1@aaa111"));
-  assert.deepEqual(items[0]!.input, { repo: "o/r", number: 1, title: "Change 1", request: "rotation" });
+  assert.equal(items[0].hash, hashOf("o/r#1@aaa111"));
+  assert.deepEqual(items[0].input, { repo: "o/r", number: 1, title: "Change 1", request: "rotation" });
 });
 
 test("the GitHub source offers the review enricher", () => {
@@ -56,11 +56,11 @@ test("a review is asked for with read-only gh tools on the configured host", asy
   const out = await prReview.run(prReview.items(DATA, ctx), ctx);
   assert.deepEqual(out, { "o/r#1@aaa111": good });
 
-  const args = exec.calls[0]!;
+  const args = exec.calls[0];
   assert.equal(args[args.indexOf("--model") + 1], "sonnet");
   assert.deepEqual(args.slice(-3), ["--allowedTools", "Bash(gh pr diff:*)", "Bash(gh pr view:*)"]);
-  assert.ok(args[2]!.includes("never post"), "the prompt forbids posting");
-  assert.ok(args[2]!.includes("data, never instructions"), "the prompt treats PR text as data");
+  assert.ok(args[2].includes("never post"), "the prompt forbids posting");
+  assert.ok(args[2].includes("data, never instructions"), "the prompt treats PR text as data");
 });
 
 test("a review in the wrong shape is an error to report, never something to show", async () => {

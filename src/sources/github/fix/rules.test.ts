@@ -45,8 +45,8 @@ test("an odd summary becomes one tidy paragraph", () => {
   assert.equal(subject, "Fix Style check");
   assert.equal(blank, "");
   assert.equal(body.length, 1);
-  assert.ok(body[0]!.startsWith('-m "oops" second line'));
-  assert.ok(body[0]!.length <= 500);
+  assert.ok(body[0].startsWith('-m "oops" second line'));
+  assert.ok(body[0].length <= 500);
 });
 
 test("a changed path under a protected pattern is found", () => {

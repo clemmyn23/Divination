@@ -53,7 +53,7 @@ test("a PR carries what the search and the PR itself say about it", async () => 
       rank: { score: 2, bucket: "quick_win", reasons: ["quick win", "4 days old", "CI passing"] },
     },
   );
-  assert.deepEqual(pr!.paths, ["src/app.ts", "src/app.test.ts"]);
+  assert.deepEqual(pr.paths, ["src/app.ts", "src/app.test.ts"]);
 });
 
 test("uses the token from gh and the enterprise API base", async () => {
@@ -106,8 +106,8 @@ test("file lists follow the next link and stop at 300 files", async () => {
   };
   const { ctx } = setup(routes);
   const [pr] = (await collectGithub(ctx)).prs;
-  assert.equal(pr!.paths.length, 300);
-  assert.equal(pr!.paths[299], "f299.ts");
+  assert.equal(pr.paths.length, 300);
+  assert.equal(pr.paths[299], "f299.ts");
 });
 
 test("a next link that points at another host is not followed", async () => {
@@ -118,7 +118,7 @@ test("a next link that points at another host is not followed", async () => {
   };
   const { ctx, http } = setup(routes);
   const [pr] = (await collectGithub(ctx)).prs;
-  assert.deepEqual(pr!.paths, ["a.ts"]);
+  assert.deepEqual(pr.paths, ["a.ts"]);
   assert.ok(!http.calls.some((u) => u.includes("evil.example")));
 });
 
@@ -127,14 +127,14 @@ test("my own review at the head commit is noticed; an older one is not", async (
   const stale = { ...PR2, reviews: [{ user: { login: "me" }, commit_id: "old000", state: "APPROVED" }, { user: { login: "ann" }, commit_id: "bbb222", state: "COMMENTED" }] };
   const { ctx } = setup(githubRoutes([mine, stale]));
   const byKey = Object.fromEntries((await collectGithub(ctx)).prs.map((p) => [p.key, p]));
-  assert.equal(byKey["o/r#1"]!.reviewedByMeAtHead, true);
-  assert.equal(byKey["o/r#1"]!.rank.bucket, "excluded"); // and so it drops out of what needs me
-  assert.equal(byKey["o/r#2"]!.reviewedByMeAtHead, false);
+  assert.equal(byKey["o/r#1"].reviewedByMeAtHead, true);
+  assert.equal(byKey["o/r#1"].rank.bucket, "excluded"); // and so it drops out of what needs me
+  assert.equal(byKey["o/r#2"].reviewedByMeAtHead, false);
 });
 
 test("a draft is carried through", async () => {
   const { ctx } = setup(githubRoutes([{ ...PR1, item: { draft: true } }]));
-  assert.equal((await collectGithub(ctx)).prs[0]!.draft, true);
+  assert.equal((await collectGithub(ctx)).prs[0].draft, true);
 });
 
 test("ci states", () => {
@@ -185,25 +185,25 @@ test("doctor passes when gh is logged in and the API answers", async () => {
   const { ctx } = setup();
   const checks = await github.doctor(ctx);
   assert.deepEqual(checks.map((c) => [c.name, c.ok]), [["host", true], ["gh login", true], ["api", true]]);
-  assert.match(checks[2]!.detail, /signed in as me/);
+  assert.match(checks[2].detail, /signed in as me/);
 });
 
 test("doctor says how to fix a missing host or login", async () => {
   const noHost = await github.doctor(contextWith({}, { http: fakeHttp({}), exec: fakeExec({}) }));
   assert.deepEqual(noHost.map((c) => [c.name, c.ok]), [["host", false]]);
-  assert.match(noHost[0]!.fix!, /config\/local\.yaml/);
+  assert.match(noHost[0].fix!, /config\/local\.yaml/);
 
   const { ctx } = setup();
   const noLogin = await github.doctor({ ...ctx, exec: fakeExec({ "gh auth token": { code: 1 } }) });
   assert.deepEqual(noLogin.map((c) => [c.name, c.ok]), [["host", true], ["gh login", false]]);
-  assert.equal(noLogin[1]!.fix, "gh auth login --hostname git.example.com");
+  assert.equal(noLogin[1].fix, "gh auth login --hostname git.example.com");
 });
 
 test("doctor reports an API that does not answer", async () => {
   const { ctx } = setup({ [`${BASE}/user`]: new Error("cannot reach git.example.com: fetch failed") });
   const checks = await github.doctor(ctx);
   assert.deepEqual(checks.map((c) => [c.name, c.ok]), [["host", true], ["gh login", true], ["api", false]]);
-  assert.match(checks[2]!.detail, /cannot reach git\.example\.com/);
+  assert.match(checks[2].detail, /cannot reach git\.example\.com/);
 });
 
 test("a PR raised by a crew member is marked, whatever the case of the name; others are not", async () => {
@@ -267,7 +267,7 @@ test("an unchanged PR of mine reuses its reviews and comments but asks again for
   assert.equal(http.calls.filter((u) => /\/reviews|\/comments|\/commits\/mmm888$/.test(u)).length, 0);
   assert.equal(http.calls.filter((u) => u.endsWith("/pulls/8")).length, 1);
   assert.equal(http.calls.filter((u) => u.includes("/check-runs")).length, 1);
-  assert.equal(again.mine![0]!.unanswered, 1);
+  assert.equal(again.mine![0].unanswered, 1);
 });
 
 test("a new push to one of my PRs is noticed even when nothing else moved", async () => {
@@ -288,10 +288,10 @@ test("comments from the people I have chosen to ignore do not wait on an answer"
 test("requested changes call for me until I push, then wait on the reviewer", async () => {
   const asked = { user: { login: "ann", type: "User" }, state: "CHANGES_REQUESTED", submitted_at: "2026-11-23T03:00:00Z", commit_id: "mmm777", body: "Split this." };
   const waiting = await collectGithub(setup(githubRoutes([], "me", [{ ...MINE1, reviews: [asked] }])).ctx);
-  assert.deepEqual(waiting.mine![0]!.waits, { on: "me", reasons: ["changes requested"] });
+  assert.deepEqual(waiting.mine![0].waits, { on: "me", reasons: ["changes requested"] });
 
   const pushed = await collectGithub(setup(githubRoutes([], "me", [{ ...MINE1, reviews: [asked], pushedAt: "2026-11-23T04:00:00Z" }])).ctx);
-  assert.deepEqual(pushed.mine![0]!.waits, { on: "others", reasons: ["waiting on a second look"] });
+  assert.deepEqual(pushed.mine![0].waits, { on: "others", reasons: ["waiting on a second look"] });
 });
 
 test("a draft of mine waits on nobody, and drafts come last", async () => {
@@ -312,13 +312,13 @@ const PICKED = {
 test("with a crew configured, its rotation picks and its members' PRs are marked", async () => {
   const local = { github: { host: HOST, crew: { rotationTeam: "frontend-crew", members: ["ann"] } } };
   const [pr] = (await collectGithub(setup(githubRoutes([PICKED]), local).ctx)).prs;
-  assert.deepEqual([pr!.request, pr!.byCrew, pr!.rank.reasons.includes("rotation")], ["rotation", true, true]);
+  assert.deepEqual([pr.request, pr.byCrew, pr.rank.reasons.includes("rotation")], ["rotation", true, true]);
 });
 
 test("with no crew configured, the same PR is a direct request, nobody is crew and Slack is not asked", async () => {
   const { ctx, http } = setup(githubRoutes([PICKED]));
   const [pr] = (await collectGithub({ ...ctx, secrets: { get: async () => "xoxp-sekrit" } })).prs;
-  assert.deepEqual([pr!.request, "byCrew" in pr!, "signal" in pr!, pr!.rank.reasons.includes("rotation")], ["direct", false, false, false]);
+  assert.deepEqual([pr.request, "byCrew" in pr, "signal" in pr, pr.rank.reasons.includes("rotation")], ["direct", false, false, false]);
   assert.ok(http.calls.every((u) => u.startsWith(BASE)));
 });
 
@@ -341,7 +341,7 @@ test("after two attempts in a row a PR says so, with what the last one did", asy
   const { ctx } = setup(routes, WITH_CLONE);
   recordAttempt(ctx, "o/r#8", tried("s0", "s1", "First try."));
   recordAttempt(ctx, "o/r#8", tried("s1", MINE2.sha, "Second try."));
-  assert.deepEqual((await collectGithub(ctx)).mine![0]!.fix, { can: false, spent: true, last: { at: 5, outcome: "pushed", text: "Second try." } });
+  assert.deepEqual((await collectGithub(ctx)).mine![0].fix, { can: false, spent: true, last: { at: 5, outcome: "pushed", text: "Second try." } });
 });
 
 test("a fix's push is not my answer: changes requested before it still wait on me", async () => {
@@ -360,13 +360,13 @@ test("a fix's push is not my answer: changes requested before it still wait on m
 
   const fixed = setup(routes(), WITH_CLONE);
   recordAttempt(fixed.ctx, "o/r#7", tried("minesha", "fixsha"));
-  assert.deepEqual((await collectGithub(fixed.ctx)).mine![0]!.waits, { on: "me", reasons: ["changes requested"] });
+  assert.deepEqual((await collectGithub(fixed.ctx)).mine![0].waits, { on: "me", reasons: ["changes requested"] });
   assert.ok(fixed.http.calls.includes(`${BASE}/repos/o/r/commits/minesha`));
   assert.ok(!fixed.http.calls.includes(`${BASE}/repos/o/r/commits/fixsha`));
 
   // The same PR where the head commit is my own: my push answered the review.
   const mine = setup(routes(), WITH_CLONE);
-  assert.deepEqual((await collectGithub(mine.ctx)).mine![0]!.waits, { on: "others", reasons: ["waiting on a second look"] });
+  assert.deepEqual((await collectGithub(mine.ctx)).mine![0].waits, { on: "others", reasons: ["waiting on a second look"] });
 });
 
 test("with no clones named the doctor has no fix checks; with one, the clone, the log tool and Claude are checked", async () => {
@@ -384,7 +384,7 @@ test("with no clones named the doctor has no fix checks; with one, the clone, th
   const ctx = contextWith({ github: { host: HOST, fix: { clones: { "o/r": clone } } } }, { http: fakeHttp(githubRoutes()), exec });
   const checks = await github.doctor(ctx);
   assert.deepEqual(checks.map((c) => [c.name, c.ok]), [["host", true], ["gh login", true], ["api", true], ["fix clone o/r", true], ["teamcity", true], ["claude", true]]);
-  assert.equal(checks[3]!.detail, clone);
+  assert.equal(checks[3].detail, clone);
 });
 
 test("the doctor says how to fix a clone that is missing or not this repository, and a log tool that is signed out", async () => {

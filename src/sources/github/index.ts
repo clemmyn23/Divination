@@ -11,15 +11,15 @@ import type { GithubData, MyPull, PullRequest } from "./types.ts";
 /** The lozenge in Needs you on a PR that I raised, which tells it from one waiting on my review. */
 const MINE = "your PR";
 
-const BUCKETS = ["review_now", "quick_win", "flagged", "blocked", "skip", "excluded"];
+const BUCKETS = new Set(["review_now", "quick_win", "flagged", "blocked", "skip", "excluded"]);
 const CI = ["pass", "fail", "pending", "none"];
-const WAITS_ON = ["me", "fix", "others", "draft"];
+const WAITS_ON = new Set<unknown>(["me", "fix", "others", "draft"]);
 
 const record = (value: unknown) => (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
 const strings = (value: unknown) => Array.isArray(value) && value.every((v) => typeof v === "string");
 
 /** What is wrong with the list of my own PRs. It may be missing: data collected before they were has none. */
-const FIX_OUTCOMES = ["pushed", "gave-up", "failed"];
+const FIX_OUTCOMES = new Set<unknown>(["pushed", "gave-up", "failed"]);
 
 function validateMine(mine: unknown): string[] {
   if (mine === undefined) return [];
@@ -35,7 +35,7 @@ function validateMine(mine: unknown): string[] {
       if (typeof pr[field] !== "number" || !Number.isFinite(pr[field])) problems.push(`mine[${i}].${field} must be a number`);
     }
     if (!CI.includes(pr.ci as string)) problems.push(`mine[${i}].ci must be one of ${CI.join(", ")}`);
-    if (!WAITS_ON.includes(waits.on as string)) problems.push(`mine[${i}] needs waits.on`);
+    if (!WAITS_ON.has(waits.on)) problems.push(`mine[${i}] needs waits.on`);
     if (!strings(waits.reasons)) problems.push(`mine[${i}] needs waits.reasons`);
     // Missing in data collected before fixes were.
     if (pr.fix !== undefined) {
@@ -43,7 +43,7 @@ function validateMine(mine: unknown): string[] {
       if (typeof fix.can !== "boolean" || typeof fix.spent !== "boolean") problems.push(`mine[${i}].fix must say can and spent as true or false`);
       else if (fix.last !== undefined) {
         const last = record(fix.last);
-        if (typeof last.at !== "number" || !FIX_OUTCOMES.includes(last.outcome as string) || typeof last.text !== "string") {
+        if (typeof last.at !== "number" || !FIX_OUTCOMES.has(last.outcome) || typeof last.text !== "string") {
           problems.push(`mine[${i}].fix.last needs at, outcome and text`);
         }
       }
@@ -69,7 +69,7 @@ function validate(data: unknown): string[] {
       if (typeof pr[field] !== "number" || !Number.isFinite(pr[field])) problems.push(`prs[${i}].${field} must be a number`);
     }
     if (!CI.includes(pr.ci as string)) problems.push(`prs[${i}].ci must be one of ${CI.join(", ")}`);
-    if (!BUCKETS.includes(rank.bucket as string)) problems.push(`prs[${i}] needs rank.bucket`);
+    if (!BUCKETS.has(rank.bucket as string)) problems.push(`prs[${i}] needs rank.bucket`);
     if (!Array.isArray(rank.reasons) || !rank.reasons.every((r) => typeof r === "string")) problems.push(`prs[${i}] needs rank.reasons`);
   });
   return [...problems, ...validateMine(d.mine)];

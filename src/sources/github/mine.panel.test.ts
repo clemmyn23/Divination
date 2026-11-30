@@ -46,7 +46,7 @@ test("my PRs are a sky panel that shares a column with the review queue, below i
     ["prs", "Review queue", "blush", "short"],
     ["my-prs", "My PRs", "sky", "short"],
   ]);
-  assert.equal(panels[1]!.html, myPrsPanel(DATA, view).html);
+  assert.equal(panels[1].html, myPrsPanel(DATA, view).html);
 });
 
 test("they are grouped by what each waits on, with counts, and an empty group is left out", () => {

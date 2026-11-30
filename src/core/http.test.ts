@@ -7,7 +7,7 @@ test("retries after 429 and honours Retry-After", async () => {
   let n = 0;
   const f = async () =>
     ++n < 3 ? new Response("slow down", { status: 429, headers: { "retry-after": "2" } }) : Response.json({ ok: 1 });
-  const http = createHttp(f as typeof fetch, async (ms) => {
+  const http = createHttp(f, async (ms) => {
     waits.push(ms);
   });
   const { data } = await http.json("https://x.example/a");
@@ -94,7 +94,7 @@ test("text returns the body as it came, and shares the retry and error rules", a
   const waits: number[] = [];
   let n = 0;
   const f = async () => (++n < 2 ? new Response("", { status: 429 }) : new Response("BEGIN:VCALENDAR\r\nEND:VCALENDAR"));
-  const http = createHttp(f as typeof fetch, async (ms) => {
+  const http = createHttp(f, async (ms) => {
     waits.push(ms);
   });
   const { data } = await http.text("https://x.example/cal.ics");
@@ -102,5 +102,5 @@ test("text returns the body as it came, and shares the retry and error rules", a
   assert.deepEqual(waits, [1000]);
 
   const gone = async () => new Response("nope", { status: 404 });
-  await assert.rejects(createHttp(gone as typeof fetch).text("https://x.example/cal.ics"), (e: HttpError) => e.status === 404);
+  await assert.rejects(createHttp(gone).text("https://x.example/cal.ics"), (e: HttpError) => e.status === 404);
 });

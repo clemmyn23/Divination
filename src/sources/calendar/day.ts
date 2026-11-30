@@ -75,7 +75,7 @@ export function eventsForDay(raw: RawEvent[], dayStart: number, tz: string): { e
 
 /** The meetings that shape the day: timed, accepted, and not time I blocked out myself. */
 function meetings(events: CalEvent[]): CalEvent[] {
-  return events.filter((e) => !e.allDay && !e.optional && !e.block).sort((a, b) => a.start - b.start);
+  return events.filter((e) => !e.allDay && !e.optional && !e.block).toSorted((a, b) => a.start - b.start);
 }
 
 /**
@@ -110,11 +110,11 @@ export function headline(cls: DayClass, events: CalEvent[], name: string, tz: st
     const lastEnd = Math.max(...day.map((e) => e.end));
     return `A full one, ${name}: ${n} ${n === 1 ? "meeting" : "meetings"}, the last ends at ${hhmm(lastEnd, tz)}.`;
   }
-  if (n === 1) return `One meeting today, ${name}, at ${hhmm(day[0]!.start, tz)}.`;
+  if (n === 1) return `One meeting today, ${name}, at ${hhmm(day[0].start, tz)}.`;
 
   let gapStart = 0;
   let gap = 0;
-  let lastEnd = day[0]!.end;
+  let lastEnd = day[0].end;
   for (const e of day.slice(1)) {
     if (e.start - lastEnd > gap) {
       gap = e.start - lastEnd;

@@ -36,7 +36,7 @@ function instant(value: unknown, tz: string): number {
   const local = LOCAL_TIME.exec(v);
   if (local) {
     const [year, month, day, hour, minute, second] = local.slice(1).map((n) => Number(n ?? 0));
-    return fromZoned({ year: year!, month: month!, day: day!, hour, minute, second }, tz);
+    return fromZoned({ year: year, month: month, day: day, hour, minute, second }, tz);
   }
   return Date.parse(v);
 }

@@ -21,7 +21,7 @@ const clientScript = fileURLToPath(new URL("./client/app.js", import.meta.url));
 function styles(): string {
   return readdirSync(themeDir)
     .filter((name) => name.endsWith(".css"))
-    .sort()
+    .toSorted()
     .map((name) => readFileSync(join(themeDir, name), "utf8"))
     .join("\n");
 }

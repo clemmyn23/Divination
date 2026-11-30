@@ -48,7 +48,7 @@ test("a meeting lifts the line over its own span and nowhere else", () => {
 test("the line never doubles back, even when meetings overlap or arrive out of order", () => {
   const d = terrainPath([mins(780, 60), { ...mins(600, 120), weight: 3 }, mins(660, 30, { weight: 1 }), mins(720, 30)], opts);
   const xs = pairs(d).map((q) => q[0]);
-  assert.deepEqual(xs, [...xs].sort((a, b) => a - b));
+  assert.deepEqual(xs, [...xs].toSorted((a, b) => a - b));
   assert.ok(Math.abs(Math.min(...pairs(d).map((q) => q[1])) - 30) <= 1); // the tallest of an overlapping group wins
 });
 

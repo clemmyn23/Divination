@@ -63,8 +63,8 @@ test("on Linux and Windows it hands the name to that platform's own tool", async
 
   const windows = recorder();
   assert.equal(await secretCommand(windows.run, storeFor("win32")).run(["set", "slack"]), 0);
-  assert.equal(windows.calls[0]!.cmd, "powershell.exe");
-  assert.match(windows.calls[0]!.args.at(-1)!, /Read-Host -AsSecureString/);
+  assert.equal(windows.calls[0].cmd, "powershell.exe");
+  assert.match(windows.calls[0].args.at(-1)!, /Read-Host -AsSecureString/);
 });
 
 test("when the platform's tool cannot be started it says how to get it, and names the environment variable", async () => {
@@ -73,8 +73,8 @@ test("when the platform's tool cannot be started it says how to get it, and name
     assert.equal(await secretCommand(r.run, storeFor("linux")).run(["set", "calendar_ics"]), 127);
   });
   assert.equal(lines.length, 2);
-  assert.match(lines[0]!, /secret-tool could not be started/);
-  assert.match(lines[0]!, /libsecret/);
+  assert.match(lines[0], /secret-tool could not be started/);
+  assert.match(lines[0], /libsecret/);
   assert.equal(lines[1], "Or set DIVINATION_CALENDAR_ICS in the environment instead.");
 });
 

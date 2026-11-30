@@ -145,8 +145,8 @@ test("collecting a source is logged when it starts and when it ends, with how lo
     ["collect-start", "fake", undefined, undefined],
     ["collect", "fake", false, "boom"],
   ]);
-  assert.equal(typeof logged[1]![1].ms, "number");
-  assert.equal(logged[1]![1].at, NOW);
+  assert.equal(typeof logged[1][1].ms, "number");
+  assert.equal(logged[1][1].at, NOW);
 });
 
 test("an inbox file that is not valid JSON is reported as such and left where it is", async () => {

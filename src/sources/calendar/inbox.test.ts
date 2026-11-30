@@ -40,7 +40,7 @@ test("raw events become the day: code works out the weights, the class and the h
       ["1:1", 2, false, false],
     ],
   );
-  assert.equal(data.events[0]!.start, Date.parse("2026-11-24T22:30:00Z"));
+  assert.equal(data.events[0].start, Date.parse("2026-11-24T22:30:00Z"));
   assert.equal(data.dayClass, "normal");
   assert.equal(data.headline, "3 meetings today, Clem; the longest gap starts at 12:30.");
   assert.deepEqual(data.unsupported, []);
@@ -139,7 +139,7 @@ test("all-day events use plain dates, and an event is kept only if it touches th
       ["From UTC", false, 2],
     ],
   );
-  assert.equal(data.events[0]!.start, Date.parse("2026-11-23T13:00:00Z")); // Sydney midnight on the 24th
+  assert.equal(data.events[0].start, Date.parse("2026-11-23T13:00:00Z")); // Sydney midnight on the 24th
 });
 
 test("the same meeting on two calendars is listed once, and a missing title is filled in", () => {
@@ -182,9 +182,9 @@ test("with the inbox transport, collect reads the dropped file and draws it", as
   const envelope = await collectSource(calendar, c);
   assert.equal(envelope.ok, true);
   const [panel] = calendar.panels(envelope.data as never, { ...view, config: c.config });
-  assert.ok(panel!.html.includes('<li><span class="time">09:30–09:45</span> Standup &lt;b&gt;</li>'));
-  assert.ok(panel!.html.includes('<li class="block"><span class="time">10:00–12:00</span> Focus <span class="tag">focus</span></li>'));
-  assert.ok(panel!.html.includes("One meeting today, Clem, at 09:30.") || panel!.html.includes("The day is yours, Clem."));
+  assert.ok(panel.html.includes('<li><span class="time">09:30–09:45</span> Standup &lt;b&gt;</li>'));
+  assert.ok(panel.html.includes('<li class="block"><span class="time">10:00–12:00</span> Focus <span class="tag">focus</span></li>'));
+  assert.ok(panel.html.includes("One meeting today, Clem, at 09:30.") || panel.html.includes("The day is yours, Clem."));
 });
 
 test("with the inbox transport, doctor checks the dropped file instead of the calendar address", async () => {
@@ -201,12 +201,12 @@ test("with the inbox transport, doctor checks the dropped file instead of the ca
     good.map((check) => [check.name, check.ok]),
     [["inbox file", true]],
   );
-  assert.match(good[0]!.detail, /2 events for 2026-11-25/);
+  assert.match(good[0].detail, /2 events for 2026-11-25/);
 
   writeJson(c.paths.inbox("calendar"), { events: "none" });
   const bad = await calendar.doctor(c);
-  assert.equal(bad[0]!.ok, false);
-  assert.match(bad[0]!.detail, /events must be a list/);
+  assert.equal(bad[0].ok, false);
+  assert.match(bad[0].detail, /events must be a list/);
 });
 
 test("a timed entry that runs for a day or more (a week-long roster) is treated as all-day", () => {
@@ -225,8 +225,8 @@ test("a timed entry that runs for a day or more (a week-long roster) is treated 
     ],
   );
   const [panel] = calendar.panels(data, { ...view, config: ctx().config });
-  assert.ok(panel!.html.includes('<p class="all-day">All day: Chris on roster</p>'));
-  assert.equal(panel!.html.match(/<li/g)!.length, 1);
+  assert.ok(panel.html.includes('<p class="all-day">All day: Chris on roster</p>'));
+  assert.equal(panel.html.match(/<li/g)!.length, 1);
 });
 
 test("doctor names a dropped calendar file that is not valid JSON, and leaves it", async () => {
@@ -235,7 +235,7 @@ test("doctor names a dropped calendar file that is not valid JSON, and leaves it
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, "{ oops");
   const [check] = await calendar.doctor(c);
-  assert.equal(check!.ok, false);
-  assert.match(check!.detail, /not valid JSON/);
+  assert.equal(check.ok, false);
+  assert.match(check.detail, /not valid JSON/);
   assert.equal(readFileSync(path, "utf8"), "{ oops");
 });

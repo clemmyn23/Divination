@@ -43,7 +43,7 @@ export function needsRestart(path: string): boolean {
  * server stopped by itself (a taken port, a broken config), or `stop` was called. A
  * server that dies after a restart is not retried in a loop; the next change starts it.
  */
-export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop(): void } {
+export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop: () => void } {
   let child: Child | null = null;
   let stopping = false; // the current child was told to go, to make way for a new one
   let ended = false;

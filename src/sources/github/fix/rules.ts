@@ -11,7 +11,7 @@ export function buildIdOf(url: string | undefined): string | undefined {
   } catch {
     return undefined;
   }
-  const last = path.split("/").filter(Boolean).at(-1) ?? "";
+  const last = path.split("/").findLast(Boolean) ?? "";
   return /^\d+$/.test(last) ? last : undefined;
 }
 
@@ -48,7 +48,7 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
 
   const lines = text.split("\n").map((line) => clip(line, Math.min(LINE_MAX_BYTES, maxBytes)));
   // What a kept line costs: itself, its line break, and a gap marker it may sit behind.
-  const cost = (i: number) => bytes(lines[i]!) + 1 + bytes(GAP) + 1;
+  const cost = (i: number) => bytes(lines[i]) + 1 + bytes(GAP) + 1;
 
   const keep = new Set<number>();
   let used = 0;
@@ -63,7 +63,7 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
     if (!FAILURE.test(line)) return;
     for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++) wanted.add(j);
   });
-  for (const i of [...wanted].sort((a, b) => a - b)) {
+  for (const i of [...wanted].toSorted((a, b) => a - b)) {
     if (keep.has(i)) continue;
     if (used + cost(i) > maxBytes) break;
     keep.add(i);
@@ -72,9 +72,9 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
 
   const out: string[] = [];
   let previous = -1;
-  for (const i of [...keep].sort((a, b) => a - b)) {
+  for (const i of [...keep].toSorted((a, b) => a - b)) {
     if (i !== previous + 1) out.push(GAP);
-    out.push(lines[i]!);
+    out.push(lines[i]);
     previous = i;
   }
   return out.join("\n");

@@ -6,7 +6,7 @@ import type { Attempt, Ci, FixState } from "../types.ts";
 // The record of what each fix did, and what follows from it: how many tries a PR has
 // had in a row, and which commit was the owner's last.
 
-const OUTCOMES = ["pushed", "gave-up", "failed"];
+const OUTCOMES = new Set(["pushed", "gave-up", "failed"]);
 
 export const attemptsPath = (ctx: Context): string => join(ctx.paths.out, "fix", "attempts.json");
 
@@ -15,7 +15,7 @@ function isAttempt(v: unknown): v is Attempt {
   const t = v as Partial<Attempt>;
   return (
     typeof t.startSha === "string" &&
-    OUTCOMES.includes(String(t.outcome)) &&
+    OUTCOMES.has(String(t.outcome)) &&
     (t.pushedSha === undefined || typeof t.pushedSha === "string") &&
     // The page prints these and the count rests on them, so an entry without them is not an attempt.
     typeof t.at === "number" &&
@@ -56,7 +56,7 @@ export function chain(attempts: Attempt[], headSha: string): Attempt[] {
   const out: Attempt[] = [];
   let expected = headSha;
   for (let i = attempts.length - 1; i >= 0; i--) {
-    const attempt = attempts[i]!;
+    const attempt = attempts[i];
     if ((attempt.pushedSha ?? attempt.startSha) !== expected) break;
     out.unshift(attempt);
     expected = attempt.startSha;

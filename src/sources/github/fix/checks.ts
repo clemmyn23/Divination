@@ -14,15 +14,15 @@ export interface FailingCheck {
   url?: string;
 }
 
-const FAILED_STATUSES = ["failure", "error"];
-const FAILED_RUNS = ["failure", "timed_out", "cancelled"];
+const FAILED_STATUSES = new Set(["failure", "error"]);
+const FAILED_RUNS = new Set(["failure", "timed_out", "cancelled"]);
 
 /** The head commit's failing checks: commit statuses first, then check runs, each in the order given. */
 export function failingChecks(runs: CheckRun[], combined: CombinedStatus): FailingCheck[] {
   const named = (name: string | undefined, url: string | null | undefined): FailingCheck => ({ name: name || "a check", ...(url ? { url } : {}) });
   return [
-    ...(combined.statuses ?? []).filter((s) => FAILED_STATUSES.includes(s.state)).map((s) => named(s.context, s.target_url)),
-    ...runs.filter((r) => FAILED_RUNS.includes(r.conclusion ?? "")).map((r) => named(r.name, undefined)),
+    ...(combined.statuses ?? []).filter((s) => FAILED_STATUSES.has(s.state)).map((s) => named(s.context, s.target_url)),
+    ...runs.filter((r) => FAILED_RUNS.has(r.conclusion ?? "")).map((r) => named(r.name, undefined)),
   ];
 }
 

@@ -54,7 +54,7 @@ const json = async (r: ReturnType<typeof req>) => {
 test("the page is served with the token filled in", async () => {
   const res = await app.handle(req("GET", "/"));
   assert.equal(res.status, 200);
-  assert.match(res.headers["content-type"]!, /^text\/html/);
+  assert.match(res.headers["content-type"], /^text\/html/);
   assert.ok(res.body.includes('content="tok"'));
   assert.ok(!res.body.includes("__DIVINATION_TOKEN__"));
   assert.ok(existsSync(ctx.paths.site)); // rendered on first request
@@ -63,8 +63,8 @@ test("the page is served with the token filled in", async () => {
 test("the page is never cached and may load nothing from elsewhere", async () => {
   const res = await app.handle(req("GET", "/"));
   assert.equal(res.headers["cache-control"], "no-store");
-  assert.match(res.headers["content-security-policy"]!, /default-src 'none'/);
-  assert.match(res.headers["content-security-policy"]!, /connect-src 'self'/);
+  assert.match(res.headers["content-security-policy"], /default-src 'none'/);
+  assert.match(res.headers["content-security-policy"], /connect-src 'self'/);
 });
 
 test("requests from another host name are refused", async () => {
@@ -88,7 +88,7 @@ test("posts without the token are refused and do nothing", async () => {
 test("status reports the timer, the page and the jobs", async () => {
   const { status, body } = await json(req("GET", "/api/status"));
   assert.equal(status, 200);
-  assert.deepEqual(Object.keys(body).sort(), ["feeds", "fix", "job", "lastJob", "live", "nextTickAt", "renderedAt", "sources", "startedAt"]);
+  assert.deepEqual(Object.keys(body).toSorted(), ["feeds", "fix", "job", "lastJob", "live", "nextTickAt", "renderedAt", "sources", "startedAt"]);
   assert.deepEqual(body.sources.map((x: { id: string; title: string; state: string }) => [x.id, x.title, x.state]), [["fake", "Fake", "ok"]]);
   assert.equal(body.startedAt, ctx.now());
   assert.deepEqual([body.live, body.nextTickAt, body.job, body.lastJob, body.fix], [true, null, null, null, null]);
@@ -195,8 +195,8 @@ test("a refresh shows each source's progress in status and leaves a story in the
   const texts = log.body.lines.map((l: { text: string }) => l.text);
   assert.equal(texts[0], "Refresh started (Refresh now)");
   assert.ok(texts.includes("Fake: reading…"));
-  assert.ok(texts.some((t: string) => /^Fake: ok in /.test(t)));
-  assert.ok(texts.some((t: string) => /^Refresh finished in /.test(t)));
+  assert.ok(texts.some((t: string) => t.startsWith('Fake: ok in ')));
+  assert.ok(texts.some((t: string) => t.startsWith('Refresh finished in ')));
   assert.ok(log.body.lines.every((l: { at: number; level: string }) => typeof l.at === "number" && ["info", "error"].includes(l.level)));
 });
 
@@ -242,14 +242,14 @@ test("the page is drawn afresh for each visit, without touching the page file", 
 
 test("the page refuses to be framed and allows only the one script it carries", async () => {
   const res = await app.handle(req("GET", "/"));
-  const policy = res.headers["content-security-policy"]!;
+  const policy = res.headers["content-security-policy"];
   assert.match(policy, /frame-ancestors 'none'/);
   assert.equal(res.headers["x-frame-options"], "DENY");
 
   assert.ok(!/script-src[^;]*'unsafe-inline'/.test(policy));
-  const scripts = [...res.body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]!);
+  const scripts = [...res.body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.equal(scripts.length, 1);
-  const hash = createHash("sha256").update(scripts[0]!).digest("base64");
+  const hash = createHash("sha256").update(scripts[0]).digest("base64");
   assert.ok(policy.includes(`script-src 'sha256-${hash}'`), policy);
 });
 
@@ -278,16 +278,16 @@ test("the activity stream sends what has happened so far, then each new line as 
   const written: string[] = [];
   const stop = res.stream!((chunk) => written.push(chunk));
   const backlog = sse(written);
-  assert.equal(backlog[0]!.event, "line");
-  assert.equal(backlog[0]!.data.text, "Asked for fake-enricher on a (1 item)");
-  assert.equal(backlog[0]!.id, String(backlog[0]!.data.id));
+  assert.equal(backlog[0].event, "line");
+  assert.equal(backlog[0].data.text, "Asked for fake-enricher on a (1 item)");
+  assert.equal(backlog[0].id, String(backlog[0].data.id));
 
   const before = written.length;
   await json(req("POST", "/api/tick"));
   await settle();
   const fresh = sse(written.slice(before));
-  assert.equal(fresh[0]!.data.text, "Refresh started (Refresh now)");
-  assert.ok(fresh.some((e) => /^Refresh finished in /.test(e.data.text)));
+  assert.equal(fresh[0].data.text, "Refresh started (Refresh now)");
+  assert.ok(fresh.some((e) => e.data.text.startsWith('Refresh finished in ')));
 
   stop();
   const after = written.length;
@@ -305,7 +305,7 @@ test("a page that reconnects is sent only what it has not seen", async () => {
   assert.ok(seen.length >= 3);
 
   const rest: string[] = [];
-  (await app.handle(req("GET", "/api/activity/stream", { headers: { "last-event-id": seen[1]!.id! } }))).stream!((chunk) => rest.push(chunk))();
+  (await app.handle(req("GET", "/api/activity/stream", { headers: { "last-event-id": seen[1].id! } }))).stream!((chunk) => rest.push(chunk))();
   assert.deepEqual(sse(rest), seen.slice(2));
 });
 
@@ -357,7 +357,7 @@ test("Refresh now asks Claude for a hand-fed source after its plain refresh; the
   await settle();
   assert.equal(f.asked(), 1);
   const log = JSON.parse((await f.app.handle(req("GET", "/api/activity"))).body).lines.map((l: { text: string }) => l.text);
-  assert.ok(log.findIndex((t: string) => /^Refresh finished/.test(t)) < log.indexOf("Fake: asking Claude to read it…"));
+  assert.ok(log.findIndex((t: string) => t.startsWith('Refresh finished')) < log.indexOf("Fake: asking Claude to read it…"));
   assert.equal(JSON.parse((await f.app.handle(req("GET", "/api/status"))).body).lastJob.ok, true);
 
   await f.app.handle(req("POST", "/api/live", { body: '{"on":true}' }));
@@ -393,7 +393,7 @@ test("with an interval set, the timer has Claude read that source after its plai
   await settle();
   assert.equal(f.asked(), 1);
   const log = JSON.parse((await f.app.handle(req("GET", "/api/activity"))).body).lines.map((l: { text: string }) => l.text);
-  assert.ok(log.findIndex((t: string) => /^Refresh finished/.test(t)) < log.indexOf("Fake: asking Claude to read it…"));
+  assert.ok(log.findIndex((t: string) => t.startsWith('Refresh finished')) < log.indexOf("Fake: asking Claude to read it…"));
   assert.equal(JSON.parse((await f.app.handle(req("GET", "/api/status"))).body).lastJob.ok, true);
 
   timers.fire(); // the next tick, with no time gone by

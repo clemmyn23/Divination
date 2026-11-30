@@ -114,7 +114,7 @@ function character(name: string): string | undefined {
   const tone = SKIN_TONE.exec(name);
   if (tone) return SKIN_TONES[Number(tone[1]) - 2];
   const flag = FLAG.exec(name);
-  if (flag) return [...flag[1]!].map((letter) => String.fromCodePoint(FLAG_A + letter.charCodeAt(0) - 97)).join("");
+  if (flag) return Array.from(flag[1], (letter) => String.fromCodePoint(FLAG_A + letter.charCodeAt(0) - 97)).join("");
   return undefined;
 }
 

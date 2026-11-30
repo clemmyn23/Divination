@@ -37,7 +37,7 @@ export function rightLines(patch: string | undefined): Map<number, number> {
 export function lineRange(text: string): { start: number; end: number } | undefined {
   const numbers = (text.match(/\d+/g) ?? []).map(Number).filter((n) => Number.isSafeInteger(n) && n > 0);
   if (numbers.length === 0) return undefined;
-  const first = numbers[0]!;
+  const first = numbers[0];
   const last = numbers.at(-1)!;
   return { start: Math.min(first, last), end: Math.max(first, last) };
 }

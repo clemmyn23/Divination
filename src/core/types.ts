@@ -257,9 +257,9 @@ export interface Context {
   root: string;
   config: Config;
   paths: Paths;
-  now(): number;
+  now: () => number;
   http: Http;
   exec: Exec;
   secrets: Secrets;
-  log(event: string, fields?: object): void;
+  log: (event: string, fields?: object) => void;
 }

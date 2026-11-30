@@ -46,8 +46,8 @@ test("items are the shown threads long enough to be worth it, keyed by thread an
   const { ctx } = withAnswer({});
   const items = slackSummary.items(DATA, ctx);
   assert.deepEqual(items.map((i) => i.key), ["C1:1.000100", "C1:4.000100"]);
-  assert.equal(items[0]!.hash, hashOf(DATA.threads[0]!.text)); // a thread that grows is summarised again
-  assert.deepEqual(items[0]!.input, { text: DATA.threads[0]!.text });
+  assert.equal(items[0].hash, hashOf(DATA.threads[0].text)); // a thread that grows is summarised again
+  assert.deepEqual(items[0].input, { text: DATA.threads[0].text });
 });
 
 test("all threads are summarised in one call, on the configured model, with no tools", async () => {
@@ -56,7 +56,7 @@ test("all threads are summarised in one call, on the configured model, with no t
   assert.deepEqual(out, { "C1:1.000100": "Sam asked; Ana answered.", "C1:4.000100": "Waiting on you." });
 
   assert.equal(exec.calls.length, 1);
-  const args = exec.calls[0]!;
+  const args = exec.calls[0];
   assert.equal(args[args.indexOf("--model") + 1], "haiku");
   assert.ok(!args.includes("--allowedTools"));
   assert.ok(args.includes("--strict-mcp-config"));

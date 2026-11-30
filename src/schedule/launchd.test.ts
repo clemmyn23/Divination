@@ -90,6 +90,6 @@ test("status says whether the agent is loaded, and usage is shown for anything e
   } finally {
     out.restore();
   }
-  assert.ok(out.lines[0]!.includes("not loaded"));
+  assert.ok(out.lines[0].includes("not loaded"));
   assert.ok(out.lines.some((l) => l.includes("Usage: divination schedule")));
 });

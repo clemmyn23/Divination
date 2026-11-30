@@ -9,11 +9,11 @@ import { findSignal, reviewPosts } from "./slack-signal.ts";
 import type { CheckRun, Ci, CombinedStatus, Facts, GithubData, MyFacts, MyPull, PullRequest, QueueHit } from "./types.ts";
 
 const AT_ONCE = 5;
-const FAILED_RUNS = ["failure", "timed_out", "cancelled"];
+const FAILED_RUNS = new Set(["failure", "timed_out", "cancelled"]);
 
 /** One CI word from a commit's check runs and its combined status. */
 export function ciState(runs: CheckRun[], combined: CombinedStatus): Ci {
-  if (runs.some((r) => FAILED_RUNS.includes(r.conclusion ?? ""))) return "fail";
+  if (runs.some((r) => FAILED_RUNS.has(r.conclusion ?? ""))) return "fail";
   if (combined.state === "failure" || combined.state === "error") return "fail";
   if (runs.some((r) => r.status !== "completed")) return "pending";
   if (combined.state === "pending" && combined.total_count > 0) return "pending";

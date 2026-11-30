@@ -149,7 +149,7 @@ function watchStream(log: Context["log"], quiet = false): (chunk: string) => voi
     buffer = lines.pop() ?? ""; // a chunk can end in the middle of a line
     for (const line of lines) {
       const event = parseJson(line);
-      if (typeof event === "object" && event !== null) onEvent(event as CliEvent);
+      if (typeof event === "object" && event !== null) onEvent(event);
     }
   };
 }
@@ -161,7 +161,7 @@ function resultOf(stdout: string): CliOutput | undefined {
   if (isObject(whole)) return whole;
   const lines = stdout.split("\n");
   for (let i = lines.length - 1; i >= 0; i--) {
-    const event = parseJson(lines[i]!);
+    const event = parseJson(lines[i]);
     if (isObject(event) && event.type === "result") return event;
   }
   return undefined;
@@ -206,7 +206,7 @@ async function listServers(ctx: Context, shutOut: string[]): Promise<string[] | 
 async function serversToShutOut(ctx: Context, tools: string[]): Promise<string[]> {
   // A tool is named mcp__<server>__<tool>, with the server's name spelt in letters, digits, _ and -.
   const wanted = (server: string) => tools.some((tool) => tool.startsWith(`mcp__${server.replace(/[^a-zA-Z0-9_-]/g, "_")}__`));
-  const key = `${ctx.root}\n${[...tools].sort().join(" ")}`;
+  const key = `${ctx.root}\n${[...tools].toSorted().join(" ")}`;
   const known = shutOutCache.get(key);
   if (known && ctx.now() - known.at < HOUR) return known.names;
 
@@ -243,7 +243,7 @@ function whyItFailed(out: CliOutput | undefined, res: { code: number; stderr: st
 /** JSON from a model's text answer, which may be wrapped in a code fence. */
 function jsonFromText(text: string): unknown {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  return parseJson((fenced ? fenced[1]! : text).trim());
+  return parseJson((fenced ? fenced[1] : text).trim());
 }
 
 /**
@@ -284,7 +284,7 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
   ];
   // Only the built-in tools the prompt names exist for the run ("" means none at all), so
   // text in a PR or a thread cannot talk it into reading local files.
-  const builtIn = [...new Set((req.allowedTools ?? []).map((tool) => tool.split("(")[0]!).filter((name) => !name.startsWith("mcp__")))];
+  const builtIn = [...new Set((req.allowedTools ?? []).map((tool) => tool.split("(")[0]).filter((name) => !name.startsWith("mcp__")))];
   args.push("--tools", builtIn.join(","));
 
   // Logged for the page's activity view: what was asked of which model, how long it took,

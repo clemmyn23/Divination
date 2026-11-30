@@ -64,6 +64,7 @@ function isKnownZone(tz: string): boolean {
   let known = zoneKnown.get(tz);
   if (known === undefined) {
     try {
+      // oxlint-disable-next-line no-new -- made only to learn whether the zone is known.
       new Intl.DateTimeFormat("en-US", { timeZone: tz });
       known = true;
     } catch {
