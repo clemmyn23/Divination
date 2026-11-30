@@ -1,6 +1,8 @@
 // The whole page as one JSON value: what the components draw. Every decision about what
 // is on the page is made here, on the server; a component only draws what it is given.
 
+import { isDone } from "../core/pipeline/done.ts";
+import { isOld } from "../core/pipeline/old.ts";
 import { isClaudeFed, timerMinutes, transportOf } from "../core/pipeline/reads.ts";
 import { readEnvelope } from "../core/pipeline/sources.ts";
 import type { AttentionItem, Envelope, PanelModel, Source, View } from "../core/pipeline/types.ts";
@@ -8,8 +10,6 @@ import { buildView } from "../core/pipeline/view.ts";
 import type { Context } from "../core/platform/types.ts";
 import { errorMessage } from "../core/util/text.ts";
 import { hhmm } from "../core/util/time.ts";
-import { isDone } from "./done.ts";
-import { isOld } from "./old.ts";
 
 export interface PageEntry {
   source: Source<any>;

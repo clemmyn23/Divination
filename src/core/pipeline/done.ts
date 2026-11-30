@@ -2,6 +2,7 @@ import { join } from "node:path";
 
 import { readJson, writeJson } from "../platform/store.ts";
 import type { Context } from "../platform/types.ts";
+import type { View } from "./types.ts";
 
 /** The longest key a done mark may have. */
 export const DONE_KEY_MAX = 400;
@@ -36,4 +37,9 @@ export function setDone(ctx: Context, key: string, done: boolean): void {
   }
   if (done) marks[key] = now;
   writeJson(donePath(ctx), marks);
+}
+
+/** True when the line with this key has been ticked off. */
+export function isDone(key: string | undefined, view: View): boolean {
+  return key !== undefined && Object.hasOwn(view.done, key);
 }
