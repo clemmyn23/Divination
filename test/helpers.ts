@@ -144,9 +144,7 @@ function isWithHeaders(v: unknown): v is { $data: unknown; $headers: Record<stri
  * starts with. A function value is called with the URL. An unknown URL throws.
  * An answer that is an Error is thrown; `{ $data, $headers }` sets response headers.
  */
-export function fakeHttp(
-  routes: Record<string, unknown | ((url: string) => unknown)>,
-): Http & {
+export function fakeHttp(routes: Record<string, unknown | ((url: string) => unknown)>): Http & {
   calls: string[];
   sent: { url: string; method: string; headers?: Record<string, string>; body?: string }[];
 } {

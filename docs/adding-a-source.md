@@ -51,7 +51,7 @@ src/sources/calendar/
   terrain.ts      drawing helpers
   panel.ts        panels()
   index.ts        the Source object: doctor, collect, validate, attention
-  *.test.ts       a test file beside each file
+  __test__/       a test file for each file above
 test/fixtures/calendar/
   sample.ics      invented data in the service's real shape
 ```
