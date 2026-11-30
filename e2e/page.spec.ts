@@ -10,7 +10,7 @@ test("the sample page is drawn before any script runs", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Needs you" })).toBeVisible();
+  await expect(page.locator("#attention h2")).toHaveText("Needs you");
   await expect(page.getByRole("heading", { name: "Review queue" })).toBeVisible();
   await expect(page.locator("#needs-you")).toContainText("need");
   await context.close();
@@ -76,7 +76,7 @@ test("closing a dialog with its button or with Escape takes it out of the addres
 
 test("an address that names no real dialog still opens the page", async ({ page }) => {
   await page.goto("/?dialog=nonsense&review=" + "x".repeat(400));
-  await expect(page.getByRole("heading", { name: "Needs you" })).toBeVisible();
+  await expect(page.locator("#attention h2")).toHaveText("Needs you");
 });
 
 test("the theme button cycles, and the choice is in force before the next load draws anything", async ({
