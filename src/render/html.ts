@@ -1,3 +1,7 @@
+import { safeUrl } from "../shared/url.ts";
+
+export { safeUrl };
+
 const ENTITIES: Record<string, string> = {
   "&": "&amp;",
   "<": "&lt;",
@@ -16,18 +20,6 @@ export function esc(s: unknown): string {
 /** Someone's name on a line of small print, in bold so it can be found at a glance. */
 export function who(name: string): string {
   return `<strong class="who">${esc(name)}</strong>`;
-}
-
-/** A link that opens a channel or a message in the Slack app. Nothing else with that scheme is let through. */
-const SLACK_APP =
-  /^slack:\/\/channel\?team=[A-Z0-9]+&id=[A-Z0-9]+(&message=\d+\.\d+)?(&thread_ts=\d+\.\d+)?$/;
-
-/** The URL if it is a plain `https://` address or a Slack app link, otherwise undefined. */
-export function safeUrl(u: unknown): string | undefined {
-  if (typeof u !== "string") return undefined;
-  if (SLACK_APP.test(u)) return u;
-  if (!u.startsWith("https://") || u.length <= "https://".length) return undefined;
-  return u;
 }
 
 /**
