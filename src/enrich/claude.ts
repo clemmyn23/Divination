@@ -375,6 +375,10 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     "--settings",
     JSON.stringify({
       disableAllHooks: true,
+      // This machine's Claude settings may set a PATH of their own, and one with no
+      // Homebrew in it leaves a review unable to find `gh`. Settings given to a run win
+      // over the machine's, so the run looks for programs where the dashboard itself does.
+      ...(process.env.PATH ? { env: { PATH: process.env.PATH } } : {}),
       ...(shutOut.length > 0
         ? { deniedMcpServers: shutOut.map((serverName) => ({ serverName })) }
         : {}),
