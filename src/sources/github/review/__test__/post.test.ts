@@ -3,8 +3,8 @@ import { test } from "node:test";
 
 import { HOST } from "../../../../../test/fixtures/github/api.ts";
 import { contextWith } from "../../../../../test/helpers.ts";
-import { readDone } from "../../../../core/done.ts";
-import { cachePut, hashOf } from "../../../../enrich/cache.ts";
+import { readDone } from "../../../../core/pipeline/done.ts";
+import { cachePut, hashOf } from "../../../../core/platform/cache.ts";
 import type { Github, NewReview } from "../../client.ts";
 import { type PostRequest, Refusal, parsePost, postReview, postedKey } from "../post.ts";
 

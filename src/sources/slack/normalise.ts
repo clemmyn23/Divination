@@ -1,4 +1,4 @@
-import type { Config } from "../../core/types.ts";
+import type { Config } from "../../core/config/types.ts";
 import type { SlackConversation, SlackMessage, SlackThread } from "./types.ts";
 
 const EXCERPT_MAX = 200;

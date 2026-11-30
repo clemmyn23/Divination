@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { contextWith, fakeExec, tempRoot } from "../../../test/helpers.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { claudeCheck, runClaude } from "../claude.ts";
 
 const fixture = (name: string) =>

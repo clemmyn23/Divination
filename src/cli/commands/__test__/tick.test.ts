@@ -11,7 +11,8 @@ import {
   fakeSource,
   sourceWith,
 } from "../../../../test/helpers.ts";
-import type { Context, EnrichItem, Source } from "../../../core/types.ts";
+import type { EnrichItem, Source } from "../../../core/pipeline/types.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import { tick, tickCommand } from "../tick.ts";
 
 let ctx: Context;

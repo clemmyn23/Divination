@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
-import { endOfDay, isoDate, startOfDay } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { endOfDay, isoDate, startOfDay } from "../../core/util/time.ts";
 import { runClaude } from "../../enrich/claude.ts";
 
 // The calendar read that Refresh now can start: the same prompt as `/calendar-read`, run

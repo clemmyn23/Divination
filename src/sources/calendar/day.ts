@@ -1,4 +1,4 @@
-import { endOfDay, hhmm } from "../../core/time.ts";
+import { endOfDay, hhmm } from "../../core/util/time.ts";
 import { toEpoch, zoneOf } from "./ics.ts";
 import { isSupported, occurrenceOn, untilOf } from "./recur.ts";
 import type { CalEvent, DayClass, RawEvent } from "./types.ts";

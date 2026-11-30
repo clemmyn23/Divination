@@ -1,9 +1,11 @@
 import { appendFileSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { collectAll, enabledSources } from "../../core/pipeline.ts";
-import { withinActiveHours } from "../../core/time.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { collectAll } from "../../core/pipeline/collect.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { withinActiveHours } from "../../core/util/time.ts";
 import { renderSite } from "../../render/site.ts";
 import type { Command } from "../main.ts";
 

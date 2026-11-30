@@ -4,9 +4,9 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { NOW, contextWith, fakeExec, fakeHttp, view } from "../../../../test/helpers.ts";
-import { HttpError } from "../../../core/http.ts";
-import { collectSource } from "../../../core/pipeline.ts";
-import type { Secrets } from "../../../core/types.ts";
+import { collectSource } from "../../../core/pipeline/collect.ts";
+import { HttpError } from "../../../core/platform/http.ts";
+import type { Secrets } from "../../../core/platform/types.ts";
 import { calendar } from "../index.ts";
 import type { CalEvent, CalendarData } from "../types.ts";
 

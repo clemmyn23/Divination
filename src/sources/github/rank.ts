@@ -1,4 +1,4 @@
-import type { Config } from "../../core/types.ts";
+import type { Config } from "../../core/config/types.ts";
 import type { Bucket, PullRequest, Rank } from "./types.ts";
 
 type Rules = Config["github"]["rank"];

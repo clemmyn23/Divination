@@ -1,4 +1,4 @@
-import type { Config } from "./types.ts";
+import type { Config } from "../config/types.ts";
 
 export interface ZonedParts {
   year: number;

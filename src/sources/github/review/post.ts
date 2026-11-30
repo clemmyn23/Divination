@@ -1,6 +1,6 @@
-import { setDone } from "../../../core/done.ts";
-import type { Context } from "../../../core/types.ts";
-import { cacheGet, hashOf } from "../../../enrich/cache.ts";
+import { setDone } from "../../../core/pipeline/done.ts";
+import { cacheGet, hashOf } from "../../../core/platform/cache.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import { type Github, type ReviewComment, createGithub } from "../client.ts";
 import { place, reviewBody, rightLines } from "./anchor.ts";
 

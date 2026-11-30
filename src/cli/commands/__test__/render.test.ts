@@ -4,7 +4,8 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 import { NOW, captureLog, contextWith, fakeSource } from "../../../../test/helpers.ts";
-import { buildView, collectSource } from "../../../core/pipeline.ts";
+import { collectSource } from "../../../core/pipeline/collect.ts";
+import { buildView } from "../../../core/pipeline/view.ts";
 import { renderCommand } from "../render.ts";
 
 const source = fakeSource({

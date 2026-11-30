@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NOW, contextWith } from "../../../test/helpers.ts";
+import { NOW, contextWith } from "../../../../test/helpers.ts";
+import { readJson, writeJson } from "../../platform/store.ts";
 import { readDone, setDone } from "../done.ts";
-import { buildView } from "../pipeline.ts";
-import { readJson, writeJson } from "../store.ts";
+import { buildView } from "../view.ts";
 
 test("nothing is done at first, and a mark is remembered with when it was made", () => {
   const ctx = contextWith();

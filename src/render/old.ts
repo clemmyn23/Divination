@@ -1,4 +1,4 @@
-import type { View } from "../core/types.ts";
+import type { View } from "../core/pipeline/types.ts";
 
 const DAY = 86_400_000;
 

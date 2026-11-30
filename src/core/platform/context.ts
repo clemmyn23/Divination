@@ -1,11 +1,11 @@
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { loadConfig } from "./config.ts";
+import { loadConfig } from "../config/load.ts";
+import { createSecrets } from "../secrets/secrets.ts";
 import { realExec } from "./exec.ts";
 import { createHttp } from "./http.ts";
 import { createPaths } from "./paths.ts";
-import { createSecrets } from "./secrets.ts";
 import type { Context } from "./types.ts";
 
 /** Build what every stage receives. Anything in `overrides` replaces the real service. */

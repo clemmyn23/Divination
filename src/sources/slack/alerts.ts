@@ -1,4 +1,4 @@
-import type { Config } from "../../core/types.ts";
+import type { Config } from "../../core/config/types.ts";
 import { cut, permalink, plainText } from "./normalise.ts";
 import type { AlertCount, SlackMessage } from "./types.ts";
 

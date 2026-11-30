@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { storeFor } from "../../../core/secret-store.ts";
+import { storeFor } from "../../../core/secrets/secret-store.ts";
 import { secretCommand } from "../secret.ts";
 
 const MAC = storeFor("darwin");

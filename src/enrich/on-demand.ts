@@ -1,6 +1,7 @@
-import { readEnvelope } from "../core/pipeline.ts";
-import type { Context, Source } from "../core/types.ts";
-import { cacheGet, cachePut } from "./cache.ts";
+import { readEnvelope } from "../core/pipeline/sources.ts";
+import type { Source } from "../core/pipeline/types.ts";
+import { cacheGet, cachePut } from "../core/platform/cache.ts";
+import type { Context } from "../core/platform/types.ts";
 
 /**
  * Run one enricher because someone asked for it: a button on the page, or the `enrich`

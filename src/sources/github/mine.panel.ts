@@ -1,4 +1,4 @@
-import type { Panel, View } from "../../core/types.ts";
+import type { Panel, View } from "../../core/pipeline/types.ts";
 import { doneAccordion, isDone, tick } from "../../render/done.ts";
 import { fold } from "../../render/fold.ts";
 import { esc, link } from "../../render/html.ts";

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
-import { readJson, writeJson } from "./store.ts";
-import type { Context } from "./types.ts";
+import { readJson, writeJson } from "../platform/store.ts";
+import type { Context } from "../platform/types.ts";
 
 /** The longest key a done mark may have. */
 export const DONE_KEY_MAX = 400;

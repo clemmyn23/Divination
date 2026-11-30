@@ -4,8 +4,8 @@ import { beforeEach, test } from "node:test";
 
 import { API, SLACK_LOCAL, slackRoutes } from "../../../../test/fixtures/slack/api.ts";
 import { NOW, contextWith, fakeHttp } from "../../../../test/helpers.ts";
-import { readJson } from "../../../core/store.ts";
-import type { Context, Secrets } from "../../../core/types.ts";
+import { readJson } from "../../../core/platform/store.ts";
+import type { Context, Secrets } from "../../../core/platform/types.ts";
 import { createSlack } from "../client.ts";
 import { collectSlack } from "../collect.ts";
 import { slack } from "../index.ts";

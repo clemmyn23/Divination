@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fakeExec } from "../../../test/helpers.ts";
+import { fakeExec } from "../../../../test/helpers.ts";
 import { storeFor } from "../secret-store.ts";
 import { createSecrets } from "../secrets.ts";
 

@@ -5,8 +5,8 @@ import { test } from "node:test";
 
 import { BASE, HOST, githubRoutes } from "../../../../test/fixtures/github/api.ts";
 import { contextWith, fakeExec, fakeHttp } from "../../../../test/helpers.ts";
-import { writeJson } from "../../../core/store.ts";
-import type { Secrets } from "../../../core/types.ts";
+import { writeJson } from "../../../core/platform/store.ts";
+import type { Secrets } from "../../../core/platform/types.ts";
 import type { SlackMessage } from "../../slack/types.ts";
 import { collectGithub } from "../collect.ts";
 import { findSignal } from "../slack-signal.ts";

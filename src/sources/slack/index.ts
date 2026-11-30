@@ -1,6 +1,7 @@
-import { claudeReadsUnasked } from "../../core/pipeline.ts";
-import { readDropped } from "../../core/store.ts";
-import type { Check, Context, Source } from "../../core/types.ts";
+import { claudeReadsUnasked } from "../../core/pipeline/reads.ts";
+import type { Check, Source } from "../../core/pipeline/types.ts";
+import { readDropped } from "../../core/platform/store.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { claudeCheck } from "../../enrich/claude.ts";
 import { createSlack } from "./client.ts";
 import { collectSlack } from "./collect.ts";

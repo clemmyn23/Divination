@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { NOW, contextWith, fakeTimers } from "../../../test/helpers.ts";
-import { readJson } from "../../core/store.ts";
+import { readJson } from "../../core/platform/store.ts";
 import { createLive } from "../live.ts";
 
 test("start ticks now and every 15 minutes; pause stops; the choice is saved", () => {

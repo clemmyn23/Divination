@@ -1,5 +1,5 @@
-import { readDropped } from "../../core/store.ts";
-import type { Context } from "../../core/types.ts";
+import { readDropped } from "../../core/platform/store.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { createSlack } from "../slack/client.ts";
 import { permalink } from "../slack/normalise.ts";
 import type { SlackMessage } from "../slack/types.ts";

@@ -3,21 +3,18 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { loadConfig } from "../src/core/config.ts";
-import { createContext } from "../src/core/context.ts";
-import { createSecrets } from "../src/core/secrets.ts";
-import { writeJson } from "../src/core/store.ts";
+import { loadConfig } from "../src/core/config/load.ts";
 import type {
   AttentionItem,
-  Context,
   Enricher,
   Envelope,
-  Exec,
-  Http,
-  HttpInit,
   Source,
   View,
-} from "../src/core/types.ts";
+} from "../src/core/pipeline/types.ts";
+import { createContext } from "../src/core/platform/context.ts";
+import { writeJson } from "../src/core/platform/store.ts";
+import type { Context, Exec, Http, HttpInit } from "../src/core/platform/types.ts";
+import { createSecrets } from "../src/core/secrets/secrets.ts";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 

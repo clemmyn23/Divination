@@ -1,4 +1,4 @@
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import type { CheckRun, CombinedStatus, QueueHit, TimelineEvent } from "./types.ts";
 
 const MAX_FILES = 300;

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
-import { readJson, writeJson } from "../core/store.ts";
-import type { Context } from "../core/types.ts";
+import { readJson, writeJson } from "./store.ts";
+import type { Context } from "./types.ts";
 
 const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 

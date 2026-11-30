@@ -1,6 +1,6 @@
-import { when } from "../../core/time.ts";
-import type { Panel, View } from "../../core/types.ts";
-import { hashOf } from "../../enrich/cache.ts";
+import type { Panel, View } from "../../core/pipeline/types.ts";
+import { hashOf } from "../../core/platform/cache.ts";
+import { when } from "../../core/util/time.ts";
 import { doneAccordion, isDone, tick } from "../../render/done.ts";
 import { fold } from "../../render/fold.ts";
 import { esc, link, who } from "../../render/html.ts";

@@ -1,9 +1,11 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
-import { collectSource, isClaudeFed, timerMinutes } from "../core/pipeline.ts";
-import { readJson, writeJson } from "../core/store.ts";
-import type { Context, Source } from "../core/types.ts";
+import { collectSource } from "../core/pipeline/collect.ts";
+import { isClaudeFed, timerMinutes } from "../core/pipeline/reads.ts";
+import type { Source } from "../core/pipeline/types.ts";
+import { readJson, writeJson } from "../core/platform/store.ts";
+import type { Context } from "../core/platform/types.ts";
 import { renderSite } from "../render/site.ts";
 
 const MINUTE = 60_000;

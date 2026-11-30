@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 
-import { type SecretStore, isSecretName, storeFor } from "../../core/secret-store.ts";
+import { type SecretStore, isSecretName, storeFor } from "../../core/secrets/secret-store.ts";
 import type { Command } from "../main.ts";
 
 /** Runs a program attached to this terminal and resolves with its exit code. */

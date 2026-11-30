@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
-import { readJson, writeJson } from "../core/store.ts";
-import type { Context } from "../core/types.ts";
+import { readJson, writeJson } from "../core/platform/store.ts";
+import type { Context } from "../core/platform/types.ts";
 
 export interface Timers {
   setInterval: typeof setInterval;

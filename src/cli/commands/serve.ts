@@ -3,8 +3,9 @@ import { randomBytes } from "node:crypto";
 import { existsSync, watch } from "node:fs";
 import { join } from "node:path";
 
-import { enabledSources } from "../../core/pipeline.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { renderSite } from "../../render/site.ts";
 import type { Timers } from "../../server/live.ts";
 import { createApp, listen } from "../../server/server.ts";

@@ -1,7 +1,9 @@
 import { dirname, join } from "node:path";
 
-import { buildView, enabledSources } from "../../core/pipeline.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import { buildView } from "../../core/pipeline/view.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { type PageEntry, renderPage } from "../../render/page.ts";
 import { renderSite, writePage } from "../../render/site.ts";
 import type { Command } from "../main.ts";

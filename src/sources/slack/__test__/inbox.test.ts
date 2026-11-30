@@ -5,8 +5,8 @@ import { test } from "node:test";
 
 import { SLACK_LOCAL } from "../../../../test/fixtures/slack/api.ts";
 import { NOW, contextWith, fakeExec, view } from "../../../../test/helpers.ts";
-import { collectSource } from "../../../core/pipeline.ts";
-import { writeJson } from "../../../core/store.ts";
+import { collectSource } from "../../../core/pipeline/collect.ts";
+import { writeJson } from "../../../core/platform/store.ts";
 import { fromInbox, sweepPlan } from "../inbox.ts";
 import { slack } from "../index.ts";
 

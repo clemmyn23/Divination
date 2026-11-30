@@ -12,9 +12,10 @@ import {
   settle,
   sourceWith,
 } from "../../../test/helpers.ts";
-import { readDone } from "../../core/done.ts";
-import { HttpError } from "../../core/http.ts";
-import type { Context, EnrichItem, Enricher } from "../../core/types.ts";
+import { readDone } from "../../core/pipeline/done.ts";
+import type { EnrichItem, Enricher } from "../../core/pipeline/types.ts";
+import { HttpError } from "../../core/platform/http.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { type PostRequest, type PostResult, Refusal } from "../../sources/github/review/post.ts";
 import { createApp } from "../server.ts";
 

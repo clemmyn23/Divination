@@ -4,8 +4,8 @@ import { dirname } from "node:path";
 import { test } from "node:test";
 
 import { contextWith, view } from "../../../../test/helpers.ts";
-import { collectSource } from "../../../core/pipeline.ts";
-import { writeJson } from "../../../core/store.ts";
+import { collectSource } from "../../../core/pipeline/collect.ts";
+import { writeJson } from "../../../core/platform/store.ts";
 import { fromInbox } from "../inbox.ts";
 import { calendar } from "../index.ts";
 

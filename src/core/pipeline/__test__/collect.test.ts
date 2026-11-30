@@ -3,10 +3,9 @@ import { existsSync, mkdirSync, readFileSync, utimesSync, writeFileSync } from "
 import { dirname } from "node:path";
 import { test } from "node:test";
 
-import { NOW, contextWith, fakeSource } from "../../../test/helpers.ts";
-import { ConfigError } from "../config.ts";
-import { collectAll, collectSource, enabledSources, readEnvelope } from "../pipeline.ts";
-import { readJson, writeJson } from "../store.ts";
+import { NOW, contextWith, fakeSource } from "../../../../test/helpers.ts";
+import { readJson, writeJson } from "../../platform/store.ts";
+import { collectAll, collectSource } from "../collect.ts";
 
 test("successful collect writes an ok envelope", async () => {
   const ctx = contextWith();
@@ -130,37 +129,6 @@ test("something thrown that is not an Error still gives a readable message", asy
     ctx,
   );
   assert.equal(env.error, "plain string");
-});
-
-test("a source that was never collected reads as such", () => {
-  const ctx = contextWith();
-  assert.deepEqual(readEnvelope(fakeSource(), ctx), {
-    source: "fake",
-    ok: false,
-    error: "never collected",
-    collectedAt: 0,
-    attemptedAt: 0,
-    data: null,
-  });
-});
-
-test("enabled sources follow the config order", () => {
-  const ctx = contextWith({ sources: ["b", "a"] });
-  const a = fakeSource({ id: "a" });
-  const b = fakeSource({ id: "b" });
-  const c = fakeSource({ id: "c" });
-  assert.deepEqual(
-    enabledSources(ctx.config, [a, b, c]).map((s) => s.id),
-    ["b", "a"],
-  );
-});
-
-test("unknown source id in config is a config error", () => {
-  const ctx = contextWith();
-  assert.throws(
-    () => enabledSources({ ...ctx.config, sources: ["nope"] }, [fakeSource()]),
-    (e: Error) => e instanceof ConfigError && /nope/.test(e.message),
-  );
 });
 
 test("collecting a source is logged when it starts and when it ends, with how long it took", async () => {

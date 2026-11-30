@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { tempRoot } from "../../../test/helpers.ts";
-import { loadConfig } from "../config.ts";
+import { tempRoot } from "../../../../test/helpers.ts";
+import { loadConfig } from "../load.ts";
 
 test("local config merges over defaults", () => {
   const cfg = loadConfig(tempRoot({ tick: { minutes: 5 }, sources: ["github"] }));
@@ -184,7 +184,7 @@ test("a local config that is not a set of settings is refused", () => {
 
 test("the example config in the repo loads over the defaults", () => {
   const example = readFileSync(
-    new URL("../../../config/local.example.yaml", import.meta.url),
+    new URL("../../../../config/local.example.yaml", import.meta.url),
     "utf8",
   );
   const config = loadConfig(tempRoot(example));

@@ -1,4 +1,4 @@
-import { fromZoned } from "../../core/time.ts";
+import { fromZoned } from "../../core/util/time.ts";
 import type { IcsTime, RawEvent } from "./types.ts";
 
 const DAY = 86_400_000;

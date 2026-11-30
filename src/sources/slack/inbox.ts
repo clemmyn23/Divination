@@ -1,5 +1,5 @@
-import { startOfDay } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { startOfDay } from "../../core/util/time.ts";
 import { countAlerts } from "./alerts.ts";
 import { conversationsFromConfig, cut, isMuted, permalink } from "./normalise.ts";
 import type { SlackData, SlackMessage, SlackThread } from "./types.ts";

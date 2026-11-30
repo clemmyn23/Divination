@@ -1,5 +1,6 @@
-import { enabledSources } from "../../core/pipeline.ts";
-import type { Check, Context, Source } from "../../core/types.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Check, Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import type { Command } from "../main.ts";
 
 /** `doctor` asks every enabled source what it needs and whether it has it. */

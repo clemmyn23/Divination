@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import type { Context } from "../../../core/types.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import { runClaude } from "../../../enrich/claude.ts";
 import type { CheckLog } from "./logs.ts";
 

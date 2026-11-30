@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 
 import { contextWith, sourceWith } from "../../../test/helpers.ts";
-import { buildView } from "../../core/pipeline.ts";
-import type { Context, EnrichItem, Enricher, Source } from "../../core/types.ts";
-import { cacheGet, cachePut, hashOf } from "../cache.ts";
+import type { EnrichItem, Enricher, Source } from "../../core/pipeline/types.ts";
+import { buildView } from "../../core/pipeline/view.ts";
+import { cacheGet, cachePut, hashOf } from "../../core/platform/cache.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { enrichOnDemand } from "../on-demand.ts";
 
 let ctx: Context;

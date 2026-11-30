@@ -10,7 +10,7 @@ import {
   githubRoutes,
 } from "../../../../../test/fixtures/github/api.ts";
 import { contextWith, fakeHttp } from "../../../../../test/helpers.ts";
-import type { Exec } from "../../../../core/types.ts";
+import type { Exec } from "../../../../core/platform/types.ts";
 import type { Attempt } from "../../types.ts";
 import type { FixAnswer, askForFix } from "../ask.ts";
 import { readAttempts, recordAttempt } from "../attempts.ts";

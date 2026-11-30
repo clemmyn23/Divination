@@ -1,4 +1,4 @@
-import type { Context } from "../../../core/types.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import type { FailingCheck } from "./checks.ts";
 import { buildIdOf, cutLog } from "./rules.ts";
 

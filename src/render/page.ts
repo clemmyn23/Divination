@@ -2,9 +2,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isClaudeFed, timerMinutes, transportOf } from "../core/pipeline.ts";
-import { hhmm } from "../core/time.ts";
-import type { AttentionItem, Envelope, Panel, Source, View } from "../core/types.ts";
+import { isClaudeFed, timerMinutes, transportOf } from "../core/pipeline/reads.ts";
+import type { AttentionItem, Envelope, Panel, Source, View } from "../core/pipeline/types.ts";
+import { hhmm } from "../core/util/time.ts";
 import { isDone, tick } from "./done.ts";
 import { faviconHref } from "./favicon.ts";
 import { esc, link, who } from "./html.ts";

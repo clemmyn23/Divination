@@ -1,5 +1,6 @@
-import { enabledSources } from "../../core/pipeline.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { createActivity } from "../../server/activity.ts";
 import { fixJob } from "../../sources/github/fix/job.ts";
 import type { fixOne } from "../../sources/github/fix/run.ts";

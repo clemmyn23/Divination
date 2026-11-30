@@ -1,5 +1,5 @@
-import { readJson, writeJson } from "../../core/store.ts";
-import type { Context } from "../../core/types.ts";
+import { readJson, writeJson } from "../../core/platform/store.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { classifyRequest } from "./classify.ts";
 import { type Github, createGithub } from "./client.ts";
 import { fixState, ownerSha, readAttempts } from "./fix/attempts.ts";

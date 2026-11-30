@@ -1,5 +1,8 @@
-import { buildView, collectSource, readEnvelope } from "../../../core/pipeline.ts";
-import type { Context, Source } from "../../../core/types.ts";
+import { collectSource } from "../../../core/pipeline/collect.ts";
+import { readEnvelope } from "../../../core/pipeline/sources.ts";
+import type { Source } from "../../../core/pipeline/types.ts";
+import { buildView } from "../../../core/pipeline/view.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import { renderSite } from "../../../render/site.ts";
 import { openFixable } from "../mine.panel.ts";
 import type { GithubData } from "../types.ts";

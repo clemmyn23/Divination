@@ -1,5 +1,5 @@
-import { endOfDay, fromZoned, isoDate } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { endOfDay, fromZoned, isoDate } from "../../core/util/time.ts";
 import { dayClass, headline, weightOf } from "./day.ts";
 import type { CalEvent, CalendarData } from "./types.ts";
 

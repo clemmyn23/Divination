@@ -1,7 +1,8 @@
 import { join } from "node:path";
 
-import { readJson, writeJson } from "../../../core/store.ts";
-import type { Config, Context } from "../../../core/types.ts";
+import type { Config } from "../../../core/config/types.ts";
+import { readJson, writeJson } from "../../../core/platform/store.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import type { Attempt, Ci, FixState } from "../types.ts";
 
 // The record of what each fix did, and what follows from it: how many tries a PR has

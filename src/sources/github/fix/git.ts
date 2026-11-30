@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Exec } from "../../../core/types.ts";
+import type { Exec } from "../../../core/platform/types.ts";
 import { originIs } from "./rules.ts";
 
 // The git a fix does, and all of it: Claude never runs git. Every call names its folder

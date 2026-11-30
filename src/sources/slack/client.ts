@@ -1,5 +1,5 @@
-import { readJson, writeJson } from "../../core/store.ts";
-import type { Context } from "../../core/types.ts";
+import { readJson, writeJson } from "../../core/platform/store.ts";
+import type { Context } from "../../core/platform/types.ts";
 import type { SlackMessage } from "./types.ts";
 
 const API = "https://slack.com/api/";

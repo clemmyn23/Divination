@@ -1,4 +1,4 @@
-import type { Source } from "../core/types.ts";
+import type { Source } from "../core/pipeline/types.ts";
 import { calendar } from "./calendar/index.ts";
 import { github } from "./github/index.ts";
 import { slack } from "./slack/index.ts";

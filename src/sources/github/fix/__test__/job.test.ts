@@ -3,8 +3,9 @@ import { existsSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 import { NOW, contextWith, fakeSource, ok } from "../../../../../test/helpers.ts";
-import { writeJson } from "../../../../core/store.ts";
-import type { Context, Source } from "../../../../core/types.ts";
+import type { Source } from "../../../../core/pipeline/types.ts";
+import { writeJson } from "../../../../core/platform/store.ts";
+import type { Context } from "../../../../core/platform/types.ts";
 import type { GithubData, MyPull } from "../../types.ts";
 import { type FixProgress, fixJob } from "../job.ts";
 import type { FixResult } from "../run.ts";

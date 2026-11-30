@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { contextWith, fakeExec } from "../../../../test/helpers.ts";
-import { hashOf } from "../../../enrich/cache.ts";
+import { hashOf } from "../../../core/platform/cache.ts";
 import { slack } from "../index.ts";
 import { slackSummary } from "../summary.enricher.ts";
 import type { SlackData, SlackThread } from "../types.ts";

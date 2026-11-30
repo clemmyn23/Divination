@@ -1,5 +1,5 @@
-import { zoned } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { zoned } from "../../core/util/time.ts";
 
 const MONDAY = 1;
 

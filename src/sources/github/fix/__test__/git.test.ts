@@ -16,8 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { realExec } from "../../../../core/exec.ts";
-import type { Exec } from "../../../../core/types.ts";
+import { realExec } from "../../../../core/platform/exec.ts";
+import type { Exec } from "../../../../core/platform/types.ts";
 import {
   addWorktree,
   changedSince,

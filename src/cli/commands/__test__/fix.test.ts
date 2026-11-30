@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { NOW, captureLog, contextWith, fakeSource, ok } from "../../../../test/helpers.ts";
-import { writeJson } from "../../../core/store.ts";
-import type { Context } from "../../../core/types.ts";
+import { writeJson } from "../../../core/platform/store.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import type { FixResult } from "../../../sources/github/fix/run.ts";
 import { fixCommand } from "../fix.ts";
 

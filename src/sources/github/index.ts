@@ -1,4 +1,5 @@
-import type { AttentionItem, Check, Context, Source } from "../../core/types.ts";
+import type { AttentionItem, Check, Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { claudeCheck } from "../../enrich/claude.ts";
 import { createGithub } from "./client.ts";
 import { collectGithub } from "./collect.ts";

@@ -1,5 +1,5 @@
-import { fromZoned, hhmm, isoDate, parseHhmm } from "../../core/time.ts";
-import type { Panel, View } from "../../core/types.ts";
+import type { Panel, View } from "../../core/pipeline/types.ts";
+import { fromZoned, hhmm, isoDate, parseHhmm } from "../../core/util/time.ts";
 import { esc } from "../../render/html.ts";
 import { terrainPath } from "./terrain.ts";
 import type { CalEvent, CalendarData } from "./types.ts";

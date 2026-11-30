@@ -1,5 +1,7 @@
-import { collectAll, enabledSources } from "../../core/pipeline.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { collectAll } from "../../core/pipeline/collect.ts";
+import { enabledSources } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import type { Command } from "../main.ts";
 
 /** `collect [source]` gathers data for every enabled source, or just the one named. */

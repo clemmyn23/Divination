@@ -1,4 +1,4 @@
-import { endOfDay, fromZoned, zoned } from "../../core/time.ts";
+import { endOfDay, fromZoned, zoned } from "../../core/util/time.ts";
 import { toEpoch, zoneOf } from "./ics.ts";
 import type { RawEvent } from "./types.ts";
 

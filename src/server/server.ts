@@ -3,10 +3,12 @@ import { existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 
 import { tick } from "../cli/commands/tick.ts";
-import { DONE_KEY_MAX, setDone } from "../core/done.ts";
-import { HttpError } from "../core/http.ts";
-import { readEnvelope, transportOf } from "../core/pipeline.ts";
-import type { Context, Source } from "../core/types.ts";
+import { DONE_KEY_MAX, setDone } from "../core/pipeline/done.ts";
+import { transportOf } from "../core/pipeline/reads.ts";
+import { readEnvelope } from "../core/pipeline/sources.ts";
+import type { Source } from "../core/pipeline/types.ts";
+import { HttpError } from "../core/platform/http.ts";
+import type { Context } from "../core/platform/types.ts";
 import { enrichOnDemand } from "../enrich/on-demand.ts";
 import { pageHtml, renderSite } from "../render/site.ts";
 import { sweepWorktrees } from "../sources/github/fix/git.ts";

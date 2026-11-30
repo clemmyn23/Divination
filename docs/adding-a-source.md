@@ -10,7 +10,7 @@ this page.
 
 ## The contract
 
-From `src/core/types.ts`:
+From `src/core/pipeline/types.ts`:
 
 ```ts
 export interface Source<TData> {
@@ -92,7 +92,7 @@ pieces together.
    when it fails. Stop at the first check the rest depend on.
 
 8. **Register.** Add the source to the list in `src/sources/index.ts`, add its config
-   block to `config/defaults.yaml` and to `Config` in `src/core/types.ts`, and add its id
+   block to `config/defaults.yaml` and to `Config` in `src/core/config/types.ts`, and add its id
    to `sources` in config.
 
 9. **Sample page.** Add an entry to `test/fixtures/page/entries.ts` so

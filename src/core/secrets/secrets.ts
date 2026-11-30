@@ -1,5 +1,5 @@
+import type { Exec, Secrets } from "../platform/types.ts";
 import { type SecretStore, isSecretName, storeFor } from "./secret-store.ts";
-import type { Exec, Secrets } from "./types.ts";
 
 /**
  * Secrets come from `DIVINATION_<NAME>` in the environment first, then the platform's own

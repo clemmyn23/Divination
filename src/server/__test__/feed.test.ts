@@ -4,9 +4,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { NOW, contextWith, fakeSource } from "../../../test/helpers.ts";
-import { readEnvelope } from "../../core/pipeline.ts";
-import { readJson, writeJson } from "../../core/store.ts";
-import type { Context, Source } from "../../core/types.ts";
+import { readEnvelope } from "../../core/pipeline/sources.ts";
+import type { Source } from "../../core/pipeline/types.ts";
+import { readJson, writeJson } from "../../core/platform/store.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { claudeFed, createFeeder, readsOnRefresh, setReadsOnRefresh } from "../feed.ts";
 
 const MINUTE = 60_000;

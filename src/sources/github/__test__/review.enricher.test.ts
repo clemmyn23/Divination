@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { NOW, contextWith, fakeExec } from "../../../../test/helpers.ts";
-import { hashOf } from "../../../enrich/cache.ts";
+import { hashOf } from "../../../core/platform/cache.ts";
 import { github } from "../index.ts";
 import { prReview } from "../review.enricher.ts";
 import type { Bucket, GithubData, PullRequest } from "../types.ts";

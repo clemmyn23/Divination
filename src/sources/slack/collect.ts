@@ -1,5 +1,5 @@
-import { isoDate, startOfDay } from "../../core/time.ts";
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
+import { isoDate, startOfDay } from "../../core/util/time.ts";
 import { countAlerts } from "./alerts.ts";
 import { createSlack } from "./client.ts";
 import { dynamicConversations } from "./dynamic.ts";

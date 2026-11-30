@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { NOW, contextWith, tempRoot } from "../../../test/helpers.ts";
+import { NOW, contextWith, tempRoot } from "../../../../test/helpers.ts";
 import { createContext } from "../context.ts";
 
 test("a context carries config, paths and working services", () => {

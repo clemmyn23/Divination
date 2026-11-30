@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 
-import type { Check, Context } from "../core/types.ts";
+import type { Check } from "../core/pipeline/types.ts";
+import type { Context } from "../core/platform/types.ts";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const TIMED_OUT = 124;

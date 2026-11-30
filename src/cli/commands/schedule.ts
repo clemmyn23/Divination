@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import type { Context } from "../../core/types.ts";
+import type { Context } from "../../core/platform/types.ts";
 import { LABEL, plist } from "../../schedule/launchd.ts";
 import type { Command } from "../main.ts";
 

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Context } from "../../../core/types.ts";
+import type { Context } from "../../../core/platform/types.ts";
 import { type Github, createGithub } from "../client.ts";
 import { ciState } from "../collect.ts";
 import type { Attempt } from "../types.ts";

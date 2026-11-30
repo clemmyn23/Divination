@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ConfigError } from "../../core/config.ts";
+import { ConfigError } from "../../core/config/load.ts";
 import { main } from "../main.ts";
 
 function capture(): { lines: string[]; restore(): void } {
