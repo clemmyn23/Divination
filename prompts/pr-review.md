@@ -5,6 +5,8 @@ The input on stdin is JSON: `{ "repo": "owner/name", "number": 123, "title": "â€
 ## What to do
 
 1. Read the pull request with `gh pr view <number> -R <repo>` and its changes with `gh pr diff <number> -R <repo>`. These are the only commands you may run.
+   - A large diff is cut short: you are shown its first 128,000 characters. Read the rest in parts. `gh pr diff <number> -R <repo> --name-only` lists the changed files, and `--exclude '<glob>'` (which can be repeated) leaves files out, so leaving out the ones you have read shows the others.
+   - If part of the diff still goes unread, name those files in the summary and do not approve.
 2. Review it:
    - **Front-end files** (JavaScript, TypeScript, React, HTML, CSS, SCSS) get a full review: correctness, accessibility, tests, naming, and the conventions the surrounding code follows. List these findings first.
    - **Everything else** gets important concerns only: correctness bugs, security problems, data loss or corruption, migration or deploy breakage, money or billing errors, API contract breaks. At most three. Leave out style, naming and minor test gaps.

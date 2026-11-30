@@ -8,6 +8,9 @@ import type { GithubData } from "./types.ts";
 
 const promptFile = fileURLToPath(new URL("../../../prompts/pr-review.md", import.meta.url));
 
+/** The most of a diff the run is shown in one go: as much as Claude Code allows. The prompt says how to read the rest. */
+const MAX_DIFF_CHARS = 128_000;
+
 const VERDICTS = ["approve", "request_changes", "comment"];
 const SEVERITIES = ["blocker", "should-fix", "nit"];
 
@@ -88,6 +91,7 @@ export const prReview: Enricher<GithubData> = {
         schema,
         allowedTools: ["Bash(gh pr diff:*)", "Bash(gh pr view:*)"],
         env: { GH_HOST: ctx.config.github.host },
+        commandOutputChars: MAX_DIFF_CHARS,
         timeoutMs: 300_000,
       });
       if (!isReview(review)) {
