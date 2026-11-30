@@ -27,8 +27,12 @@ function freshNonce(): string {
 export const ownHostOnly = createMiddleware().server(({ request, next }) => {
   // The dev server does not always pass the address on. It listens on 127.0.0.1 itself.
   const from = getRequestIP();
-  if (from !== undefined && !isLoopbackAddress(from)) return refused("not this machine");
-  if (!isOwnHost(request.headers.get("host"))) return refused("wrong host");
+  if (from !== undefined && !isLoopbackAddress(from)) {
+    return refused("not this machine");
+  }
+  if (!isOwnHost(request.headers.get("host"))) {
+    return refused("wrong host");
+  }
   return next();
 });
 

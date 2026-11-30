@@ -25,11 +25,14 @@ const CLASSES = ["heavy", "normal", "open"];
  */
 async function fetchCalendar(ctx: Context): Promise<string> {
   const address = (await ctx.secrets.get(SECRET))?.trim();
-  if (!address) throw new Error(`no calendar address; run: ${SET_IT}`);
+  if (!address) {
+    throw new Error(`no calendar address; run: ${SET_IT}`);
+  }
 
   const url = address.replace(/^webcals?:\/\//i, "https://");
-  if (!url.startsWith("https://"))
+  if (!url.startsWith("https://")) {
     throw new Error("the calendar address must start with https:// or webcal://");
+  }
 
   let text: string;
   try {
@@ -37,15 +40,18 @@ async function fetchCalendar(ctx: Context): Promise<string> {
   } catch (e) {
     // Neither error keeps its cause: the cause would carry the secret address.
     // oxlint-disable-next-line preserve-caught-error
-    if (e instanceof HttpError) throw new Error(`the calendar address answered HTTP ${e.status}`);
+    if (e instanceof HttpError) {
+      throw new Error(`the calendar address answered HTTP ${e.status}`, { cause: e });
+    }
     const message = errorMessage(e);
     // oxlint-disable-next-line preserve-caught-error
     throw new Error(
       message.replaceAll(url, "the calendar address").replaceAll(address, "the calendar address"),
     );
   }
-  if (!text.includes("BEGIN:VCALENDAR"))
+  if (!text.includes("BEGIN:VCALENDAR")) {
     throw new Error("the calendar address did not return a calendar");
+  }
   return text;
 }
 
@@ -65,15 +71,26 @@ async function collect(ctx: Context): Promise<CalendarData> {
 }
 
 function validate(data: unknown): string[] {
-  if (typeof data !== "object" || data === null) return ["calendar data must be an object"];
+  if (typeof data !== "object" || data === null) {
+    return ["calendar data must be an object"];
+  }
   const d = data as Partial<Record<keyof CalendarData, unknown>>;
   const problems: string[] = [];
-  if (typeof d.date !== "string") problems.push("date must be a string");
-  if (!Array.isArray(d.events)) problems.push("events must be a list");
-  if (!CLASSES.includes(d.dayClass as string))
+  if (typeof d.date !== "string") {
+    problems.push("date must be a string");
+  }
+  if (!Array.isArray(d.events)) {
+    problems.push("events must be a list");
+  }
+  if (!CLASSES.includes(d.dayClass as string)) {
     problems.push(`dayClass must be one of ${CLASSES.join(", ")}`);
-  if (typeof d.headline !== "string") problems.push("headline must be a string");
-  if (!Array.isArray(d.unsupported)) problems.push("unsupported must be a list");
+  }
+  if (typeof d.headline !== "string") {
+    problems.push("headline must be a string");
+  }
+  if (!Array.isArray(d.unsupported)) {
+    problems.push("unsupported must be a list");
+  }
   return problems;
 }
 
@@ -82,13 +99,14 @@ function inboxCheck(ctx: Context): Check {
   const fix = "run /calendar-read in Claude, in this folder";
   try {
     const dropped = readDropped(ctx.paths.inbox("calendar"), "out/inbox/calendar.json");
-    if (dropped === undefined)
+    if (dropped === undefined) {
       return {
         name: "inbox file",
         ok: false,
         detail: "nothing has been read into out/inbox/calendar.json yet",
         fix,
       };
+    }
     const data = fromInbox(dropped, ctx);
     const n = data.events.length;
     return {

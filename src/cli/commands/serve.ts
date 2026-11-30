@@ -33,7 +33,9 @@ export async function startServer(ctx: Context, sources: Source<any>[], timers?:
   } catch (e) {
     throw new Error(`could not listen on 127.0.0.1:${port}: ${errorMessage(e)}`, { cause: e });
   }
-  if (app.live.state().live) app.live.start();
+  if (app.live.state().live) {
+    app.live.start();
+  }
   return { app, close };
 }
 
@@ -54,13 +56,17 @@ function spawnServer(): Child {
 function watchTree(root: string, onChange: (path: string) => void): () => void {
   const watchers = WATCHED_DIRS.filter((dir) => existsSync(join(root, dir))).map((dir) => {
     const watcher = watch(join(root, dir), { recursive: true }, (_event, file) => {
-      if (file) onChange(`${dir}/${file}`);
+      if (file) {
+        onChange(`${dir}/${file}`);
+      }
     });
     watcher.on("error", () => {});
     return watcher;
   });
   return () => {
-    for (const watcher of watchers) watcher.close();
+    for (const watcher of watchers) {
+      watcher.close();
+    }
   };
 }
 
@@ -100,8 +106,9 @@ export function serveCommand(getCtx: () => Context, all: Source<any>[]): Command
         return 1;
       }
       console.log(`http://127.0.0.1:${ctx.config.server.port}`);
-      if (!server.app.live.state().live)
+      if (!server.app.live.state().live) {
         console.log("live updates are paused; press Start on the page to resume");
+      }
 
       // Asked to stop (a restart, or `kill`): let a running update, Claude call or review
       // on its way to GitHub finish first.

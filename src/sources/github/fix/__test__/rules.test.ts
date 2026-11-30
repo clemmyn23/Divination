@@ -33,8 +33,9 @@ test("a long log keeps its failure lines with two either side, and its last 200 
     "line 1002 ",
     "line 4999 ",
     "line 4800 ",
-  ])
+  ]) {
     assert.ok(cut.includes(kept), kept);
+  }
   assert.ok(
     !cut.includes("line 997 ") && !cut.includes("line 1003 ") && !cut.includes("line 4799 "),
   );

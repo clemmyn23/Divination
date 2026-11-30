@@ -49,7 +49,9 @@ export function scripted(over: Record<string, Reply | (() => Reply)> = {}) {
   };
   const table = Object.entries({ ...over, ...usual, ...over }); // what a test gives is looked at first
   const exec: Exec = async (cmd, args) => {
-    if (cmd === "gh") return { code: 0, stdout: "a-token\n", stderr: "" }; // the API client asking for its token
+    if (cmd === "gh") {
+      return { code: 0, stdout: "a-token\n", stderr: "" };
+    } // the API client asking for its token
     calls.push([cmd, ...args]);
     const line = [cmd, ...args].join(" ");
     const found = table.find(([pattern]) => line.includes(pattern))?.[1];
@@ -99,7 +101,9 @@ export async function fixing(setup: Setup = {}) {
       outcome: "fixed",
       summary: "Moved the helper above the struct.",
     };
-    if (answer instanceof Error) throw answer;
+    if (answer instanceof Error) {
+      throw answer;
+    }
     return answer;
   };
   return { ctx, calls, logged, asked, ask, clone: clone ?? "" };
@@ -110,10 +114,16 @@ export function said(call: string[]): string[] {
   const out: string[] = [];
   for (let i = 1; i < call.length; i++) {
     const arg = call[i];
-    if (out.length === 0 && (arg === "-c" || arg === "-C")) i++;
-    else if (out.length === 0 && (arg.startsWith("--git-dir=") || arg.startsWith("--work-tree=")))
+    if (out.length === 0 && (arg === "-c" || arg === "-C")) {
+      i++;
+    } else if (
+      out.length === 0 &&
+      (arg.startsWith("--git-dir=") || arg.startsWith("--work-tree="))
+    ) {
       continue;
-    else out.push(arg);
+    } else {
+      out.push(arg);
+    }
   }
   return out;
 }
@@ -145,10 +155,13 @@ export async function stops(
   assert.equal(result.outcome, expected.outcome, result.text);
   assert.match(result.text, expected.text);
   assert.ok(!ran(s.calls, "commit") && !ran(s.calls, "push"), "nothing may be committed or pushed");
-  if (expected.madeTree ?? ran(s.calls, "worktree add"))
+  if (expected.madeTree ?? ran(s.calls, "worktree add")) {
     assert.ok(ran(s.calls, "worktree prune"), "the worktree must be removed");
+  }
   assert.ok(!existsSync(join(workRoot(s.ctx), "o-r-8")), "no worktree may be left behind");
-  if (expected.noGit) assert.deepEqual(s.calls, []);
+  if (expected.noGit) {
+    assert.deepEqual(s.calls, []);
+  }
   const kept = record(s.ctx);
   assert.equal(kept.length, expected.recorded ? 1 : 0);
   if (expected.recorded) {

@@ -20,20 +20,45 @@ export class FakeElement {
     this.textContent = textContent;
   }
   closest(selector: string): FakeElement | null {
-    if (selector === `#${this.id}`) return this;
-    if (this.within[selector]) return this.within[selector];
-    if (selector === "button[data-review-open]" && "reviewOpen" in this.dataset) return this;
-    if (selector === "button[data-review-close]" && "reviewClose" in this.dataset) return this;
-    if (selector === "button[data-review-post]" && "reviewPost" in this.dataset) return this;
-    if (selector === "button[data-copy-text]" && "copyText" in this.dataset) return this;
-    if (selector === "button[data-copy]" && "copy" in this.dataset) return this;
-    if (selector === "button[data-enrich]" && "enrich" in this.dataset) return this;
-    if (selector === "button[data-done]" && "done" in this.dataset) return this;
-    if (selector === "button[data-fix]" && "fix" in this.dataset) return this;
-    if (selector === "button[data-feed]" && "feed" in this.dataset) return this;
-    if (selector === "input[data-reads]" && "reads" in this.dataset) return this;
-    if (selector === ".panel" && this.panelId)
+    if (selector === `#${this.id}`) {
+      return this;
+    }
+    if (this.within[selector]) {
+      return this.within[selector];
+    }
+    if (selector === "button[data-review-open]" && "reviewOpen" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-review-close]" && "reviewClose" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-review-post]" && "reviewPost" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-copy-text]" && "copyText" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-copy]" && "copy" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-enrich]" && "enrich" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-done]" && "done" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-fix]" && "fix" in this.dataset) {
+      return this;
+    }
+    if (selector === "button[data-feed]" && "feed" in this.dataset) {
+      return this;
+    }
+    if (selector === "input[data-reads]" && "reads" in this.dataset) {
+      return this;
+    }
+    if (selector === ".panel" && this.panelId) {
       return { id: this.panelId } as unknown as FakeElement;
+    }
     return null;
   }
   // For the parts of a panel: its scrolling body and its folds.
@@ -67,7 +92,9 @@ export class FakeElement {
   /** Closing a dialog tells whoever is listening, as a browser does. */
   close() {
     this.open = false;
-    for (const fn of this.handlers.close ?? []) fn();
+    for (const fn of this.handlers.close ?? []) {
+      fn();
+    }
   }
 }
 
@@ -89,7 +116,9 @@ export function fakeReview(key: string, draft: string) {
     const copy = inside(new FakeElement(`copy-${pick}`, "Copy"));
     copy.dataset.copyText = "";
     finding.found.textarea = [words];
-    for (const element of [box, words, copy]) element.within[".finding"] = finding;
+    for (const element of [box, words, copy]) {
+      element.within[".finding"] = finding;
+    }
     return { box, words, copy };
   };
   const entries = {
@@ -126,7 +155,9 @@ export function fakeReview(key: string, draft: string) {
   };
   /** Pick one kind, as a click on its radio does. */
   const choose = (radio: FakeElement) => {
-    for (const other of Object.values(kinds)) other.checked = other === radio;
+    for (const other of Object.values(kinds)) {
+      other.checked = other === radio;
+    }
   };
   return { dialog, open, ...entries, kinds, choose, message, post, close, status };
 }
@@ -246,14 +277,22 @@ export function page(stored: string | null, opts: Options = {}) {
   section.dataset.fold = "fix";
   section.open = true;
   const session = new Map<string, string>();
-  if (opts.session !== undefined) session.set("divination-view", opts.session);
-  if (opts.reviews !== undefined) session.set("divination-review", opts.reviews);
+  if (opts.session !== undefined) {
+    session.set("divination-view", opts.session);
+  }
+  if (opts.reviews !== undefined) {
+    session.set("divination-review", opts.reviews);
+  }
   const review = fakeReview("o/r#1@aaa111", opts.draftPrint ?? "print-1");
   const copied: string[] = [];
 
   const store = new Map<string, string>();
-  if (stored !== null) store.set("divination-theme", stored);
-  if (opts.folds !== undefined) store.set("divination-folds", opts.folds);
+  if (stored !== null) {
+    store.set("divination-theme", stored);
+  }
+  if (opts.folds !== undefined) {
+    store.set("divination-folds", opts.folds);
+  }
   let parsed = false; // the script runs in <head>, before the buttons exist
 
   const server = {
@@ -313,17 +352,23 @@ export function page(stored: string | null, opts: Options = {}) {
         headers: { ...init.headers },
         body: init.body ? JSON.parse(init.body) : undefined,
       });
-      if (server.status === null) throw new Error("connection refused");
+      if (server.status === null) {
+        throw new Error("connection refused");
+      }
       if (method === "POST" && url === "/api/review/post") {
-        if (server.review.hold) await server.review.hold; // GitHub is taking its time
+        if (server.review.hold) {
+          await server.review.hold;
+        } // GitHub is taking its time
         const { status, body } = server.review;
-        if (status === 200)
-          server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 }; // the server redraws the page
+        if (status === 200) {
+          server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 };
+        } // the server redraws the page
         return { ok: status === 200, status, json: async () => body };
       }
       if (method === "POST" && url === "/api/reads") {
-        if (server.readsStatus !== 200)
+        if (server.readsStatus !== 200) {
           return { ok: false, status: server.readsStatus, json: async () => ({ error: "no" }) };
+        }
         const { source: id, on } = JSON.parse(init.body!) as { source: string; on: boolean };
         server.status = {
           ...server.status,
@@ -333,38 +378,50 @@ export function page(stored: string | null, opts: Options = {}) {
         };
       }
       if (method === "POST") {
-        if (server.postStatus === 409)
+        if (server.postStatus === 409) {
           return { ok: false, status: 409, json: async () => ({ error: "busy" }) };
-        if (url === "/api/live")
+        }
+        if (url === "/api/live") {
           server.status = {
             ...server.status,
             live: (JSON.parse(init.body!) as { on: boolean }).on,
             nextTickAt: null,
           };
-        if (url === "/api/done")
-          server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 }; // the server redraws the page
+        }
+        if (url === "/api/done") {
+          server.status = { ...server.status, renderedAt: server.status.renderedAt + 1 };
+        } // the server redraws the page
       }
-      if (url === "/api/activity")
+      if (url === "/api/activity") {
         return { ok: true, status: 200, json: async () => ({ lines: server.activity }) };
+      }
       return { ok: true, status: 200, json: async () => server.status };
     },
     sessionStorage: {
       getItem: (key: string) => {
-        if (opts.storageBroken) throw new Error("blocked");
+        if (opts.storageBroken) {
+          throw new Error("blocked");
+        }
         return session.get(key) ?? null;
       },
       setItem: (key: string, value: string) => {
-        if (opts.storageBroken) throw new Error("blocked");
+        if (opts.storageBroken) {
+          throw new Error("blocked");
+        }
         session.set(key, value);
       },
     },
     localStorage: {
       getItem: (key: string) => {
-        if (opts.storageBroken) throw new Error("blocked");
+        if (opts.storageBroken) {
+          throw new Error("blocked");
+        }
         return store.get(key) ?? null;
       },
       setItem: (key: string, value: string) => {
-        if (opts.storageBroken) throw new Error("blocked");
+        if (opts.storageBroken) {
+          throw new Error("blocked");
+        }
         store.set(key, value);
       },
     },
@@ -374,16 +431,36 @@ export function page(stored: string | null, opts: Options = {}) {
       querySelector: (selector: string) =>
         parsed && selector === 'meta[name="divination-token"]' ? { content: "tok" } : null,
       querySelectorAll: (selector: string) => {
-        if (!parsed) return [];
-        if (selector === "button[data-enrich]") return [draft, summarise];
-        if (selector === "button[data-done]") return [tick];
-        if (selector === "button[data-fix]") return [fixAll, fix];
-        if (selector === "button[data-feed]") return [readNow];
-        if (selector === "input[data-reads]") return [reads];
-        if (selector === ".panel-body") return [body];
-        if (selector === "details.stale") return [fold];
-        if (selector === "details.fold") return [section];
-        if (selector === "dialog.review-dialog") return [review.dialog];
+        if (!parsed) {
+          return [];
+        }
+        if (selector === "button[data-enrich]") {
+          return [draft, summarise];
+        }
+        if (selector === "button[data-done]") {
+          return [tick];
+        }
+        if (selector === "button[data-fix]") {
+          return [fixAll, fix];
+        }
+        if (selector === "button[data-feed]") {
+          return [readNow];
+        }
+        if (selector === "input[data-reads]") {
+          return [reads];
+        }
+        if (selector === ".panel-body") {
+          return [body];
+        }
+        if (selector === "details.stale") {
+          return [fold];
+        }
+        if (selector === "details.fold") {
+          return [section];
+        }
+        if (selector === "dialog.review-dialog") {
+          return [review.dialog];
+        }
         return [];
       },
       addEventListener: (type: string, fn: (event: unknown) => unknown) => {
@@ -412,12 +489,16 @@ export function page(stored: string | null, opts: Options = {}) {
     optionsClose: elements["refresh-options-close"],
     /** A switch was flipped, as the browser reports it. */
     async changed(target: FakeElement) {
-      for (const fn of listeners.change ?? []) await fn({ target });
+      for (const fn of listeners.change ?? []) {
+        await fn({ target });
+      }
       await settle();
     },
     /** A section was folded shut or opened, as the browser reports it. */
     async toggled(target: FakeElement) {
-      for (const fn of listeners.toggle ?? []) await fn({ target });
+      for (const fn of listeners.toggle ?? []) {
+        await fn({ target });
+      }
       await settle();
     },
     session,
@@ -425,8 +506,11 @@ export function page(stored: string | null, opts: Options = {}) {
     copied,
     /** Something in a dialog was ticked or typed in, as the browser reports it. */
     async input(target: FakeElement) {
-      for (const type of ["input", "change"])
-        for (const fn of listeners[type] ?? []) await fn({ target });
+      for (const type of ["input", "change"]) {
+        for (const fn of listeners[type] ?? []) {
+          await fn({ target });
+        }
+      }
       await settle();
     },
     toggle: elements["theme-toggle"],
@@ -440,7 +524,9 @@ export function page(stored: string | null, opts: Options = {}) {
     streams,
     /** Deliver an event on the newest activity stream, as the server would. */
     emit(type: string, data?: unknown) {
-      for (const fn of streams.at(-1)!.handlers[type] ?? []) fn({ data: JSON.stringify(data) });
+      for (const fn of streams.at(-1)!.handlers[type] ?? []) {
+        fn({ data: JSON.stringify(data) });
+      }
     },
     closeLog: elements["activity-close"],
     themeBeforeParse: root.dataset.theme,
@@ -450,16 +536,22 @@ export function page(stored: string | null, opts: Options = {}) {
     intervals,
     async finishParsing() {
       parsed = true;
-      for (const fn of listeners.DOMContentLoaded ?? []) fn({});
+      for (const fn of listeners.DOMContentLoaded ?? []) {
+        fn({});
+      }
       await settle();
     },
     async click(target: FakeElement) {
-      for (const fn of listeners.click ?? []) await fn({ target });
+      for (const fn of listeners.click ?? []) {
+        await fn({ target });
+      }
       await settle();
     },
     /** What the page does on its own every few seconds. */
     async poll() {
-      for (const { fn } of intervals) await fn();
+      for (const { fn } of intervals) {
+        await fn();
+      }
       await settle();
     },
     posts() {

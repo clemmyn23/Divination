@@ -35,14 +35,17 @@ const schema = {
 
 /** True when the model's answer has exactly the shape the panel draws. */
 function isReview(value: unknown): boolean {
-  if (typeof value !== "object" || value === null) return false;
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
   const v = value as { summary?: unknown; verdict?: unknown; findings?: unknown };
   if (
     typeof v.summary !== "string" ||
     !VERDICTS.includes(v.verdict as string) ||
     !Array.isArray(v.findings)
-  )
+  ) {
     return false;
+  }
   return v.findings.every(
     (f: { file?: unknown; line?: unknown; severity?: unknown; comment?: unknown }) =>
       typeof f === "object" &&
@@ -87,8 +90,9 @@ export const prReview: Enricher<GithubData> = {
         env: { GH_HOST: ctx.config.github.host },
         timeoutMs: 300_000,
       });
-      if (!isReview(review))
+      if (!isReview(review)) {
         throw new Error(`the review for ${item.key} came back in the wrong shape`);
+      }
       out[item.key] = review;
     }
     return out;

@@ -57,16 +57,24 @@ const isText = (value: unknown): value is string =>
 /** Read a request's fields. A string back is what is wrong with them. */
 export function parsePost(fields: Record<string, unknown>): PostRequest | string {
   const { key, draft, event, message = "", summary, notes = [] } = fields;
-  if (typeof key !== "string" || key.length > KEY_MAX || !KEY.test(key))
+  if (typeof key !== "string" || key.length > KEY_MAX || !KEY.test(key)) {
     return '"key" must be a drafted review, as owner/repo#number@commit';
-  if (typeof draft !== "string" || !PRINT.test(draft))
+  }
+  if (typeof draft !== "string" || !PRINT.test(draft)) {
     return '"draft" must be the fingerprint of the draft being posted';
-  if (!EVENTS.has(event)) return '"event" must be COMMENT, APPROVE or REQUEST_CHANGES';
-  if (!isText(message)) return '"message" must be text, at most 10,000 characters';
-  if (summary !== undefined && !isText(summary))
+  }
+  if (!EVENTS.has(event)) {
+    return '"event" must be COMMENT, APPROVE or REQUEST_CHANGES';
+  }
+  if (!isText(message)) {
+    return '"message" must be text, at most 10,000 characters';
+  }
+  if (summary !== undefined && !isText(summary)) {
     return '"summary" must be text, at most 10,000 characters';
-  if (!Array.isArray(notes) || notes.length > NOTES_MAX)
+  }
+  if (!Array.isArray(notes) || notes.length > NOTES_MAX) {
     return '"notes" must be a list of at most 100 notes';
+  }
   const read: PostRequest["notes"] = [];
   for (const note of notes as unknown[]) {
     const { index, text } = asRecord(note);
@@ -99,7 +107,9 @@ interface Finding {
 /** The stored draft's notes, if it is a draft at all. */
 function findingsOf(draft: unknown): Finding[] | undefined {
   const findings = (draft as { findings?: unknown } | undefined)?.findings;
-  if (!Array.isArray(findings)) return undefined;
+  if (!Array.isArray(findings)) {
+    return undefined;
+  }
   if (
     !findings.every(
       (f) =>
@@ -108,8 +118,9 @@ function findingsOf(draft: unknown): Finding[] | undefined {
         typeof f.file === "string" &&
         typeof f.line === "string",
     )
-  )
+  ) {
     return undefined;
+  }
   return findings as Finding[];
 }
 
@@ -129,28 +140,38 @@ export async function postReview(
   deps: { github?: (ctx: Context) => Github } = {},
 ): Promise<PostResult> {
   const named = KEY.exec(req.key);
-  if (!named) throw new Refusal(`${req.key} is not a drafted review`);
+  if (!named) {
+    throw new Refusal(`${req.key} is not a drafted review`);
+  }
   const repo = named[1];
   const number = Number(named[2]);
   const sha = named[3];
 
   const stored = cacheGet(ctx, "pr-review", hashOf(req.key));
   const findings = findingsOf(stored);
-  if (!findings) throw new Refusal("there is no drafted review for this PR at that commit");
+  if (!findings) {
+    throw new Refusal("there is no drafted review for this PR at that commit");
+  }
   // The notes are named by their place in the draft, so it must be the very draft that was
   // on screen: after a rerun the same place is another note, on another file and line.
-  if (hashOf(stored) !== req.draft)
+  if (hashOf(stored) !== req.draft) {
     throw new Refusal(
       "the draft was rerun after this review was opened; close it and open it again",
     );
+  }
   const missing = req.notes.find((note) => note.index >= findings.length);
-  if (missing) throw new Refusal(`the draft has no note ${missing.index + 1}; reload the page`);
+  if (missing) {
+    throw new Refusal(`the draft has no note ${missing.index + 1}; reload the page`);
+  }
 
   const gh = (deps.github ?? createGithub)(ctx);
   const pull = await gh.pull(repo, number);
-  if (pull.state !== "open") throw new Refusal("the PR is no longer open");
-  if (pull.head.sha !== sha)
+  if (pull.state !== "open") {
+    throw new Refusal("the PR is no longer open");
+  }
+  if (pull.head.sha !== sha) {
     throw new Refusal("the PR has new commits since this draft was written; rerun the review");
+  }
 
   const files = new Map(
     (await gh.patches(repo, number)).map((file) => [file.filename, rightLines(file.patch)]),

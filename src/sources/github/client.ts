@@ -74,10 +74,14 @@ export interface IssueComment {
 
 /** The URL marked `rel="next"` in a Link header, if any. */
 function nextLink(header: string | null): string | undefined {
-  if (!header) return undefined;
+  if (!header) {
+    return undefined;
+  }
   for (const part of header.split(",")) {
     const match = part.match(/<([^>]+)>\s*;\s*rel="next"/);
-    if (match) return match[1];
+    if (match) {
+      return match[1];
+    }
   }
   return undefined;
 }
@@ -89,7 +93,9 @@ function nextLink(header: string | null): string | undefined {
  */
 export function createGithub(ctx: Context) {
   const host = ctx.config.github.host;
-  if (!host) throw new Error("github.host is not set in config/local.yaml");
+  if (!host) {
+    throw new Error("github.host is not set in config/local.yaml");
+  }
   const origin = `https://${host}/`;
   const base = `${origin}api/v3`;
 
@@ -98,7 +104,9 @@ export function createGithub(ctx: Context) {
     (token ??= (async () => {
       const res = await ctx.exec("gh", ["auth", "token", "--hostname", host]);
       const value = res.stdout.trim();
-      if (res.code !== 0 || !value) throw new Error(`gh is not logged in to ${host}`);
+      if (res.code !== 0 || !value) {
+        throw new Error(`gh is not logged in to ${host}`);
+      }
       return value;
     })());
 

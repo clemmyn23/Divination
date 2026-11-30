@@ -160,13 +160,17 @@ function watchStream(log: Context["log"], quiet = false): (chunk: string) => voi
       }
       return;
     }
-    if (event.type !== "assistant" || event.is_api_error_message) return;
+    if (event.type !== "assistant" || event.is_api_error_message) {
+      return;
+    }
     for (const block of event.message?.content ?? []) {
       // Text that already arrived in pieces is not repeated when the whole message follows.
-      if (block.type === "text" && block.text && !midText && !quiet)
+      if (block.type === "text" && block.text && !midText && !quiet) {
         log("llm-text", { text: block.text, start: true });
-      if (block.type === "tool_use" && block.name)
+      }
+      if (block.type === "tool_use" && block.name) {
         log("llm-tool", { name: block.name, detail: toolDetail(block.name, block.input, quiet) });
+      }
     }
     midText = false;
   };
@@ -177,7 +181,9 @@ function watchStream(log: Context["log"], quiet = false): (chunk: string) => voi
     buffer = lines.pop() ?? ""; // a chunk can end in the middle of a line
     for (const line of lines) {
       const event = parseJson(line);
-      if (typeof event === "object" && event !== null) onEvent(event);
+      if (typeof event === "object" && event !== null) {
+        onEvent(event);
+      }
     }
   };
 }
@@ -187,11 +193,15 @@ function resultOf(stdout: string): CliOutput | undefined {
   const isObject = (v: unknown): v is CliOutput =>
     typeof v === "object" && v !== null && !Array.isArray(v);
   const whole = parseJson(stdout);
-  if (isObject(whole)) return whole;
+  if (isObject(whole)) {
+    return whole;
+  }
   const lines = stdout.split("\n");
   for (let i = lines.length - 1; i >= 0; i--) {
     const event = parseJson(lines[i]);
-    if (isObject(event) && event.type === "result") return event;
+    if (isObject(event) && event.type === "result") {
+      return event;
+    }
   }
   return undefined;
 }
@@ -220,7 +230,9 @@ async function listServers(ctx: Context, shutOut: string[]): Promise<string[] | 
         ]
       : [];
   const res = await ctx.exec("claude", [...settings, "mcp", "list"], { timeoutMs: 60_000 });
-  if (res.code !== 0) return undefined;
+  if (res.code !== 0) {
+    return undefined;
+  }
   // Each server is one line: "<name>: <address or command> - <state>".
   return res.stdout
     .split("\n")
@@ -244,13 +256,19 @@ async function serversToShutOut(ctx: Context, tools: string[]): Promise<string[]
     tools.some((tool) => tool.startsWith(`mcp__${server.replace(/[^a-zA-Z0-9_-]/g, "_")}__`));
   const key = `${ctx.root}\n${[...tools].toSorted().join(" ")}`;
   const known = shutOutCache.get(key);
-  if (known && ctx.now() - known.at < HOUR) return known.names;
+  if (known && ctx.now() - known.at < HOUR) {
+    return known.names;
+  }
 
   const names: string[] = [];
   for (let listing = 0; listing < MAX_LISTINGS; listing++) {
     const listed = await listServers(ctx, names);
-    if (listed === undefined) break;
-    if (listing === 0 && !listed.some(wanted)) return [];
+    if (listed === undefined) {
+      break;
+    }
+    if (listing === 0 && !listed.some(wanted)) {
+      return [];
+    }
     const more = listed.filter((server) => !wanted(server) && !names.includes(server));
     if (more.length === 0) {
       shutOutCache.set(key, { at: ctx.now(), names });
@@ -271,14 +289,17 @@ function whyItFailed(
   budgetUsd: number,
   setting: string,
 ): string {
-  if (typeof out?.result === "string" && out.result !== "") return out.result;
+  if (typeof out?.result === "string" && out.result !== "") {
+    return out.result;
+  }
   // A run that reaches the limit is stopped with no answer and no words of its own.
   const spent = typeof out?.total_cost_usd === "number" ? out.total_cost_usd : 0;
   if (out?.subtype === "error_max_budget_usd" || (out !== undefined && spent >= budgetUsd)) {
     return `stopped at the $${budgetUsd.toFixed(2)} spending limit for one call (${setting})`;
   }
-  if (typeof out?.subtype === "string" && out.subtype !== "" && out.subtype !== "success")
+  if (typeof out?.subtype === "string" && out.subtype !== "" && out.subtype !== "success") {
     return out.subtype;
+  }
   return (
     res.stderr.trim().slice(0, 200) ||
     (res.code !== 0 ? `exit code ${res.code}` : "its output had no result")
@@ -360,8 +381,9 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     }),
   );
   // Last on purpose: this flag takes every argument that follows it.
-  if (req.allowedTools && req.allowedTools.length > 0)
+  if (req.allowedTools && req.allowedTools.length > 0) {
     args.push("--allowedTools", ...req.allowedTools);
+  }
   // A lean run starts before its connector has connected, and would begin with no tools at
   // all. These make it wait, for up to half a minute.
   const env = req.connectors
@@ -378,7 +400,9 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
   /** What the run read and wrote, in tokens, when the CLI says. */
   const tokens = () => {
     const u = out?.usage;
-    if (typeof u !== "object" || u === null) return undefined;
+    if (typeof u !== "object" || u === null) {
+      return undefined;
+    }
     const n = (v: unknown) => (typeof v === "number" ? v : 0);
     return {
       in: n(u.input_tokens),
@@ -405,8 +429,12 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
       onStdout: watchStream(ctx.log, req.quiet),
     });
 
-    if (res.code === STOPPED) throw new Stopped();
-    if (res.code === TIMED_OUT) throw new Error("claude failed: timed out");
+    if (res.code === STOPPED) {
+      throw new Stopped();
+    }
+    if (res.code === TIMED_OUT) {
+      throw new Error("claude failed: timed out");
+    }
 
     out = resultOf(res.stdout);
     if (res.code !== 0 || out === undefined || out.is_error === true) {
@@ -414,11 +442,13 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     }
 
     let answer: unknown;
-    if (typeof out.structured_output === "object" && out.structured_output !== null)
+    if (typeof out.structured_output === "object" && out.structured_output !== null) {
       answer = out.structured_output;
-    else {
+    } else {
       answer = typeof out.result === "string" ? jsonFromText(out.result) : undefined;
-      if (answer === undefined) throw new Error("claude failed: the answer was not JSON");
+      if (answer === undefined) {
+        throw new Error("claude failed: the answer was not JSON");
+      }
     }
 
     const text = JSON.stringify(answer, null, 2);
@@ -446,14 +476,17 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
 export async function claudeCheck(ctx: Context): Promise<Check> {
   const res = await ctx.exec("claude", ["auth", "status"], { timeoutMs: 15_000 });
   const status = parseJson(res.stdout) as { loggedIn?: unknown } | undefined;
-  if (typeof status?.loggedIn !== "boolean")
+  if (typeof status?.loggedIn !== "boolean") {
     return {
       name: "claude",
       ok: false,
       detail: "the claude CLI could not be run",
       fix: "install Claude Code, then run claude in a terminal",
     };
-  if (status.loggedIn) return { name: "claude", ok: true, detail: "the claude CLI is signed in" };
+  }
+  if (status.loggedIn) {
+    return { name: "claude", ok: true, detail: "the claude CLI is signed in" };
+  }
   return {
     name: "claude",
     ok: false,

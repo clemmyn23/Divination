@@ -16,8 +16,11 @@ function askingApp() {
     new Promise((resolve) => {
       signals.push(opts?.signal);
       const stopped = () => resolve({ code: 130, stdout: "", stderr: "" });
-      if (opts?.signal?.aborted) stopped();
-      else opts?.signal?.addEventListener("abort", stopped);
+      if (opts?.signal?.aborted) {
+        stopped();
+      } else {
+        opts?.signal?.addEventListener("abort", stopped);
+      }
     });
   const c = contextWith({ sources: ["fake"] }, { exec: stoppable });
   const asker: Enricher<unknown> = {
@@ -25,7 +28,9 @@ function askingApp() {
     items: () => [{ key: "a", hash: "asker-a", input: 1 }],
     run: async (_items, inner) => {
       const res = await inner.exec("claude", ["-p"]);
-      if (res.code !== 0) throw new Error("claude was stopped");
+      if (res.code !== 0) {
+        throw new Error("claude was stopped");
+      }
       return { a: "out-a" };
     },
   };

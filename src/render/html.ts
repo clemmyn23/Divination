@@ -12,7 +12,9 @@ const ENTITIES: Record<string, string> = {
 
 /** Escape text for use in HTML, in element content or in a quoted attribute. */
 export function esc(s: unknown): string {
-  if (s === undefined || s === null) return "";
+  if (s === undefined || s === null) {
+    return "";
+  }
   // oxlint-disable-next-line typescript/no-base-to-string -- any value may be drawn; numbers are the usual ones.
   return String(s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
 }
@@ -29,7 +31,9 @@ export function who(name: string): string {
 export function link(text: string, url: unknown): string {
   const safe = safeUrl(url);
   // An app link hands over to the app; a new tab for it would just sit there empty.
-  if (safe?.startsWith("slack://")) return `<a href="${esc(safe)}">${esc(text)}</a>`;
+  if (safe?.startsWith("slack://")) {
+    return `<a href="${esc(safe)}">${esc(text)}</a>`;
+  }
   return safe
     ? `<a href="${esc(safe)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`
     : esc(text);

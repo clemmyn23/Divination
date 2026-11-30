@@ -45,7 +45,9 @@ function sweeping(answer: object, local: object = LOCAL) {
   const inputs: (string | undefined)[] = [];
   const ctx = contextWith(local, {
     exec: Object.assign((cmd: string, args: string[], opts?: Parameters<typeof exec>[2]) => {
-      if (args[0] === "-p") inputs.push(opts?.input); // the run itself, not the listing of servers before it
+      if (args[0] === "-p") {
+        inputs.push(opts?.input);
+      } // the run itself, not the listing of servers before it
       return exec(cmd, args, opts);
     }, {}),
   });

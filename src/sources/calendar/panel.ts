@@ -16,9 +16,12 @@ function clockOn(date: string, clock: string, tz: string): number {
 
 function row(event: CalEvent, tz: string): string {
   const time = `<span class="time">${hhmm(event.start, tz)}–${hhmm(event.end, tz)}</span>`;
-  if (event.block)
+  if (event.block) {
     return `<li class="block">${time} ${esc(event.title)} <span class="tag">${event.block}</span></li>`;
-  if (!event.optional) return `<li>${time} ${esc(event.title)}</li>`;
+  }
+  if (!event.optional) {
+    return `<li>${time} ${esc(event.title)}</li>`;
+  }
   return `<li class="optional">${time} ${esc(event.title)} <span class="tag">optional</span></li>`;
 }
 
@@ -49,8 +52,9 @@ export function calendarPanels(data: CalendarData, view: View): Panel[] {
   parts.push(`<svg class="terrain" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" role="img" aria-label="The shape of the day">
 <path d="${path}" />
 </svg>`);
-  if (allDay.length > 0)
+  if (allDay.length > 0) {
     parts.push(`<p class="all-day">All day: ${allDay.map((e) => esc(e.title)).join(", ")}</p>`);
+  }
   parts.push(
     timed.length > 0
       ? `<ul class="events">\n${timed.map((e) => row(e, tz)).join("\n")}\n</ul>`

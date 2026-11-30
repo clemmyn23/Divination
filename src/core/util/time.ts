@@ -35,7 +35,9 @@ function formatterFor(tz: string): Intl.DateTimeFormat {
 /** The wall-clock reading of an instant in a timezone. */
 export function zoned(ms: number, tz: string): ZonedParts {
   const got: Record<string, string> = {};
-  for (const part of formatterFor(tz).formatToParts(new Date(ms))) got[part.type] = part.value;
+  for (const part of formatterFor(tz).formatToParts(new Date(ms))) {
+    got[part.type] = part.value;
+  }
   return {
     year: Number(got.year),
     month: Number(got.month),
@@ -113,7 +115,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  */
 export function when(ms: number, now: number, tz: string): string {
   const clock = hhmm(ms, tz);
-  if (isoDate(ms, tz) === isoDate(now, tz)) return clock;
+  if (isoDate(ms, tz) === isoDate(now, tz)) {
+    return clock;
+  }
   const p = zoned(ms, tz);
   return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.month - 1]} ${clock}`;
 }
@@ -127,7 +131,9 @@ export function parseHhmm(s: string): number {
 /** True on a configured weekday, from the start time up to but not including the end time. */
 export function withinActiveHours(now: number, tick: Config["tick"], tz: string): boolean {
   const p = zoned(now, tz);
-  if (!tick.days.includes(p.weekday)) return false;
+  if (!tick.days.includes(p.weekday)) {
+    return false;
+  }
   const minutes = p.hour * 60 + p.minute;
   return minutes >= parseHhmm(tick.start) && minutes < parseHhmm(tick.end);
 }

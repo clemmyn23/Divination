@@ -26,29 +26,41 @@ const strings = (value: unknown) =>
 const FIX_OUTCOMES = new Set<unknown>(["pushed", "gave-up", "failed"]);
 
 function validateMine(mine: unknown): string[] {
-  if (mine === undefined) return [];
-  if (!Array.isArray(mine)) return ["mine must be a list"];
+  if (mine === undefined) {
+    return [];
+  }
+  if (!Array.isArray(mine)) {
+    return ["mine must be a list"];
+  }
   const problems: string[] = [];
   mine.forEach((raw: unknown, i) => {
     const pr = asRecord(raw);
     const waits = asRecord(pr.waits);
     for (const field of ["key", "headSha", "title", "url"]) {
-      if (typeof pr[field] !== "string") problems.push(`mine[${i}] needs ${field}`);
+      if (typeof pr[field] !== "string") {
+        problems.push(`mine[${i}] needs ${field}`);
+      }
     }
     for (const field of ["additions", "deletions", "updatedAt"]) {
-      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field]))
+      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field])) {
         problems.push(`mine[${i}].${field} must be a number`);
+      }
     }
-    if (!CI.includes(pr.ci as string))
+    if (!CI.includes(pr.ci as string)) {
       problems.push(`mine[${i}].ci must be one of ${CI.join(", ")}`);
-    if (!WAITS_ON.has(waits.on)) problems.push(`mine[${i}] needs waits.on`);
-    if (!strings(waits.reasons)) problems.push(`mine[${i}] needs waits.reasons`);
+    }
+    if (!WAITS_ON.has(waits.on)) {
+      problems.push(`mine[${i}] needs waits.on`);
+    }
+    if (!strings(waits.reasons)) {
+      problems.push(`mine[${i}] needs waits.reasons`);
+    }
     // Missing in data collected before fixes were.
     if (pr.fix !== undefined) {
       const fix = asRecord(pr.fix);
-      if (typeof fix.can !== "boolean" || typeof fix.spent !== "boolean")
+      if (typeof fix.can !== "boolean" || typeof fix.spent !== "boolean") {
         problems.push(`mine[${i}].fix must say can and spent as true or false`);
-      else if (fix.last !== undefined) {
+      } else if (fix.last !== undefined) {
         const last = asRecord(fix.last);
         if (
           typeof last.at !== "number" ||
@@ -65,26 +77,39 @@ function validateMine(mine: unknown): string[] {
 
 /** Every field the panel prints or sorts by is checked, so data in the wrong shape is refused before it is drawn. */
 function validate(data: unknown): string[] {
-  if (typeof data !== "object" || data === null) return ["github data must be an object"];
+  if (typeof data !== "object" || data === null) {
+    return ["github data must be an object"];
+  }
   const d = data as { login?: unknown; prs?: unknown; mine?: unknown };
   const problems: string[] = [];
-  if (typeof d.login !== "string") problems.push("login must be a string");
-  if (!Array.isArray(d.prs)) return [...problems, "prs must be a list"];
+  if (typeof d.login !== "string") {
+    problems.push("login must be a string");
+  }
+  if (!Array.isArray(d.prs)) {
+    return [...problems, "prs must be a list"];
+  }
   d.prs.forEach((raw: unknown, i) => {
     const pr = asRecord(raw);
     const rank = asRecord(pr.rank);
     for (const field of ["key", "headSha", "title", "url", "author", "request"]) {
-      if (typeof pr[field] !== "string") problems.push(`prs[${i}] needs ${field}`);
+      if (typeof pr[field] !== "string") {
+        problems.push(`prs[${i}] needs ${field}`);
+      }
     }
     for (const field of ["additions", "deletions", "createdAt"]) {
-      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field]))
+      if (typeof pr[field] !== "number" || !Number.isFinite(pr[field])) {
         problems.push(`prs[${i}].${field} must be a number`);
+      }
     }
-    if (!CI.includes(pr.ci as string))
+    if (!CI.includes(pr.ci as string)) {
       problems.push(`prs[${i}].ci must be one of ${CI.join(", ")}`);
-    if (!BUCKETS.has(rank.bucket as string)) problems.push(`prs[${i}] needs rank.bucket`);
-    if (!Array.isArray(rank.reasons) || !rank.reasons.every((r) => typeof r === "string"))
+    }
+    if (!BUCKETS.has(rank.bucket as string)) {
+      problems.push(`prs[${i}] needs rank.bucket`);
+    }
+    if (!Array.isArray(rank.reasons) || !rank.reasons.every((r) => typeof r === "string")) {
       problems.push(`prs[${i}] needs rank.reasons`);
+    }
   });
   return [...problems, ...validateMine(d.mine)];
 }
@@ -162,7 +187,9 @@ async function doctor(ctx: Context): Promise<Check[]> {
 /** What the Fix button needs, checked only when a clone is named: each clone, the build-log tool and Claude. */
 async function fixChecks(ctx: Context): Promise<Check[]> {
   const clones = Object.entries(ctx.config.github.fix.clones);
-  if (clones.length === 0) return [];
+  if (clones.length === 0) {
+    return [];
+  }
   const checks: Check[] = [];
   for (const [repo, clone] of clones) {
     try {

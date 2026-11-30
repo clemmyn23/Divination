@@ -7,8 +7,14 @@ const SLACK_APP =
 
 /** The URL if it is a plain `https://` address or a Slack app link, otherwise undefined. */
 export function safeUrl(u: unknown): string | undefined {
-  if (typeof u !== "string") return undefined;
-  if (SLACK_APP.test(u)) return u;
-  if (!u.startsWith("https://") || u.length <= "https://".length) return undefined;
+  if (typeof u !== "string") {
+    return undefined;
+  }
+  if (SLACK_APP.test(u)) {
+    return u;
+  }
+  if (!u.startsWith("https://") || u.length <= "https://".length) {
+    return undefined;
+  }
   return u;
 }

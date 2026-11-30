@@ -54,8 +54,9 @@ test("a review for an older head commit is not shown", () => {
 });
 
 test("a draft that is not a review is left out, and the PR offers a first draft", () => {
-  for (const junk of [{ verdict: 1 }, "text", null, { verdict: "comment", summary: "s" }])
+  for (const junk of [{ verdict: 1 }, "text", null, { verdict: "comment", summary: "s" }]) {
     assert.equal(first(junk).draft, undefined, JSON.stringify(junk));
+  }
 });
 
 test("the draft carries a fingerprint, so a rerun's draft is a different one", () => {

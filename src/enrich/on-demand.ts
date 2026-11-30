@@ -22,28 +22,38 @@ export async function enrichOnDemand(
 ): Promise<{ ran: number; cached: number }> {
   const source = sources.find((s) => s.enrichers?.some((e) => e.id === enricherId));
   const enricher = source?.enrichers?.find((e) => e.id === enricherId);
-  if (!source || !enricher) throw new Error(`unknown enricher ${enricherId}`);
+  if (!source || !enricher) {
+    throw new Error(`unknown enricher ${enricherId}`);
+  }
 
   const envelope = readEnvelope(source, ctx);
-  if (envelope.data === null) throw new Error(`no data for ${source.id}`);
+  if (envelope.data === null) {
+    throw new Error(`no data for ${source.id}`);
+  }
 
   const items = enricher
     .items(envelope.data, ctx)
     .filter((item) => key === "all" || item.key === key);
-  if (items.length === 0) throw new Error(`nothing to enrich for ${key}`);
+  if (items.length === 0) {
+    throw new Error(`nothing to enrich for ${key}`);
+  }
 
   const waiting = opts.again
     ? items
     : items.filter((item) => cacheGet(ctx, enricher.id, item.hash) === undefined);
   const cached = items.length - waiting.length;
-  if (waiting.length === 0) return { ran: 0, cached };
+  if (waiting.length === 0) {
+    return { ran: 0, cached };
+  }
 
   ctx.log("enrich", { enricher: enricher.id, key, items: waiting.length });
   const outputs = await enricher.run(waiting, ctx);
 
   let ran = 0;
   for (const item of waiting) {
-    if (!(item.key in outputs)) continue;
+    if (!(item.key in outputs)) {
+      continue;
+    }
     cachePut(ctx, enricher.id, item.hash, outputs[item.key]);
     ran++;
   }

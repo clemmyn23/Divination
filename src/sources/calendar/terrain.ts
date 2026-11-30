@@ -51,11 +51,15 @@ export function terrainPath(
     const mid = (x1 + x2) / 2;
     const k = (x2 - x1) / 4;
     const peak = ground - hill.weight * LIFT;
-    if (x1 > at) d += ` L${num(x1)},${num(ground)}`;
+    if (x1 > at) {
+      d += ` L${num(x1)},${num(ground)}`;
+    }
     d += ` C${num(x1 + k)},${num(ground)} ${num(mid - k)},${num(peak)} ${num(mid)},${num(peak)}`;
     d += ` C${num(mid + k)},${num(peak)} ${num(x2 - k)},${num(ground)} ${num(x2)},${num(ground)}`;
     at = x2;
   }
-  if (at < width) d += ` L${num(width)},${num(ground)}`;
+  if (at < width) {
+    d += ` L${num(width)},${num(ground)}`;
+  }
   return d;
 }

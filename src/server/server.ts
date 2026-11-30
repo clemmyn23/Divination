@@ -50,8 +50,9 @@ export interface AppResponse {
 
 /** One update in the form a page's EventSource reads. Only a whole line carries an id to resume from. */
 function sseEvent(update: ActivityUpdate): string {
-  if (update.type === "line")
+  if (update.type === "line") {
     return `event: line\nid: ${update.line.id}\ndata: ${JSON.stringify(update.line)}\n\n`;
+  }
   return `event: more\ndata: ${JSON.stringify({ id: update.id, text: update.text })}\n\n`;
 }
 
@@ -104,33 +105,45 @@ export function createApp(
     said.ok ? json(said.started ? 202 : 200, said.status) : refuse(said.code, said.error);
 
   async function handle(req: AppRequest): Promise<AppResponse> {
-    if (!ownHosts.has(req.headers.host ?? "")) return refuse(403, "wrong host");
+    if (!ownHosts.has(req.headers.host ?? "")) {
+      return refuse(403, "wrong host");
+    }
 
     const method = ROUTES[req.path];
-    if (method === undefined) return refuse(404, "not found");
-    if (req.method !== method) return refuse(405, "method not allowed");
+    if (method === undefined) {
+      return refuse(404, "not found");
+    }
+    if (req.method !== method) {
+      return refuse(405, "method not allowed");
+    }
 
     if (req.method === "POST") {
-      if (token === "" || req.headers["x-divination-token"] !== token)
+      if (token === "" || req.headers["x-divination-token"] !== token) {
         return refuse(403, "missing or wrong token");
+      }
     }
 
     let body: unknown = {};
     if (req.method === "POST" && req.body !== "") {
-      if (req.body.length > maxBody(req.path)) return refuse(400, "body too large");
+      if (req.body.length > maxBody(req.path)) {
+        return refuse(400, "body too large");
+      }
       try {
         body = JSON.parse(req.body);
       } catch {
         return refuse(400, "body must be JSON");
       }
-      if (typeof body !== "object" || body === null)
+      if (typeof body !== "object" || body === null) {
         return refuse(400, "body must be a JSON object");
+      }
     }
     const fields = body as Record<string, unknown>;
 
     switch (req.path) {
       case "/": {
-        if (!existsSync(ctx.paths.site)) renderSite(ctx, sources);
+        if (!existsSync(ctx.paths.site)) {
+          renderSite(ctx, sources);
+        }
         // Drawn afresh for each visit, so its date and what it calls stale are true now,
         // not when a refresh last ran. The page file is left alone: rewriting it here
         // would make every other open tab reload.
@@ -167,8 +180,11 @@ export function createApp(
           body: "",
           stream(write) {
             const send = (update: ActivityUpdate) => write(sseEvent(update));
-            for (const line of Number.isFinite(seen) ? activity.linesAfter(seen) : activity.lines())
+            for (const line of Number.isFinite(seen)
+              ? activity.linesAfter(seen)
+              : activity.lines()) {
               send({ type: "line", line });
+            }
             return activity.subscribe(send);
           },
         };
@@ -214,8 +230,11 @@ export function listen(
     let tooLarge = false;
     req.setEncoding("utf8");
     req.on("data", (chunk: string) => {
-      if (body.length + chunk.length > maxBody((req.url ?? "/").split("?")[0])) tooLarge = true;
-      else body += chunk;
+      if (body.length + chunk.length > maxBody((req.url ?? "/").split("?")[0])) {
+        tooLarge = true;
+      } else {
+        body += chunk;
+      }
     });
     req.on("end", async () => {
       let out: AppResponse;

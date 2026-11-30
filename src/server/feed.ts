@@ -86,18 +86,26 @@ export function createFeeder(): (
 
   /** True when this source is to be read now. Says why not in the log where that is worth a line. */
   function wanted(ctx: Context, source: Source<any>, reading: Reading): boolean {
-    if (reading.on === "force") return source.id === reading.source;
+    if (reading.on === "force") {
+      return source.id === reading.source;
+    }
 
     if (reading.on === "timer") {
       const every = everyMinutes(ctx, source.id);
-      if (every === 0) return false;
+      if (every === 0) {
+        return false;
+      }
       const last = Math.max(startedAt.get(source.id) ?? 0, inboxTime(ctx, source.id) ?? 0);
-      if (last === 0) return true;
+      if (last === 0) {
+        return true;
+      }
       const halfATick = (ctx.config.tick.minutes * MINUTE) / 2;
       return ctx.now() - last >= every * MINUTE - halfATick;
     }
 
-    if (!readsOnRefresh(ctx, source.id)) return false;
+    if (!readsOnRefresh(ctx, source.id)) {
+      return false;
+    }
     const { throttleMinutes } = ctx.config.claudeReads;
     const last = finishedAt.get(source.id);
     const waitMs = last === undefined ? 0 : last + throttleMinutes * MINUTE - ctx.now();
@@ -111,7 +119,9 @@ export function createFeeder(): (
   return async (ctx, sources, reading = { on: "refresh" }) => {
     const failed = new Map<string, string[]>(); // what went wrong -> the sources it went wrong for
     for (const source of claudeFed(ctx, sources)) {
-      if (!wanted(ctx, source, reading)) continue;
+      if (!wanted(ctx, source, reading)) {
+        continue;
+      }
 
       const started = performance.now();
       const elapsed = () => Math.round(performance.now() - started);

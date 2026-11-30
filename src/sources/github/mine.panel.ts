@@ -50,7 +50,9 @@ function when(at: number, view: View): string {
     new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(
       new Date(ms),
     );
-  if (day(at) !== day(view.now)) return day(at);
+  if (day(at) !== day(view.now)) {
+    return day(at);
+  }
   return new Intl.DateTimeFormat("en-GB", {
     timeZone,
     hour: "2-digit",
@@ -68,8 +70,11 @@ function fixNote(pr: MyPull, view: View): string {
     words = `${said[0].toUpperCase()}${said.slice(1)}.${last ? ` Last: ${last.text}` : ""}`;
   } else if (last?.outcome === "pushed") {
     words = `Fix pushed ${when(last.at, view)}: ${last.text}${pr.ci === "pending" ? " Waiting on CI." : ""}`;
-  } else if (last?.outcome === "gave-up") words = `Could not fix: ${last.text}`;
-  else if (last) words = `Fix failed: ${last.text}`;
+  } else if (last?.outcome === "gave-up") {
+    words = `Could not fix: ${last.text}`;
+  } else if (last) {
+    words = `Fix failed: ${last.text}`;
+  }
   return words ? `\n<p class="fix-note">${esc(words)}</p>` : "";
 }
 
@@ -134,8 +139,12 @@ export function myPrsPanel(data: GithubData, view: View): Panel {
         );
   }).filter((html) => html !== "");
 
-  if (stale.length > 0) groups.push(staleAccordion(stale.length, list(stale, view)));
-  if (done.length > 0) groups.push(doneAccordion(done.length, list(done, view)));
+  if (stale.length > 0) {
+    groups.push(staleAccordion(stale.length, list(stale, view)));
+  }
+  if (done.length > 0) {
+    groups.push(doneAccordion(done.length, list(done, view)));
+  }
 
   const html = groups.length > 0 ? groups.join("\n") : '<p class="quiet">No open PRs of yours.</p>';
   return { id: "my-prs", title: "My PRs", tint: "sky", size: "short", html };

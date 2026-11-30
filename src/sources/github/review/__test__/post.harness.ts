@@ -31,12 +31,16 @@ export function setup(
     { github: { host: HOST } },
     {
       log: (event, fields) => {
-        if (over.logBroken) throw new Error("ENOSPC: the log could not be written");
+        if (over.logBroken) {
+          throw new Error("ENOSPC: the log could not be written");
+        }
         logged.push({ event, ...(fields ? { fields } : {}) });
       },
     },
   );
-  if (over.draft !== null) cachePut(ctx, "pr-review", hashOf(KEY), over.draft ?? DRAFT);
+  if (over.draft !== null) {
+    cachePut(ctx, "pr-review", hashOf(KEY), over.draft ?? DRAFT);
+  }
   const posted: { repo: string; number: number; review: NewReview }[] = [];
   const asked: string[] = [];
   const github = () =>

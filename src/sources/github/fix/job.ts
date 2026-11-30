@@ -53,15 +53,21 @@ export async function fixJob(
 ): Promise<FixTotals> {
   const fix = opts.fix ?? fixOne;
   const source = sources.find((s) => s.id === "github");
-  if (!source) throw new Error("the github source is not switched on");
+  if (!source) {
+    throw new Error("the github source is not switched on");
+  }
   const mine = (readEnvelope(source, ctx).data as GithubData | null)?.mine ?? [];
 
   let keys: string[];
   if (key === "all") {
     keys = openFixable(mine, buildView(ctx, sources)).map((pr) => pr.key);
-    if (keys.length === 0) throw new Error("nothing to fix");
+    if (keys.length === 0) {
+      throw new Error("nothing to fix");
+    }
   } else {
-    if (!mine.some((pr) => pr.key === key)) throw new Error(`${key} is not one of your open PRs`);
+    if (!mine.some((pr) => pr.key === key)) {
+      throw new Error(`${key} is not one of your open PRs`);
+    }
     keys = [key];
   }
 
@@ -79,7 +85,10 @@ export async function fixJob(
     markChanged(ctx, sources);
   }
 
-  if (key === "all") ctx.log("fix-all", totals);
-  else if (last && last.outcome !== "pushed") throw new Error(last.text);
+  if (key === "all") {
+    ctx.log("fix-all", totals);
+  } else if (last && last.outcome !== "pushed") {
+    throw new Error(last.text);
+  }
   return totals;
 }

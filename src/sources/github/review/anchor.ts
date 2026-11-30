@@ -11,7 +11,9 @@ const HUNK = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/;
  */
 export function rightLines(patch: string | undefined): Map<number, number> {
   const lines = new Map<number, number>();
-  if (!patch) return lines;
+  if (!patch) {
+    return lines;
+  }
   let hunk = -1;
   let next = 0;
   const rows = patch.split("\n");
@@ -22,12 +24,16 @@ export function rightLines(patch: string | undefined): Map<number, number> {
       next = Number(header[1]);
       return;
     }
-    if (hunk < 0) return;
+    if (hunk < 0) {
+      return;
+    }
     // A blank context line is a single space, but one that arrives with the space stripped
     // is still a line: skipping it would put every later comment one line too high. Only
     // the empty row after the patch's last line break is nothing.
     const blank = row === "" && i < rows.length - 1;
-    if (row.startsWith("+") || row.startsWith(" ") || blank) lines.set(next++, hunk);
+    if (row.startsWith("+") || row.startsWith(" ") || blank) {
+      lines.set(next++, hunk);
+    }
     // A removed line and the "no newline" marker are not lines of the new file.
   });
   return lines;
@@ -38,7 +44,9 @@ export function lineRange(text: string): { start: number; end: number } | undefi
   const numbers = (text.match(/\d+/g) ?? [])
     .map(Number)
     .filter((n) => Number.isSafeInteger(n) && n > 0);
-  if (numbers.length === 0) return undefined;
+  if (numbers.length === 0) {
+    return undefined;
+  }
   const first = numbers[0];
   const last = numbers.at(-1)!;
   return { start: Math.min(first, last), end: Math.max(first, last) };
@@ -62,14 +70,18 @@ export function place(
 ): Placed | undefined {
   const lines = files.get(note.file);
   const range = lineRange(note.line);
-  if (!lines || !range) return undefined;
+  if (!lines || !range) {
+    return undefined;
+  }
   const startHunk = lines.get(range.start);
   const endHunk = lines.get(range.end);
   if (endHunk !== undefined) {
     const whole = range.start !== range.end && startHunk === endHunk;
     return { path: note.file, line: range.end, ...(whole ? { start_line: range.start } : {}) };
   }
-  if (startHunk !== undefined) return { path: note.file, line: range.start };
+  if (startHunk !== undefined) {
+    return { path: note.file, line: range.start };
+  }
   return undefined;
 }
 

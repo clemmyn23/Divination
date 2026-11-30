@@ -63,7 +63,9 @@ function cli(servers: (shutOut: string[]) => string | undefined) {
   const calls: { args: string[]; env?: Record<string, string> }[] = [];
   const exec: Context["exec"] = async (_cmd, args, opts) => {
     calls.push({ args, env: opts?.env });
-    if (args.includes("-p")) return { code: 0, stdout: events(RESULT), stderr: "" };
+    if (args.includes("-p")) {
+      return { code: 0, stdout: events(RESULT), stderr: "" };
+    }
     const stdout = servers(args.includes("--settings") ? shutOut(args) : []);
     return stdout === undefined
       ? { code: 1, stdout: "", stderr: "" }
@@ -100,10 +102,15 @@ test("a connector run shuts out every MCP server but the one its tools belong to
 test("servers that only appear once others are shut out are found by listing again, until none is left", async () => {
   // Shutting out one server can uncover another of the same service that it had been standing in for.
   const c = cli((gone) => {
-    if (gone.length === 0) return listing("claude.ai Slack", "figma", "playwright");
-    if (!gone.includes("plugin:figma:figma"))
+    if (gone.length === 0) {
+      return listing("claude.ai Slack", "figma", "playwright");
+    }
+    if (!gone.includes("plugin:figma:figma")) {
       return listing("claude.ai Slack", "plugin:figma:figma");
-    if (!gone.includes("claude.ai Figma")) return listing("claude.ai Slack", "claude.ai Figma");
+    }
+    if (!gone.includes("claude.ai Figma")) {
+      return listing("claude.ai Slack", "claude.ai Figma");
+    }
     return listing("claude.ai Slack");
   });
   await runClaude(contextWith({}, { exec: c.exec }), {

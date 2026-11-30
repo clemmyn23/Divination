@@ -64,9 +64,12 @@ export function sweepPlan(ctx: Context): SweepPlan {
  * are not followed in config are ignored.
  */
 export function fromInbox(dropped: unknown, ctx: Context): SlackData {
-  if (!isObject(dropped)) throw new Error("slack inbox must be an object");
-  if (!Array.isArray(dropped.conversations))
+  if (!isObject(dropped)) {
+    throw new Error("slack inbox must be an object");
+  }
+  if (!Array.isArray(dropped.conversations)) {
     throw new Error("slack inbox: conversations must be a list");
+  }
 
   const { workspaceUrl, muteAuthors, alerts: patterns } = ctx.config.slack;
   const since = startOfDay(ctx.now(), ctx.config.me.timezone);
@@ -75,31 +78,40 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
 
   const threads: SlackThread[] = [];
   const alerts: SlackData["alerts"] = {};
-  for (const c of conversations) if (c.kind === "alerts") alerts[c.id] = [];
+  for (const c of conversations) {
+    if (c.kind === "alerts") {
+      alerts[c.id] = [];
+    }
+  }
 
   dropped.conversations.forEach((raw: unknown, i: number) => {
     const at = `slack inbox: conversations[${i}]`;
-    if (!isObject(raw) || typeof raw.id !== "string" || raw.id === "")
+    if (!isObject(raw) || typeof raw.id !== "string" || raw.id === "") {
       throw new Error(`${at} needs an id`);
+    }
     const conversation = followed.get(raw.id);
     const linkId =
       typeof raw.channelId === "string" && raw.channelId !== "" ? raw.channelId : raw.id;
 
     const alertMessages: SlackMessage[] = (Array.isArray(raw.alerts) ? raw.alerts : []).map(
       (a: unknown, j: number) => {
-        if (!isObject(a) || typeof a.ts !== "string" || !TS.test(a.ts))
+        if (!isObject(a) || typeof a.ts !== "string" || !TS.test(a.ts)) {
           throw new Error(`${at}.alerts[${j}] needs a ts`);
+        }
         return { ts: a.ts, text: typeof a.title === "string" ? a.title : "" };
       },
     );
 
     const read = (Array.isArray(raw.threads) ? raw.threads : []).map((t: unknown, j: number) => {
-      if (!isObject(t) || typeof t.ts !== "string" || !TS.test(t.ts))
+      if (!isObject(t) || typeof t.ts !== "string" || !TS.test(t.ts)) {
         throw new Error(`${at}.threads[${j}] needs a ts`);
+      }
       return t as Record<string, unknown> & { ts: string };
     });
 
-    if (!conversation) return;
+    if (!conversation) {
+      return;
+    }
     if (conversation.kind === "alerts") {
       alerts[conversation.id] = countAlerts(alertMessages, patterns, workspaceUrl, linkId, since);
       return;
@@ -110,7 +122,9 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
         typeof t.messageCount === "number" && t.messageCount >= 1 ? Math.floor(t.messageCount) : 1;
       const lastFromMe = t.lastFromMe === true;
       const mentionsMe = t.mentionsMe === true && !lastFromMe;
-      if (t.fromApp === true && messageCount === 1) continue; // a lone app post is noise, even when it names me
+      if (t.fromApp === true && messageCount === 1) {
+        continue;
+      } // a lone app post is noise, even when it names me
 
       const reason = mentionsMe
         ? "mentioned you"
@@ -122,7 +136,9 @@ export function fromInbox(dropped: unknown, ctx: Context): SlackData {
       const authors = Array.isArray(t.authors)
         ? t.authors.filter((a): a is string => typeof a === "string" && a !== "")
         : [];
-      if (isMuted(authors, muteAuthors) && !reason) continue;
+      if (isMuted(authors, muteAuthors) && !reason) {
+        continue;
+      }
       const summary = typeof t.summary === "string" ? t.summary.replace(/\s+/g, " ").trim() : "";
 
       threads.push({

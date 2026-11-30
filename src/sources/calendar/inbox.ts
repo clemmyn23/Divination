@@ -30,11 +30,14 @@ const plain = (value: unknown) =>
 
 /** The instant a date or time in the file refers to, or NaN. A time with no offset is on my clock. */
 function instant(value: unknown, tz: string): number {
-  if (typeof value !== "string") return Number.NaN;
+  if (typeof value !== "string") {
+    return Number.NaN;
+  }
   const v = value.trim();
   const date = DATE.exec(v);
-  if (date)
+  if (date) {
     return fromZoned({ year: Number(date[1]), month: Number(date[2]), day: Number(date[3]) }, tz);
+  }
   const local = LOCAL_TIME.exec(v);
   if (local) {
     const [year, month, day, hour, minute, second] = local.slice(1).map((n) => Number(n ?? 0));
@@ -51,10 +54,13 @@ function instant(value: unknown, tz: string): number {
  * the weights, the day's class and the headline are worked out here.
  */
 export function fromInbox(dropped: unknown, ctx: Context): CalendarData {
-  if (typeof dropped !== "object" || dropped === null)
+  if (typeof dropped !== "object" || dropped === null) {
     throw new Error("calendar inbox must be an object");
+  }
   const file = dropped as { date?: unknown; events?: unknown };
-  if (!Array.isArray(file.events)) throw new Error("calendar inbox: events must be a list");
+  if (!Array.isArray(file.events)) {
+    throw new Error("calendar inbox: events must be a list");
+  }
 
   const { name, timezone: tz } = ctx.config.me;
   const date =
@@ -72,16 +78,21 @@ export function fromInbox(dropped: unknown, ctx: Context): CalendarData {
 
   // Check every event first, so a bad one is reported by its place in the file.
   const read: Read[] = file.events.map((raw: unknown, i: number) => {
-    if (typeof raw !== "object" || raw === null)
+    if (typeof raw !== "object" || raw === null) {
       throw new Error(`calendar inbox: events[${i}] must be an object`);
+    }
     const e = raw as Record<string, unknown>;
 
     const start = instant(e.start, tz);
-    if (Number.isNaN(start)) throw new Error(`calendar inbox: events[${i}] has no readable start`);
+    if (Number.isNaN(start)) {
+      throw new Error(`calendar inbox: events[${i}] has no readable start`);
+    }
     const allDay = e.allDay === true || (typeof e.start === "string" && DATE.test(e.start.trim()));
     const end =
       e.end === undefined || e.end === null ? start + (allDay ? DAY : 0) : instant(e.end, tz);
-    if (Number.isNaN(end)) throw new Error(`calendar inbox: events[${i}] has no readable end`);
+    if (Number.isNaN(end)) {
+      throw new Error(`calendar inbox: events[${i}] has no readable end`);
+    }
 
     const calendar = plain(e.calendar);
     // A timed entry that runs for a day or more (a week-long roster) is background, not a meeting.
@@ -110,13 +121,16 @@ export function fromInbox(dropped: unknown, ctx: Context): CalendarData {
       e.cancelled === true ||
       response === "declined" ||
       type === "workinglocation"
-    )
+    ) {
       continue;
+    }
 
     const title =
       typeof e.title === "string" && e.title.trim() !== "" ? e.title.trim() : "(no title)";
     const key = `${start}|${end}|${title}`;
-    if (seen.has(key)) continue; // the same event on a second calendar
+    if (seen.has(key)) {
+      continue;
+    } // the same event on a second calendar
     seen.add(key);
 
     const block = type === "focustime" ? "focus" : type === "outofoffice" ? "away" : undefined;

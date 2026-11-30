@@ -48,14 +48,18 @@ export interface PageModel {
 
 /** Data goes stale after an hour, or after half a day for a source that is fed by hand. */
 function isStale(sourceId: string, envelope: Envelope<unknown>, view: View): boolean {
-  if (envelope.collectedAt === 0) return true;
+  if (envelope.collectedAt === 0) {
+    return true;
+  }
   const byHand = transportOf(view.config, sourceId) === "inbox";
   const minutes = byHand ? view.config.inboxStaleAfterMinutes : view.config.staleAfterMinutes;
   return view.now - envelope.collectedAt > minutes * 60_000;
 }
 
 function updatedText(envelope: Envelope<unknown>, view: View): string {
-  if (envelope.collectedAt === 0) return "never updated";
+  if (envelope.collectedAt === 0) {
+    return "never updated";
+  }
   return `updated ${hhmm(envelope.collectedAt, view.config.me.timezone)}`;
 }
 
@@ -79,8 +83,12 @@ function sectionsFor(entry: PageEntry, view: View): SectionModel[] {
     panel,
   });
 
-  if (envelope.data === null) return [section(standIn(source, "empty"))];
-  if (!source.model) return [section(standIn(source, "blank"), "not ported yet")];
+  if (envelope.data === null) {
+    return [section(standIn(source, "empty"))];
+  }
+  if (!source.model) {
+    return [section(standIn(source, "blank"), "not ported yet")];
+  }
   // Data in a shape the source does not expect (a hand-dropped file, an envelope written
   // by older code) must not take the whole page down: that source shows the error instead.
   let panels: PanelModel[];
@@ -94,7 +102,9 @@ function sectionsFor(entry: PageEntry, view: View): SectionModel[] {
 
 /** What a source says is waiting on me. A source that cannot say is treated as having nothing. */
 function attentionOf(entry: PageEntry, view: View): AttentionItem[] {
-  if (entry.envelope.data === null) return [];
+  if (entry.envelope.data === null) {
+    return [];
+  }
   try {
     return entry.source.attention(entry.envelope.data, view);
   } catch {

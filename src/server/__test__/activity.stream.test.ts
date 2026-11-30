@@ -22,7 +22,9 @@ test("every line has an id that only goes up, and the lines after an id can be a
 
 test("a server started later numbers its lines above an earlier server's", () => {
   const first = createActivity(() => T0, []);
-  for (let i = 0; i < 50; i++) first.record("tick-start", {});
+  for (let i = 0; i < 50; i++) {
+    first.record("tick-start", {});
+  }
   const second = createActivity(() => T0 + 1000, []);
   second.record("tick-start", {});
   assert.ok(second.lines()[0].id > first.lines().at(-1)!.id);

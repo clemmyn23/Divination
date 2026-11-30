@@ -41,7 +41,9 @@ function matches(pattern: string, text: string): boolean {
 /** `resolved` when it reads as a recovery; `firing` when it reads as a problem or is coloured red; else `info`. */
 export function alertState(m: SlackMessage, patterns: Patterns): AlertCount["state"] {
   const text = `${(m.attachments ?? []).map((a) => a.title ?? "").join(" ")} ${m.text}`;
-  if (matches(patterns.resolved, text)) return "resolved";
+  if (matches(patterns.resolved, text)) {
+    return "resolved";
+  }
   const red = (m.attachments ?? []).some(
     (a) => a.color === "danger" || /^#[de]/i.test(a.color ?? ""),
   );
@@ -62,13 +64,18 @@ export function countAlerts(
 ): AlertCount[] {
   const rows = new Map<string, { count: number; newest: SlackMessage }>();
   for (const m of messages) {
-    if (tsMs(m.ts) < since) continue;
+    if (tsMs(m.ts) < since) {
+      continue;
+    }
     const title = alertTitle(m);
     const row = rows.get(title);
-    if (!row) rows.set(title, { count: 1, newest: m });
-    else {
+    if (!row) {
+      rows.set(title, { count: 1, newest: m });
+    } else {
       row.count++;
-      if (tsMs(m.ts) > tsMs(row.newest.ts)) row.newest = m;
+      if (tsMs(m.ts) > tsMs(row.newest.ts)) {
+        row.newest = m;
+      }
     }
   }
   return [...rows]

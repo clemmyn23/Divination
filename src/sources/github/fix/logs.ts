@@ -43,8 +43,11 @@ export async function readLogs(
       ["run", "log", id, "--raw", "--no-color", "--no-input"],
       { timeoutMs: LOG_TIMEOUT_MS },
     );
-    if (res.code !== 0 || res.stdout.trim() === "") out.push({ name: check.name, note: "no log" });
-    else out.push({ name: check.name, log: cutLog(res.stdout) });
+    if (res.code !== 0 || res.stdout.trim() === "") {
+      out.push({ name: check.name, note: "no log" });
+    } else {
+      out.push({ name: check.name, log: cutLog(res.stdout) });
+    }
   }
   return out;
 }

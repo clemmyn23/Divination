@@ -59,7 +59,9 @@ test("output can be watched as it arrives, and is still returned whole at the en
     "process.stdout.write('one\\n'); setTimeout(() => process.stdout.write('two\\n'), 150)";
   const res = await realExec(process.execPath, ["-e", script], {
     onStdout: (chunk) => {
-      if (seen.length === 0) finishedAtFirstChunk = finished;
+      if (seen.length === 0) {
+        finishedAtFirstChunk = finished;
+      }
       seen.push(chunk);
     },
   }).then((r) => {

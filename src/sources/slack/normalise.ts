@@ -22,10 +22,14 @@ export function permalink(
  * for anything that is not a message link, the URL is returned unchanged.
  */
 export function appLink(url: string, teamId: string): string {
-  if (!/^[A-Z0-9]+$/.test(teamId)) return url;
+  if (!/^[A-Z0-9]+$/.test(teamId)) {
+    return url;
+  }
   const m =
     /^https:\/\/[^/]+\/archives\/([A-Z0-9]+)\/p(\d+)(\d{6})(?:\?thread_ts=(\d+\.\d+))?/.exec(url);
-  if (!m) return url;
+  if (!m) {
+    return url;
+  }
   const [, channel, seconds, micros, thread] = m;
   return `slack://channel?team=${teamId}&id=${channel}&message=${seconds}.${micros}${thread ? `&thread_ts=${thread}` : ""}`;
 }
@@ -60,7 +64,9 @@ export function toThread(
   const authors: string[] = [];
   for (const m of messages) {
     const name = authorOf(m, names);
-    if (!authors.includes(name)) authors.push(name);
+    if (!authors.includes(name)) {
+      authors.push(name);
+    }
   }
   return {
     channelId: conv.id,
@@ -89,7 +95,9 @@ export function conversationsFromConfig(config: Config): SlackConversation[] {
   const out: SlackConversation[] = [];
   for (const group of config.slack.groups) {
     for (const c of group.conversations) {
-      if (seen.has(c.id)) continue;
+      if (seen.has(c.id)) {
+        continue;
+      }
       seen.add(c.id);
       out.push({
         id: c.id,

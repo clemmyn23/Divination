@@ -38,8 +38,9 @@ test("the activity stream stays open over HTTP and delivers lines as they are lo
   const chunks: string[] = [];
   let ended = false;
   const waitFor = async (text: string) => {
-    for (let i = 0; i < 200 && !chunks.join("").includes(text); i++)
+    for (let i = 0; i < 200 && !chunks.join("").includes(text); i++) {
       await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     assert.ok(chunks.join("").includes(text), `never saw: ${text}`);
   };
   const request = get("http://127.0.0.1:48979/api/activity/stream", (res) => {

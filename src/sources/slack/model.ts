@@ -84,8 +84,9 @@ function threadsBody(data: SlackData, view: View): SlackThreadsBody {
     (t) =>
       byId.has(t.channelId) && byId.get(t.channelId)!.kind !== "alerts" && isShown(t, view.now, tz),
   );
-  if (visible.length === 0)
+  if (visible.length === 0) {
     return { quiet: "Nothing new in Slack today.", summarise: false, groups: [], done: [] };
+  }
   const done = visible.filter((t) => isDone(threadDoneKey(t), view));
   const shown = visible.filter((t) => !isDone(threadDoneKey(t), view));
   const row = (t: SlackThread) => threadRow(t, byId.get(t.channelId)!, view);
@@ -146,7 +147,9 @@ function alertsBody(data: SlackData, view: View): SlackAlertsBody {
     }
     body.done.push(...rows.filter((r) => r.done));
     const open = rows.filter((r) => !r.done);
-    if (open.length > 0) body.channels.push({ name: channel.name, rows: open }); // otherwise everything here is ticked off
+    if (open.length > 0) {
+      body.channels.push({ name: channel.name, rows: open });
+    } // otherwise everything here is ticked off
   }
   return body;
 }

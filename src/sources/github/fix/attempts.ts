@@ -13,7 +13,9 @@ const OUTCOMES = new Set(["pushed", "gave-up", "failed"]);
 export const attemptsPath = (ctx: Context): string => join(ctx.paths.out, "fix", "attempts.json");
 
 function isAttempt(v: unknown): v is Attempt {
-  if (typeof v !== "object" || v === null) return false;
+  if (typeof v !== "object" || v === null) {
+    return false;
+  }
   const t = v as Partial<Attempt>;
   return (
     typeof t.startSha === "string" &&
@@ -34,11 +36,15 @@ function isAttempt(v: unknown): v is Attempt {
  */
 export function readAttempts(ctx: Context): Record<string, Attempt[]> {
   const raw = readJson<unknown>(attemptsPath(ctx), {});
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return {};
+  }
   const out: Record<string, Attempt[]> = {};
   for (const [key, list] of Object.entries(raw)) {
     const attempts = Array.isArray(list) ? list.filter(isAttempt) : [];
-    if (attempts.length > 0) out[key] = attempts;
+    if (attempts.length > 0) {
+      out[key] = attempts;
+    }
   }
   return out;
 }
@@ -59,7 +65,9 @@ export function chain(attempts: Attempt[], headSha: string): Attempt[] {
   let expected = headSha;
   for (let i = attempts.length - 1; i >= 0; i--) {
     const attempt = attempts[i];
-    if ((attempt.pushedSha ?? attempt.startSha) !== expected) break;
+    if ((attempt.pushedSha ?? attempt.startSha) !== expected) {
+      break;
+    }
     out.unshift(attempt);
     expected = attempt.startSha;
   }

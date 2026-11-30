@@ -21,7 +21,9 @@ type Json = Record<string, unknown>;
 
 /** Objects merge key by key; arrays and scalars in `over` replace those in `base`. */
 function deepMerge(base: unknown, over: unknown): unknown {
-  if (!isObject(base) || !isObject(over)) return over;
+  if (!isObject(base) || !isObject(over)) {
+    return over;
+  }
   const out: Json = { ...base };
   for (const [key, value] of Object.entries(over)) {
     out[key] = key in base ? deepMerge(base[key], value) : value;
@@ -35,7 +37,9 @@ function readConfigFile(path: string, label: string, required: boolean): unknown
     text = readFileSync(path, "utf8");
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
-      if (required) throw new ConfigError(`${label} is missing`);
+      if (required) {
+        throw new ConfigError(`${label} is missing`);
+      }
       return {};
     }
     throw e;
@@ -46,9 +50,12 @@ function readConfigFile(path: string, label: string, required: boolean): unknown
   } catch (e) {
     throw new ConfigError(`${label} is not valid YAML: ${(e as Error).message}`);
   }
-  if (value === null || value === undefined) return {}; // empty, or only comments
-  if (!isObject(value))
+  if (value === null || value === undefined) {
+    return {};
+  } // empty, or only comments
+  if (!isObject(value)) {
     throw new ConfigError(`${label} must hold settings, as "name: value" lines`);
+  }
   return value;
 }
 
@@ -59,9 +66,12 @@ function withDefaultCrew(merged: unknown, defaults: unknown): unknown {
     !isObject(merged.github) ||
     !isObject(defaults) ||
     !isObject(defaults.github)
-  )
+  ) {
     return merged;
-  if (merged.github.crew !== null && merged.github.crew !== undefined) return merged;
+  }
+  if (merged.github.crew !== null && merged.github.crew !== undefined) {
+    return merged;
+  }
   return { ...merged, github: { ...merged.github, crew: defaults.github.crew } };
 }
 
@@ -79,12 +89,15 @@ function crewProblems(github: unknown): string[] {
   const shown = (v: unknown) => JSON.stringify(v);
   const block = isObject(github) ? github : {};
   for (const [old, now] of Object.entries(MOVED)) {
-    if (old in block) problems.push(`github.${old} has moved to github.${now}`);
+    if (old in block) {
+      problems.push(`github.${old} has moved to github.${now}`);
+    }
   }
 
   const crew = block.crew;
-  if (!isObject(crew))
+  if (!isObject(crew)) {
     return [...problems, `github.crew must be a block of settings (got ${shown(crew)})`];
+  }
   if (typeof crew.rotationTeam !== "string") {
     problems.push(
       `github.crew.rotationTeam must be a GitHub team's name (got ${shown(crew.rotationTeam)})`,
@@ -96,11 +109,12 @@ function crewProblems(github: unknown): string[] {
     );
   }
   const channel = crew.reviewChannel;
-  if (!isObject(channel))
+  if (!isObject(channel)) {
     return [
       ...problems,
       `github.crew.reviewChannel must be a block of settings (got ${shown(channel)})`,
     ];
+  }
   if (typeof channel.channelId !== "string") {
     problems.push(
       `github.crew.reviewChannel.channelId must be a Slack channel id (got ${shown(channel.channelId)})`,
@@ -119,7 +133,9 @@ const REPO = /^[\w.-]+\/[\w.-]+$/;
 function fixProblems(github: unknown): string[] {
   const shown = (v: unknown) => JSON.stringify(v);
   const fix = isObject(github) ? github.fix : undefined;
-  if (!isObject(fix)) return [`github.fix must be a block of settings (got ${shown(fix)})`];
+  if (!isObject(fix)) {
+    return [`github.fix must be a block of settings (got ${shown(fix)})`];
+  }
 
   const problems: string[] = [];
   const clones = fix.clones;
@@ -128,35 +144,42 @@ function fixProblems(github: unknown): string[] {
     Object.entries(clones).every(
       ([repo, path]) => REPO.test(repo) && typeof path === "string" && isAbsolute(path),
     );
-  if (!mapped)
+  if (!mapped) {
     problems.push(
       `github.fix.clones must map "owner/repo" to the absolute path of its clone (got ${shown(clones)})`,
     );
-  if (typeof fix.model !== "string" || fix.model === "")
+  }
+  if (typeof fix.model !== "string" || fix.model === "") {
     problems.push(`github.fix.model must be a model's name (got ${shown(fix.model)})`);
+  }
 
   const above0 = (v: unknown) => typeof v === "number" && Number.isFinite(v) && v > 0;
   const whole = (v: unknown) => typeof v === "number" && Number.isInteger(v) && v >= 1;
-  if (!above0(fix.maxBudgetUsd))
+  if (!above0(fix.maxBudgetUsd)) {
     problems.push(
       `github.fix.maxBudgetUsd must be a number above 0 (got ${shown(fix.maxBudgetUsd)})`,
     );
-  if (!above0(fix.timeoutMinutes))
+  }
+  if (!above0(fix.timeoutMinutes)) {
     problems.push(
       `github.fix.timeoutMinutes must be a number of minutes above 0 (got ${shown(fix.timeoutMinutes)})`,
     );
-  if (!whole(fix.maxAttempts))
+  }
+  if (!whole(fix.maxAttempts)) {
     problems.push(
       `github.fix.maxAttempts must be a whole number, 1 or more (got ${shown(fix.maxAttempts)})`,
     );
-  if (!isNames(fix.neverTouch))
+  }
+  if (!isNames(fix.neverTouch)) {
     problems.push(
       `github.fix.neverTouch must be a list of path patterns (got ${shown(fix.neverTouch)})`,
     );
-  if (!whole(fix.maxFiles))
+  }
+  if (!whole(fix.maxFiles)) {
     problems.push(
       `github.fix.maxFiles must be a whole number, 1 or more (got ${shown(fix.maxFiles)})`,
     );
+  }
   return problems;
 }
 

@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 test("the page is drawn on the server, hydrates clean and is locked down", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (message) => {
-    if (message.type() === "error") problems.push(message.text());
+    if (message.type() === "error") {
+      problems.push(message.text());
+    }
   });
   page.on("pageerror", (error) => problems.push(String(error)));
 
@@ -18,7 +20,9 @@ test("the page is drawn on the server, hydrates clean and is locked down", async
   expect(policy).not.toMatch(/script-src[^;]*unsafe-inline/);
   const inline = html.match(/<script(?![^>]*\ssrc=)[^>]*>/g) ?? [];
   expect(inline.length).toBeGreaterThan(0);
-  for (const tag of inline) expect(tag).toContain(`nonce="${nonce}"`);
+  for (const tag of inline) {
+    expect(tag).toContain(`nonce="${nonce}"`);
+  }
 
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["x-content-type-options"]).toBe("nosniff");

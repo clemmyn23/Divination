@@ -17,20 +17,30 @@ export function needsYou(
   kind: SlackConversation["kind"],
 ): string | undefined {
   const last = messages[messages.length - 1];
-  if (!last) return undefined;
+  if (!last) {
+    return undefined;
+  }
 
   let myLast = -1;
   messages.forEach((m, i) => {
-    if (m.user === me) myLast = i;
+    if (m.user === me) {
+      myLast = i;
+    }
   });
   const since = messages.slice(myLast + 1).filter((m) => !reactedBy(m, me));
 
   const mention = new RegExp(`<@${me}[|>]`);
   // Only a person's mention counts. Apps name people in every notice they post.
-  if (since.some((m) => m.bot_id === undefined && mention.test(m.text))) return "mentioned you";
+  if (since.some((m) => m.bot_id === undefined && mention.test(m.text))) {
+    return "mentioned you";
+  }
 
   const open = last.user !== me && !reactedBy(last, me);
-  if (kind === "dm" && open) return "waiting on your reply";
-  if (myLast >= 0 && open && /\?\s*$/.test(last.text)) return "question in a thread you're in";
+  if (kind === "dm" && open) {
+    return "waiting on your reply";
+  }
+  if (myLast >= 0 && open && /\?\s*$/.test(last.text)) {
+    return "question in a thread you're in";
+  }
   return undefined;
 }

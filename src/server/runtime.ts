@@ -118,9 +118,13 @@ export function createRuntime(
     ctx,
     () => {
       jobs.run("tick", async () => {
-        if ((await tick(ctx, sources)) !== "ran") return;
+        if ((await tick(ctx, sources)) !== "ran") {
+          return;
+        }
         const failures = await feed(ctx, sources, { on: "timer" });
-        if (failures.length > 0) throw new Error(failures.join("; "));
+        if (failures.length > 0) {
+          throw new Error(failures.join("; "));
+        }
       });
     },
     timers,
@@ -167,9 +171,14 @@ export function createRuntime(
 
     /** Start or pause the live timer. */
     setLive(on: unknown): Answer {
-      if (typeof on !== "boolean") return refused(400, '"on" must be true or false');
-      if (on) live.start();
-      else live.pause();
+      if (typeof on !== "boolean") {
+        return refused(400, '"on" must be true or false');
+      }
+      if (on) {
+        live.start();
+      } else {
+        live.pause();
+      }
       return taken();
     },
 
@@ -182,7 +191,9 @@ export function createRuntime(
         jobs.run("tick", async () => {
           await tick(ctx, sources, { force: true });
           const failures = await feed(ctx, sources);
-          if (failures.length > 0) throw new Error(failures.join("; "));
+          if (failures.length > 0) {
+            throw new Error(failures.join("; "));
+          }
         }),
       );
     },
@@ -191,11 +202,15 @@ export function createRuntime(
     readNow(id: unknown): Answer {
       const source =
         typeof id === "string" ? claudeFed(ctx, sources).find((s) => s.id === id) : undefined;
-      if (!source) return refused(400, '"source" must be a source that Claude reads');
+      if (!source) {
+        return refused(400, '"source" must be a source that Claude reads');
+      }
       return begun(
         jobs.run(`feed:${source.id}`, async () => {
           const failures = await feed(ctx, sources, { on: "force", source: source.id });
-          if (failures.length > 0) throw new Error(failures.join("; "));
+          if (failures.length > 0) {
+            throw new Error(failures.join("; "));
+          }
         }),
       );
     },
@@ -203,8 +218,9 @@ export function createRuntime(
     /** The refresh options: whether Refresh now has Claude read a source. */
     setReads(id: unknown, on: unknown): Answer {
       const known = typeof id === "string" && claudeFed(ctx, sources).some((s) => s.id === id);
-      if (!known || typeof on !== "boolean")
+      if (!known || typeof on !== "boolean") {
         return refused(400, '"source" must be a source that Claude reads and "on" true or false');
+      }
       setReadsOnRefresh(ctx, id, on);
       ctx.log("reads", { source: id, on });
       return taken();
@@ -217,8 +233,9 @@ export function createRuntime(
         key === "" ||
         key.length > DONE_KEY_MAX ||
         typeof done !== "boolean"
-      )
+      ) {
         return refused(400, '"key" must be a short string and "done" true or false');
+      }
       markDone(ctx, key, done);
       markChanged(ctx, sources); // open pages see the change and show it
       return taken();
@@ -226,10 +243,12 @@ export function createRuntime(
 
     /** A sparkle button: an LLM call for a draft or a summary. `again` reruns an item that has an answer. */
     enrich(enricher: unknown, key: unknown, again?: unknown): Answer {
-      if (!short(enricher) || !short(key))
+      if (!short(enricher) || !short(key)) {
         return refused(400, '"enricher" and "key" must be short strings');
-      if (again !== undefined && typeof again !== "boolean")
+      }
+      if (again !== undefined && typeof again !== "boolean") {
         return refused(400, '"again" must be true or false');
+      }
       return begun(
         jobs.run(`enrich:${enricher}:${key}`, async () => {
           // Every program this call runs can be stopped from the page.
@@ -242,7 +261,9 @@ export function createRuntime(
           try {
             await enrichOnDemand(stoppable, sources, enricher, key, { again: again === true });
           } catch (e) {
-            if (!stop.signal.aborted) throw e;
+            if (!stop.signal.aborted) {
+              throw e;
+            }
             // Stopped on purpose: nothing was kept for the item, and it is not a failure.
             ctx.log("enrich-stopped", { enricher, key });
             return;
@@ -260,7 +281,9 @@ export function createRuntime(
      * a refresh, a Claude read and a fix all run to their end.
      */
     stopEnrich(): Answer {
-      if (asking === null) return refused(409, "nothing to stop");
+      if (asking === null) {
+        return refused(409, "nothing to stop");
+      }
       asking.abort();
       return taken();
     },
@@ -270,8 +293,9 @@ export function createRuntime(
      * result to that PR's branch. Like enrich, nothing but a press reaches it.
      */
     fix(key: unknown): Answer {
-      if (typeof key !== "string" || key.length > MAX_FIELD || !FIX_KEY.test(key))
+      if (typeof key !== "string" || key.length > MAX_FIELD || !FIX_KEY.test(key)) {
         return refused(400, '"key" must be a PR, as owner/repo#number, or "all"');
+      }
       return begun(
         jobs.run(`fix:${key}`, async () => {
           try {
@@ -295,7 +319,9 @@ export function createRuntime(
      * fix in hand is never cut short.
      */
     stopFix(): Answer {
-      if (jobs.current()?.name !== "fix:all") return refused(409, "nothing to stop");
+      if (jobs.current()?.name !== "fix:all") {
+        return refused(409, "nothing to stop");
+      }
       stopping = true;
       return taken();
     },
@@ -308,14 +334,18 @@ export function createRuntime(
      */
     async postReview(fields: Record<string, unknown>): Promise<PostAnswer> {
       const request = parsePost(fields);
-      if (typeof request === "string") return { ok: false, code: 400, error: request };
+      if (typeof request === "string") {
+        return { ok: false, code: 400, error: request };
+      }
       let posted: PostResult;
       posting++;
       try {
         posted = await (deps.post ?? postToGithub)(ctx, request);
       } catch (e) {
         const error = errorMessage(e).slice(0, ERROR_MAX);
-        if (e instanceof Refusal) return { ok: false, code: 409, error };
+        if (e instanceof Refusal) {
+          return { ok: false, code: 409, error };
+        }
         // GitHub's answer is shown in the dialog. The log gets only its status: an answer
         // may quote what it was sent, and a review's words are never logged.
         try {
@@ -345,7 +375,9 @@ export function createRuntime(
 
     /** Run the live timer if it was left on. For when the server starts. */
     start(): void {
-      if (live.state().live) live.start();
+      if (live.state().live) {
+        live.start();
+      }
     },
 
     /** Stop the live timer without changing whether it is on. For when the server stops. */

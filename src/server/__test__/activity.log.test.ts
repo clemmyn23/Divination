@@ -83,7 +83,9 @@ test("a Claude call is logged when it starts and when it ends, with its cost, tu
 test("the log keeps the newest 300 lines, can be asked for fewer, and ignores events it does not know", () => {
   const { a } = activity();
   a.record("something-else", { x: 1 });
-  for (let i = 0; i < 320; i++) a.record("tick-start", { forced: true });
+  for (let i = 0; i < 320; i++) {
+    a.record("tick-start", { forced: true });
+  }
   assert.equal(a.lines().length, 300);
   assert.equal(a.lines(5).length, 5);
 });
