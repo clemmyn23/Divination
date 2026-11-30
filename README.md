@@ -8,7 +8,7 @@ with a crystal ball that worries on your behalf.
   <img src="docs/dashboard.png" alt="The Divination dashboard: a top bar counting what needs you, then panels for Needs you, Today, Review queue, My PRs, Slack and Alerts">
 </picture>
 
-*The sample page, drawn from invented data by `DIVINATION_FIXTURES=1 pnpm dev`.*
+*The sample page, drawn from invented data by `pnpm dev`.*
 
 - **Needs you**: everything waiting on you, from every source, counted in the top bar.
 - **Today**: your meetings, the shape of the day as a line of hills, and a one-line headline.
@@ -61,15 +61,21 @@ The page itself is a TanStack Start app, with scripts of its own:
 |---|---|
 | `pnpm build` | Build the page. Run it once after cloning, and again after a pull that changes it |
 | `pnpm start` | Run what was last built. It does not pick up code changes until the next build |
-| `pnpm dev` | Run the page from source with hot reload, for working on the dashboard itself |
+| `pnpm dev` | Run the sample page from source with hot reload, for working on the dashboard itself |
+| `pnpm dev:live` | The same, on my real data and with working buttons |
 | `pnpm test` | The Node tests (`node:test`) and the component tests (Vitest, in a real browser) |
 | `pnpm test:e2e` | The whole app in a browser (Playwright), on invented data |
 | `pnpm typecheck` | Check the types |
 | `pnpm lint` / `pnpm lint:fix` | Check the code with oxlint and its formatting with oxfmt; fix what can be fixed |
 
-`DIVINATION_FIXTURES=1 pnpm dev` shows the sample page: invented data, no timer, and every
-button refused. It is how the page is looked at and tested without anything reaching
-Slack, GitHub or Claude. The browser tests need Chromium once:
+`pnpm dev` shows the sample page: invented data, no timer, and every button refused. It
+is how the page is looked at and tested without anything reaching Slack, GitHub or
+Claude. `pnpm start` does the same when `DIVINATION_FIXTURES=1` is set.
+
+`pnpm dev:live` runs from source on real data. Stopping it does not wait for a fix or a
+review that is on its way, as stopping `pnpm start` does: do not stop it while one runs.
+
+The browser tests need Chromium once:
 `pnpm exec playwright install chromium`.
 
 ## The page

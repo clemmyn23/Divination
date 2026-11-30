@@ -193,7 +193,7 @@ or the config, stop it, build again if the code changed, and start it again.
 To see the page with invented data before any source is set up:
 
 ```bash
-DIVINATION_FIXTURES=1 pnpm dev
+pnpm dev
 ```
 
 That shows the sample page at the same address. Nothing is gathered, the timer does not

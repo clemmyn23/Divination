@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Context } from "../../core/platform/types.ts";
-import { whenIdle } from "../../server/idle.ts";
+import { whenSettled } from "../../server/idle.ts";
 import { runtime } from "../../server/runtime.server.ts";
 import type { Command } from "../main.ts";
 
@@ -53,10 +53,11 @@ export function serveCommand(getCtx: () => Context): Command {
       const held = runtime();
 
       // Asked to stop: the timer stops at once, and the process goes when nothing is in
-      // hand. A running update, Claude call, fix or review on its way to GitHub finishes first.
+      // hand. A running update, Claude call, fix or review on its way to GitHub finishes first,
+      // and its answer has a moment to reach the page.
       const stop = () => {
         held.close();
-        whenIdle(
+        whenSettled(
           () => held.busy(),
           () => process.exit(0),
         );

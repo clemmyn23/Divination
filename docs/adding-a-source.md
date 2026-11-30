@@ -111,7 +111,7 @@ pieces together.
    to `sources` in config.
 
 10. **Sample page.** Add an entry to `test/fixtures/page/entries.ts` so
-    `DIVINATION_FIXTURES=1 pnpm dev` shows the new panel with invented data.
+    `pnpm dev` shows the new panel with invented data.
     Look at it in both themes and in a narrow window.
 
 Write each test before the code it tests, and watch it fail first.
