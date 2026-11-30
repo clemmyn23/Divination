@@ -44,7 +44,7 @@ function Item({ item }: { item: QueueItem }) {
             onClick={() => dialogs.open({ review: item.reviewKey })}
           >
             Open review
-          </button>
+          </button>{" "}
           {/* Keyed by the draft: a rerun is a new draft, and its dialog starts clean. */}
           <ReviewDialog
             key={draft.fingerprint}

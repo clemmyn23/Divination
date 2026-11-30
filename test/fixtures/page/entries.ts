@@ -123,7 +123,8 @@ const queue: GithubData = {
   prs: [
     pr(412, "Move invoice totals to the new tax service", "ana", [640, 210], "pass", "rotation", "review_now", ["touches billing", "large change", "rotation", "4 days old", "CI passing"], 9),
     { ...pr(418, "Add keyboard support to the date picker", "kit", [180, 35], "pending", "rotation", "review_now", ["rotation"], 0), byCrew: true },
-    pr(421, "Fix typo in empty state", "sam-b", [2, 2], "pass", "rotation", "quick_win", ["quick win", "rotation", "CI passing"], 3),
+    // A title that looks like markup, to show that the page draws gathered text as text.
+    pr(421, "Escape </script><!-- in titles <img src=x onerror=alert(1)>", "sam-b", [2, 2], "pass", "rotation", "quick_win", ["quick win", "rotation", "CI passing"], 3),
     pr(423, "Show a spinner while the audience list loads", "lee", [64, 9], "pass", "rotation", "quick_win", ["quick win", "rotation", "CI passing"], 3),
     pr(397, "Rate-limit the export endpoint", "rio", [95, 12], "fail", "team", "blocked", ["CI failing"], 0),
     pr(402, "Split the campaign editor bundle", "mo", [410, 388], "fail", "rotation", "blocked", ["CI failing", "rotation", "6 days old"], 3),
