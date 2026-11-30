@@ -1,13 +1,13 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
+import { markChanged } from "../core/pipeline/changed.ts";
 import { collectSource } from "../core/pipeline/collect.ts";
 import { isClaudeFed, timerMinutes } from "../core/pipeline/reads.ts";
 import type { Source } from "../core/pipeline/types.ts";
 import { readJson, writeJson } from "../core/platform/store.ts";
 import type { Context } from "../core/platform/types.ts";
 import { errorMessage } from "../core/util/text.ts";
-import { renderSite } from "../render/site.ts";
 
 const MINUTE = 60_000;
 
@@ -133,7 +133,7 @@ export function createFeeder(): (
 
       // Show it straight away, rather than after every other source has been read too.
       await collectSource(source, ctx);
-      renderSite(ctx, sources);
+      markChanged(ctx, sources);
     }
     return [...failed].map(([error, titles]) => `${titles.join(", ")}: ${error}`);
   };

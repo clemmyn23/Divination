@@ -3,11 +3,11 @@ import { randomBytes } from "node:crypto";
 import { existsSync, watch } from "node:fs";
 import { join } from "node:path";
 
+import { markChanged } from "../../core/pipeline/changed.ts";
 import { enabledSources } from "../../core/pipeline/sources.ts";
 import type { Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
 import { errorMessage } from "../../core/util/text.ts";
-import { renderSite } from "../../render/site.ts";
 import type { Timers } from "../../server/live.ts";
 import { createApp, listen } from "../../server/server.ts";
 import { type Child, supervise, whenIdle } from "../../server/supervise.ts";
@@ -23,7 +23,7 @@ const WATCHED_DIRS = ["src", "bin", "config", "prompts"];
  */
 export async function startServer(ctx: Context, sources: Source<any>[], timers?: Timers) {
   const port = ctx.config.server.port;
-  renderSite(ctx, sources);
+  markChanged(ctx, sources);
 
   // A fresh token on every start. Only a page this server served can know it.
   const app = createApp(ctx, sources, randomBytes(24).toString("hex"), timers);

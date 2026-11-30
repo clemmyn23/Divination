@@ -1,12 +1,12 @@
 import { appendFileSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import { markChanged } from "../../core/pipeline/changed.ts";
 import { collectAll } from "../../core/pipeline/collect.ts";
 import { enabledSources } from "../../core/pipeline/sources.ts";
 import type { Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
 import { withinActiveHours } from "../../core/util/time.ts";
-import { renderSite } from "../../render/site.ts";
 import type { Command } from "../main.ts";
 
 const LOCK_FRESH_MS = 10 * 60_000;
@@ -34,7 +34,7 @@ export async function tick(
   if (!opts.force && !withinActiveHours(ctx.now(), ctx.config.tick, ctx.config.me.timezone)) {
     // Nothing is collected outside working hours, but the page is still redrawn: its date,
     // its "updated" times and what counts as stale must stay true while it sits open.
-    renderSite(ctx, sources);
+    markChanged(ctx, sources);
     return "outside-hours";
   }
   if (lockIsHeld(ctx)) {
@@ -48,7 +48,7 @@ export async function tick(
   const started = performance.now();
   try {
     const envelopes = await collectAll(sources, ctx);
-    renderSite(ctx, sources);
+    markChanged(ctx, sources);
 
     mkdirSync(ctx.paths.logs, { recursive: true });
     const line = {

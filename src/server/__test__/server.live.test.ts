@@ -8,6 +8,7 @@ test("status reports the timer, the page and the jobs", async () => {
   const { status, body } = await json(req("GET", "/api/status"));
   assert.equal(status, 200);
   assert.deepEqual(Object.keys(body).toSorted(), [
+    "changedAt",
     "feeds",
     "fix",
     "job",

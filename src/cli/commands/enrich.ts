@@ -1,9 +1,9 @@
+import { markChanged } from "../../core/pipeline/changed.ts";
 import { enabledSources } from "../../core/pipeline/sources.ts";
 import type { Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
 import { errorMessage } from "../../core/util/text.ts";
 import { enrichOnDemand } from "../../enrich/on-demand.ts";
-import { renderSite } from "../../render/site.ts";
 import type { Command } from "../main.ts";
 
 /**
@@ -27,7 +27,7 @@ export function enrichCommand(getCtx: () => Context, all: Source<any>[]): Comman
       const sources = enabledSources(ctx.config, all);
       try {
         const { ran, cached } = await enrichOnDemand(ctx, sources, enricherId, key, { again });
-        renderSite(ctx, sources);
+        markChanged(ctx, sources);
         console.log(`ran ${ran}, cached ${cached}`);
         return 0;
       } catch (e) {

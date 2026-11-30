@@ -1,9 +1,9 @@
+import { markChanged } from "../../../core/pipeline/changed.ts";
 import { collectSource } from "../../../core/pipeline/collect.ts";
 import { readEnvelope } from "../../../core/pipeline/sources.ts";
 import type { Source } from "../../../core/pipeline/types.ts";
 import { buildView } from "../../../core/pipeline/view.ts";
 import type { Context } from "../../../core/platform/types.ts";
-import { renderSite } from "../../../render/site.ts";
 import { openFixable } from "../mine.panel.ts";
 import type { GithubData } from "../types.ts";
 import { type FixResult, fixOne } from "./run.ts";
@@ -76,7 +76,7 @@ export async function fixJob(
     last = await fix(ctx, next);
     totals[COUNTED[last.outcome]]++;
     await collectSource(source, ctx);
-    renderSite(ctx, sources);
+    markChanged(ctx, sources);
   }
 
   if (key === "all") ctx.log("fix-all", totals);
