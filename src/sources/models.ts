@@ -4,12 +4,16 @@
 
 import type { PanelModel } from "../core/pipeline/types.ts";
 import type { CalendarBody } from "./calendar/model.ts";
+import type { MyPrsBody } from "./github/mine.model.ts";
+import type { QueueBody } from "./github/model.ts";
 import type { SlackAlertsBody, SlackThreadsBody } from "./slack/model.ts";
 
 export interface PanelBodies {
   calendar: CalendarBody;
   "slack-threads": SlackThreadsBody;
   "slack-alerts": SlackAlertsBody;
+  "review-queue": QueueBody;
+  "my-prs": MyPrsBody;
 }
 
 export type PanelKind = keyof PanelBodies;
