@@ -47,6 +47,13 @@ export type Answer =
   | { ok: true; started?: true; status: Status }
   | { ok: false; code: 400 | 409; error: string };
 
+/**
+ * The page as data, with what it was drawn from: the stamp of the data as it stood, and
+ * which start of the server drew it. A page compares these with the status it polls, so
+ * it notices a change or a restart that happened before it first asked.
+ */
+export type PageView = PageModel & { drawnFrom: { changedAt: number; startedAt: number } };
+
 /** What posting a review came to. 502 is GitHub's refusal, or GitHub not answering. */
 export type PostAnswer =
   | { ok: true; posted: PostResult }
@@ -162,8 +169,15 @@ export function createRuntime(
     live,
     status,
 
-    /** The page as it stands right now, as data. Reads what was last gathered; calls nothing. */
-    view: (): PageModel => pageModelFor(ctx, sources),
+    /**
+     * The page as it stands right now, as data. Reads what was last gathered; calls nothing.
+     * The stamp is read before the page is put together: a change made meanwhile then
+     * looks newer than this page, and the page asks again.
+     */
+    view(): PageView {
+      const drawnFrom = { changedAt: changedAt(ctx), startedAt };
+      return { ...pageModelFor(ctx, sources), drawnFrom };
+    },
 
     /** Start or pause the live timer. */
     setLive(on: unknown): Answer {

@@ -77,11 +77,13 @@ export function fixtureRuntime(now: () => number, root = process.cwd()): PageRun
       lastJob: null,
       fix: null,
     }),
-    view: () =>
-      pageModel({
+    view: () => ({
+      ...pageModel({
         view: { now: now(), config, enrich: fixtureEnrich(), done: {} },
         entries: entries(),
       }),
+      drawnFrom: { changedAt: 1, startedAt },
+    }),
     activity: {
       lines: () => [line],
       linesAfter: (id) => (id < line.id ? [line] : []),

@@ -36,6 +36,33 @@ test("changed data brings a new page without a reload", async () => {
   expect(page.reloads()).toBe(0);
 });
 
+test("a page drawn before its data changed asks for the new page at its first poll", async () => {
+  const page = await renderPage(<Probe />, {
+    drawn: model({ today: "before" }),
+    status: status({ changedAt: 2 }),
+    view: model({ today: "after", drawnFrom: { changedAt: 2, startedAt: 1 } }),
+  });
+  await expect.element(page.screen.getByTestId("today")).toHaveTextContent("after");
+  expect(page.reloads()).toBe(0);
+});
+
+test("a page drawn by a server that has since restarted reloads at its first poll", async () => {
+  const page = await renderPage(<Probe />, { status: status({ startedAt: 2 }) });
+  await expect.poll(() => page.reloads()).toBe(1);
+  await page.advance(3000);
+  await expect.poll(() => page.reloads()).toBe(1);
+});
+
+test("a page that is newer than the status it hears is not asked for again", async () => {
+  const page = await renderPage(<Probe />, {
+    drawn: model({ today: "newest", drawnFrom: { changedAt: 3, startedAt: 1 } }),
+    status: status({ changedAt: 2 }),
+    view: model({ today: "other" }),
+  });
+  await page.advance(6000);
+  await expect.element(page.screen.getByTestId("today")).toHaveTextContent("newest");
+});
+
 test("unchanged data is not asked for again", async () => {
   const page = await renderPage(<Probe />, { view: model({ today: "first" }) });
   page.api.set({ view: model({ today: "second" }) });

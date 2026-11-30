@@ -14,7 +14,7 @@ import {
   useState,
 } from "react";
 
-import { type Answer, type Api, type PageModel, type Status, useApi } from "./api.tsx";
+import { type Answer, type Api, type PageView, type Status, useApi } from "./api.tsx";
 import { statusQuery, viewQuery } from "./queries.ts";
 import type { Connection } from "./status-text.ts";
 import { rememberView } from "./view-memory.ts";
@@ -50,8 +50,9 @@ const ServerContext = createContext<Server | null>(null);
 
 /**
  * Polls the server's status and carries presses to it. When the status says the page's
- * data has changed, the page model is asked for again and the page redraws in place.
- * When it says the server has restarted, the page reloads: its token is no longer good.
+ * data is newer than what the page was drawn from, the page model is asked for again and
+ * the page redraws in place. When it says the server is not the one that drew the page,
+ * the page reloads: its token is no longer good.
  * Both wait while something holds the page (an open review, a review on its way).
  */
 /** Reload, keeping my place: the scroll positions and open accordions are put back after. */
@@ -93,31 +94,41 @@ export function ServerProvider({
   const over = status !== null && !busy && finishedAt !== pressed?.since;
   const pending = pressed !== null && !over ? pressed : null;
 
-  // What this page was drawn from, and which server drew it.
-  const seen = useRef<{ changedAt: number; startedAt: number } | null>(null);
+  // What the page on screen was drawn from, and which start of the server drew it: the
+  // page model says so itself. Measured against that, and not against the first status
+  // heard, a change or a restart between the drawing and the first poll is still seen.
+  // The model is only watched here; the route loads it.
+  const drawnFrom = useQuery({ ...viewQuery(api), enabled: false }).data?.drawnFrom;
+  const drawnAt = drawnFrom?.changedAt;
+  const drawnBy = drawnFrom?.startedAt;
   const changedAt = status?.changedAt;
   const startedAt = status?.startedAt;
+  // Each is done once for a given status, however many polls repeat it.
+  const done = useRef<{ askedFor?: number; reloadedFor?: number }>({});
   useEffect(() => {
-    if (changedAt === undefined || startedAt === undefined) {
-      return;
-    }
-    if (seen.current === null) {
-      seen.current = { changedAt, startedAt };
+    if (
+      changedAt === undefined ||
+      startedAt === undefined ||
+      drawnAt === undefined ||
+      drawnBy === undefined
+    ) {
       return;
     }
     if (holds > 0) {
       return; // nothing is pulled out from under an open review; this runs again when it lets go
     }
-    if (startedAt !== seen.current.startedAt) {
-      seen.current = { changedAt, startedAt };
-      reload();
+    if (startedAt !== drawnBy) {
+      if (done.current.reloadedFor !== startedAt) {
+        done.current.reloadedFor = startedAt;
+        reload();
+      }
       return;
     }
-    if (changedAt !== seen.current.changedAt) {
-      seen.current.changedAt = changedAt;
+    if (changedAt > drawnAt && done.current.askedFor !== changedAt) {
+      done.current.askedFor = changedAt;
       void client.invalidateQueries({ queryKey: viewQuery(api).queryKey });
     }
-  }, [changedAt, startedAt, holds, reload, client, api]);
+  }, [changedAt, startedAt, drawnAt, drawnBy, holds, reload, client, api]);
 
   const { mutateAsync } = useMutation({
     mutationFn: (action: Action) => action(api),
@@ -189,6 +200,6 @@ export function useServer(): Server {
 }
 
 /** The page as data: what the route loaded, and whatever has replaced it since. */
-export function useModel(): PageModel {
+export function useModel(): PageView {
   return useSuspenseQuery(viewQuery(useApi())).data;
 }

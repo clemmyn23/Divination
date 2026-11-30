@@ -83,8 +83,19 @@ test("the page as data comes from what was last gathered", () => {
     "staleAttention",
     "sections",
     "feeds",
+    "drawnFrom",
   ]);
   assert.equal(view.today, "Wednesday 25 November");
+});
+
+test("the page says what it was drawn from: the stamp as it stood, and which server drew it", () => {
+  markChanged(ctx);
+  const { drawnFrom } = app.runtime.view();
+  assert.ok(drawnFrom.changedAt > 0);
+  assert.deepEqual(drawnFrom, {
+    changedAt: changedAt(ctx),
+    startedAt: app.runtime.status().startedAt,
+  });
 });
 
 test("stopping the server stops the timer without forgetting that it was on", () => {
