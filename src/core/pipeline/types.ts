@@ -55,6 +55,9 @@ export interface Panel {
   html: string;
 }
 
+/** Anything that survives a trip through JSON unchanged. */
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json | undefined };
+
 /**
  * A panel as data: what a component draws. Everything in it is plain JSON, and every
  * date and time is already a string in my time zone, so the server and the browser draw
@@ -68,7 +71,7 @@ export interface PanelModel {
   size?: "short" | "tall";
   /** Names the component that draws the body. `empty` and `blank` are drawn by the section itself. */
   kind: string;
-  body: unknown;
+  body: Json;
 }
 
 export interface Check {

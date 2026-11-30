@@ -8,7 +8,7 @@ import type { SlackData } from "../types.ts";
 import { DATA, OLD, thread, today } from "./panel.harness.ts";
 
 const threads = (data: SlackData = DATA, v = view) =>
-  slackModel(data, v).find((p) => p.id === "slack")!.body as SlackThreadsBody;
+  slackModel(data, v).find((p) => p.id === "slack")!.body as unknown as SlackThreadsBody;
 const titles = (body: SlackThreadsBody) =>
   body.groups.map((g) => [g.name, ...g.threads.map((t) => t.title)]);
 

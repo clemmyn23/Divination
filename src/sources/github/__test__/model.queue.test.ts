@@ -8,7 +8,8 @@ import type { GithubData, PullRequest } from "../types.ts";
 import { DATA, pr } from "./panel.harness.ts";
 
 const DAY = 86_400_000;
-const queue = (data: GithubData = DATA, v = view) => githubModel(data, v)[0].body as QueueBody;
+const queue = (data: GithubData = DATA, v = view) =>
+  githubModel(data, v)[0].body as unknown as QueueBody;
 const prs = (list: PullRequest[]): GithubData => ({ login: "me", prs: list });
 const shape = (body: QueueBody) =>
   body.groups.map((g) => [g.id, g.title, g.items.map((i) => i.key)]);

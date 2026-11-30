@@ -35,11 +35,10 @@ import {
 } from "./feed.ts";
 import { createJobs } from "./jobs.ts";
 import { type Timers, createLive } from "./live.ts";
+import { FIX_KEY } from "./schemas.ts";
 
 const MAX_FIELD = 300;
 const ERROR_MAX = 300;
-/** One of my PRs (`owner/repo#number`), or every fixable one. */
-export const FIX_KEY = /^(?:all|[\w.-]+\/[\w.-]+#\d{1,9})$/;
 
 /**
  * What a page is told when it asks for something. `started` marks an answer given as a

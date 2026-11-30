@@ -8,7 +8,7 @@ import type { SlackData } from "../types.ts";
 import { DATA, today } from "./panel.harness.ts";
 
 const alerts = (data: SlackData = DATA, v = view) =>
-  slackModel(data, v).find((p) => p.id === "alerts")!.body as SlackAlertsBody;
+  slackModel(data, v).find((p) => p.id === "alerts")!.body as unknown as SlackAlertsBody;
 
 test("each alert channel lists its alerts counted by title, and quiet channels are named", () => {
   assert.deepEqual(alerts(), {

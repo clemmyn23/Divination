@@ -364,3 +364,11 @@ export function createActivity(now: () => number, initial: SourceState[]) {
     },
   };
 }
+
+/** One update in the form a page's EventSource reads. Only a whole line carries an id to resume from. */
+export function sseEvent(update: ActivityUpdate): string {
+  if (update.type === "line") {
+    return `event: line\nid: ${update.line.id}\ndata: ${JSON.stringify(update.line)}\n\n`;
+  }
+  return `event: more\ndata: ${JSON.stringify({ id: update.id, text: update.text })}\n\n`;
+}

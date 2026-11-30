@@ -8,7 +8,7 @@ import { errorMessage } from "../core/util/text.ts";
 import { pageHtml, renderSite } from "../render/site.ts";
 import type { fixOne } from "../sources/github/fix/run.ts";
 import type { postReview } from "../sources/github/review/post.ts";
-import type { ActivityUpdate } from "./activity.ts";
+import { type ActivityUpdate, sseEvent } from "./activity.ts";
 import type { Timers } from "./live.ts";
 import { type Answer, createRuntime } from "./runtime.ts";
 
@@ -46,14 +46,6 @@ export interface AppResponse {
    * writes to the page. It returns a function to call when the page goes away.
    */
   stream?: (write: (chunk: string) => void) => () => void;
-}
-
-/** One update in the form a page's EventSource reads. Only a whole line carries an id to resume from. */
-function sseEvent(update: ActivityUpdate): string {
-  if (update.type === "line") {
-    return `event: line\nid: ${update.line.id}\ndata: ${JSON.stringify(update.line)}\n\n`;
-  }
-  return `event: more\ndata: ${JSON.stringify({ id: update.id, text: update.text })}\n\n`;
 }
 
 const json = (status: number, value: unknown): AppResponse => ({
