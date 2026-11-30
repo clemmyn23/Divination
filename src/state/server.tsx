@@ -120,11 +120,11 @@ export function ServerProvider({
       if (answer.ok) {
         client.setQueryData(statusQuery(api).queryKey, answer.status);
       } else {
-        const note =
+        const why =
           answer.code === 409
             ? "busy, try again in a moment"
             : `the server said no (${answer.code})`;
-        setSaid({ note, heardAt });
+        setSaid({ note: why, heardAt });
       }
     },
     onError: () => {
