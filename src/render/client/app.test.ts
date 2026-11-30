@@ -198,6 +198,9 @@ function page(stored: string | null, opts: Options = {}) {
   const draft = new FakeElement("draft-1", "Draft review");
   draft.dataset.enrich = "pr-review";
   draft.dataset.key = "o/r#1@aaa111";
+  const summarise = new FakeElement("summarise", "Summarise threads");
+  summarise.dataset.enrich = "slack-summary";
+  summarise.dataset.key = "all";
 
   const fix = new FakeElement("fix-8", "Fix");
   fix.dataset.fix = "o/r#8";
@@ -310,7 +313,7 @@ function page(stored: string | null, opts: Options = {}) {
       querySelector: (selector: string) => (parsed && selector === 'meta[name="divination-token"]' ? { content: "tok" } : null),
       querySelectorAll: (selector: string) => {
         if (!parsed) return [];
-        if (selector === "button[data-enrich]") return [draft];
+        if (selector === "button[data-enrich]") return [draft, summarise];
         if (selector === "button[data-done]") return [tick];
         if (selector === "button[data-fix]") return [fixAll, fix];
         if (selector === "button[data-feed]") return [readNow];
@@ -333,6 +336,7 @@ function page(stored: string | null, opts: Options = {}) {
     store,
     server,
     draft,
+    summarise,
     fix,
     fixAll,
     tick,
@@ -510,7 +514,7 @@ test("the status follows the running job", async () => {
   p.server.status = { ...LIVE, job: { name: "enrich:pr-review:o/r#1@aaa111", startedAt: 1 } };
   await p.poll();
   assert.equal(p.liveStatus.textContent, "asking Claude…");
-  assert.equal(p.draft.disabled, true);
+  assert.equal(p.summarise.disabled, true); // the button the call is for is its Stop button; the others wait
 });
 
 test("a failed job shows its error", async () => {
@@ -591,6 +595,58 @@ test("when the server is busy the button says so and can be pressed again", asyn
   await p.click(p.draft);
   assert.equal(p.liveStatus.textContent, "busy, try again in a moment");
   assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Draft review", false]);
+});
+
+const ASKING: Status = { ...LIVE, job: { name: "enrich:pr-review:o/r#1@aaa111", startedAt: 1 } };
+
+test("while Claude works for a sparkle button, that button stops it and the other sparkle buttons wait", async () => {
+  const p = page(null);
+  await p.finishParsing();
+  p.server.status = ASKING; // what the server answers the press with
+  await p.click(p.draft);
+  assert.deepEqual([p.draft.textContent, p.draft.disabled, "stop" in p.draft.dataset], ["Stop", false, true]);
+  assert.deepEqual([p.summarise.textContent, p.summarise.disabled, "stop" in p.summarise.dataset], ["Summarise threads", true, false]);
+  assert.equal(p.liveStatus.textContent, "asking Claude…");
+
+  await p.click(p.draft);
+  assert.deepEqual(p.posts().map((r) => [r.url, r.body]), [
+    ["/api/enrich", { enricher: "pr-review", key: "o/r#1@aaa111" }],
+    ["/api/enrich/stop", {}],
+  ]);
+  assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stopping…", true]);
+  await p.poll(); // still on its way out
+  assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stopping…", true]);
+
+  // When it is over the button is itself again, and so are the others.
+  p.server.status = { ...LIVE, lastJob: { name: ASKING.job!.name, ok: true, finishedAt: 9 } };
+  await p.poll();
+  assert.deepEqual([p.draft.textContent, p.draft.disabled, "stop" in p.draft.dataset], ["Draft review", false, false]);
+  assert.equal(p.summarise.disabled, false);
+});
+
+test("a page that did not start the call can stop it too, and a stop the server refuses can be pressed again", async () => {
+  const p = page(null, { status: ASKING });
+  await p.finishParsing();
+  assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stop", false]);
+
+  p.server.postStatus = 409;
+  await p.click(p.draft);
+  assert.deepEqual(p.posts().map((r) => r.url), ["/api/enrich/stop"]);
+  assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Stop", false]);
+
+  // The call ran to its end without being stopped: the button is itself again.
+  p.server.status = { ...LIVE, lastJob: { name: ASKING.job!.name, ok: true, finishedAt: 9 } };
+  await p.poll();
+  assert.deepEqual([p.draft.textContent, p.draft.disabled], ["Draft review", false]);
+});
+
+test("a call for another item, or a refresh, turns no button into Stop", async () => {
+  const other = page(null, { status: { ...LIVE, job: { name: "enrich:pr-review:o/r#2@bbb222", startedAt: 1 } } });
+  await other.finishParsing();
+  assert.deepEqual([other.draft.textContent, other.draft.disabled], ["Draft review", true]);
+  const refresh = page(null, { status: { ...LIVE, job: { name: "tick", startedAt: 1 } } });
+  await refresh.finishParsing();
+  assert.deepEqual([refresh.draft.textContent, refresh.draft.disabled], ["Draft review", true]);
 });
 
 // No server

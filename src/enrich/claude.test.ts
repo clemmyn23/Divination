@@ -79,6 +79,14 @@ test("a timeout says so", async () => {
   await assert.rejects(runClaude(withClaude("", 124).ctx, req), /timed out/);
 });
 
+test("a run that was stopped says so, and is logged as stopped, not as a failure", async () => {
+  const logged: [string, Record<string, unknown>][] = [];
+  const ctx = contextWith({}, { exec: fakeExec({ "claude -p": { stdout: "", code: 130 } }), log: (event, fields) => logged.push([event, { ...(fields as object) }]) });
+  await assert.rejects(runClaude(ctx, req), { message: "claude was stopped" });
+  const [event, end] = logged.at(-1)!;
+  assert.deepEqual([event, end.ok, end.stopped, "error" in end], ["llm", false, true, false]);
+});
+
 test("a Claude call is logged at start and end with its model, tools, time, cost and answer, and never its input", async () => {
   const stdout = JSON.stringify({ type: "result", is_error: false, structured_output: { doubled: 4 }, duration_ms: 4200, total_cost_usd: 0.0312, num_turns: 3 });
   const exec = fakeExec({ "claude -p": { stdout } });

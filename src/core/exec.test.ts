@@ -66,3 +66,17 @@ test("a program runs in the folder it is given", async () => {
   const res = await realExec(node, ["-e", "process.stdout.write(process.cwd())"], { cwd: dir });
   assert.equal(realpathSync(res.stdout), dir);
 });
+
+test("a program that is stopped while it runs resolves with exit code 130", async () => {
+  const stop = new AbortController();
+  const running = realExec(node, ["-e", "setTimeout(() => {}, 10000)"], { signal: stop.signal });
+  setTimeout(() => stop.abort(), 100);
+  assert.equal((await running).code, 130);
+});
+
+test("a program started after the stop was asked for does not run", async () => {
+  const stop = new AbortController();
+  stop.abort();
+  const res = await realExec(node, ["-e", "process.stdout.write('ran')"], { signal: stop.signal });
+  assert.deepEqual([res.code, res.stdout], [130, ""]);
+});

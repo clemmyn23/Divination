@@ -176,6 +176,16 @@ button[data-feed]::before {
   content: "✨ ";
 }
 
+/* A sparkle button while Claude works for it: pressing it stops the call. */
+button[data-enrich][data-stop] {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+button[data-enrich][data-stop]::before {
+  content: "■ ";
+}
+
 /* The cog beside Refresh now: a quiet round button that opens the refresh options. */
 #refresh-options-open {
   padding: 4px 7px;

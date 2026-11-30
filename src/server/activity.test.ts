@@ -287,3 +287,16 @@ test("a posted review says which PR, what kind and how many notes; a failed one 
     ["error", "Could not post the review on o/r#4: HTTP 422 from GitHub"],
   ]);
 });
+
+test("a Claude call I stopped is logged as stopped, not as an error", () => {
+  const { a } = activity();
+  a.record("llm", { ok: false, stopped: true, ms: 12_000, model: "opus" });
+  a.record("enrich-stopped", { enricher: "pr-review", key: "o/r#1@abc" });
+  assert.deepEqual(
+    a.lines().map((l) => [l.level, l.text]),
+    [
+      ["info", "Claude (opus) was stopped after 12 s"],
+      ["info", "Stopped asking for pr-review on o/r#1@abc"],
+    ],
+  );
+});
