@@ -14,6 +14,17 @@ export function isOwnHost(host: string | null | undefined): boolean {
   return typeof host === "string" && OWN_HOST.test(host);
 }
 
+const LOOPBACK = /^(?:::ffff:)?127(?:\.\d{1,3}){3}$|^::1$/;
+
+/**
+ * True when a connection's remote address is this machine's own. The server is meant to
+ * listen on `127.0.0.1` only, but where it listens is decided when it is started, by
+ * whoever starts it. This is the check that holds even if it was started wrongly.
+ */
+export function isLoopbackAddress(address: string | null | undefined): boolean {
+  return typeof address === "string" && LOOPBACK.test(address);
+}
+
 const NONCE = /^[A-Za-z0-9+/=_-]+$/;
 
 /**

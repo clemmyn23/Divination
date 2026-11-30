@@ -11,7 +11,8 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"],
     "jsx": "react-jsx",
-    "lib": ["es2024", "dom", "dom.iterable"]
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "isolatedModules": true
   },
   "include": [
     "bin",

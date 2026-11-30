@@ -1,5 +1,6 @@
-// Middleware that runs for everything the app serves: pages, server routes and server
-// functions alike.
+// Middleware that runs for everything Start itself answers: pages, server routes and
+// server functions. The built server hands out the files in `.output/public` (the page's
+// own scripts and styles) before Start is asked, so nothing private may ever be put there.
 
 import { createCsrfMiddleware, createStart } from "@tanstack/react-start";
 

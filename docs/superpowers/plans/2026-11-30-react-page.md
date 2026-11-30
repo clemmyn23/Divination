@@ -181,7 +181,7 @@ test("a token must be sent and must be the page's", () => {
 - `src/routes/__root.tsx`: `createRootRoute` with `head` (charset, viewport, title "Divination") and the document `<html lang="en"><head><HeadContent /></head><body>{children}<Scripts /></body></html>`.
 - `src/routes/index.tsx`: `createFileRoute("/")` whose component draws `<main><h1>Divination</h1></main>`.
 - `src/router.tsx`: `getRouter()` as in the Query integration docs (`new QueryClient()`, `createRouter({ routeTree, context: { queryClient } })`, `setupRouterSsrQueryIntegration`). Query defaults: `networkMode: "always"`, `retry: false`.
-- `src/start.ts`: `createStart(() => ({ requestMiddleware: [ownHostOnly, pageHeaders], functionMiddleware: [createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" })] }))`.
+- `src/start.ts`: `createStart(() => ({ requestMiddleware: [ownHostOnly, pageHeaders, createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" })] }))`. (As built: in the installed version the CSRF check is request middleware. `ownHostOnly` also refuses a connection whose remote address is not loopback, so a server started listening on more than `127.0.0.1` still answers only this machine.)
 - The nonce: one per request, made in `pageHeaders`, given to the router so `Scripts` and Start's own inline scripts carry it. Find how the installed version does this (router `ssr.nonce` or its successor). Task 2's test is the acceptance.
 
 - [ ] **Step 6: Verify**
@@ -749,6 +749,11 @@ export const fix;            // POST fixInput    -> Answer
 export const stopFix;        // POST             -> Answer
 export const postReview;     // POST reviewInput -> PostAnswer
 ```
+
+Carried over from the review of PR 1, to settle here now that there are server functions and a non-HTML route to test them against:
+- `pageHeaders` sets the policy only on `text/html`. Set the policy and `x-frame-options` on every response, with a test on the stream route's headers.
+- `pageHeaders` mutates the response's headers, which throws on an immutable response (`Response.redirect()`, a passed-through `fetch`). Copy the response when its headers cannot be set.
+- `getGlobalStartContext()` in `src/router.tsx` throws outside a request (the reviewer read a path where a server function's `redirect` builds a router after the context has gone). Catch it and return no nonce.
 
 A server function holds nothing but `runtime().method(...)`. The stream route's `GET` answers `text/event-stream` with what `/api/activity/stream` sends today (`event: line` with an id, `event: more`), resuming from `Last-Event-ID`, and unsubscribes when the request is aborted. The root route's loader calls `getPageToken()` and its `head` writes `<meta name="divination-token">`. The timer starts when the server starts, not on the first visit: the server entry evaluates `runtime.server.ts` and calls `runtime().start()`.
 
@@ -1326,6 +1331,7 @@ test("every panel of the sample page is drawn by a component", async ({ page }) 
 **Interfaces:**
 - `Source.model` is required; `Source.panels` and the `Panel` type are gone. `markChanged` only touches the stamp. `paths.site` is gone.
 - `divination serve` runs the built server: it sets `HOST=127.0.0.1` and `PORT` from the config, imports `.output/server/index.mjs` (or says `the app is not built: run pnpm build`), and on SIGTERM waits with `whenIdle(() => runtime().busy())` before exiting (the launcher and the built server reach the same runtime through `globalThis`). `--no-watch` is gone. Scripts: `"start": "node bin/divination.ts serve"`; `serve:built` is removed.
+- Found in PR 1: Nitro's built server stops "gracefully" with a 5-second limit, and listens wherever `HOST` says (all interfaces when it is unset). The launcher must own both: it sets the host itself and never lets a fix or a post be cut off at 5 seconds (Nitro's server entry takes `hostname` and `gracefulShutdown` options). Add a test that `serve` refuses a `HOST` that is not loopback.
 - The key helpers move beside their models: `threadKey`, `threadDoneKey`, `alertDoneKey`, `tsMs`, `isShown` to `slack/model.ts`; `CREW`, `NEEDS_YOU`, `prDoneKey`, `reviewKey` to `github/model.ts`; `myDoneKey`, `openFixable` to `github/mine.model.ts`.
 
 - [ ] **Step 1: Account for every old test.** For each `test(` in the files to be deleted, name the new test that covers it. Write the list of any with no counterpart, and why, for the PR description. Add a test for each that should have one. The six cases of `server.page.test.ts` and the HTTP cases of `server.requests.test.ts` map to `guard.test.ts`, `schemas.test.ts`, `e2e/smoke.spec.ts` and `e2e/token.spec.ts`.

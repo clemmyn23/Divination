@@ -2,8 +2,15 @@
 // `guard.ts`; this file only wires them into Start.
 
 import { createMiddleware } from "@tanstack/react-start";
+import { getRequestIP } from "@tanstack/react-start/server";
 
-import { isOwnHost, pagePolicy } from "./guard.ts";
+import { isLoopbackAddress, isOwnHost, pagePolicy } from "./guard.ts";
+
+const refused = (error: string) =>
+  new Response(JSON.stringify({ error }), {
+    status: 403,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
 
 /** Sixteen random bytes as base64: a nonce for one response's scripts. */
 function freshNonce(): string {
@@ -12,15 +19,16 @@ function freshNonce(): string {
 }
 
 /**
- * Answer only requests addressed to this machine by its own name. A page on another site
- * that has pointed its own name here still sends that name, and gets nothing.
+ * Answer only requests that come from this machine and are addressed to it by its own
+ * name. A page on another site that has pointed its own name here still sends that name,
+ * and gets nothing; so does another machine, if the server was ever started listening on
+ * more than `127.0.0.1`.
  */
 export const ownHostOnly = createMiddleware().server(({ request, next }) => {
-  if (!isOwnHost(request.headers.get("host")))
-    return new Response(JSON.stringify({ error: "wrong host" }), {
-      status: 403,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-    });
+  // The dev server does not always pass the address on. It listens on 127.0.0.1 itself.
+  const from = getRequestIP();
+  if (from !== undefined && !isLoopbackAddress(from)) return refused("not this machine");
+  if (!isOwnHost(request.headers.get("host"))) return refused("wrong host");
   return next();
 });
 

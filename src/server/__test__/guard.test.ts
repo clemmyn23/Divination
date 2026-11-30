@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isOwnHost, pagePolicy, tokenMatches } from "../guard.ts";
+import { isLoopbackAddress, isOwnHost, pagePolicy, tokenMatches } from "../guard.ts";
+
+test("only a connection from this machine is from this machine", () => {
+  for (const address of ["127.0.0.1", "127.8.9.10", "::1", "::ffff:127.0.0.1"])
+    assert.equal(isLoopbackAddress(address), true, address);
+  for (const address of [
+    "10.0.0.5",
+    "192.168.1.20",
+    "::ffff:10.0.0.5",
+    "1270.0.0.1",
+    "127.0.0.1.evil.example",
+    "fe80::1",
+    "",
+    null,
+    undefined,
+  ])
+    assert.equal(isLoopbackAddress(address), false, String(address));
+});
 
 test("only this machine's own names are its host", () => {
   for (const host of ["127.0.0.1:3000", "localhost:3000", "localhost", "127.0.0.1", "LOCALHOST:80"])

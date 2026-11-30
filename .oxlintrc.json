@@ -33,7 +33,9 @@
     // The JSX runtime is imported by the compiler, not by hand.
     "react/react-in-jsx-scope": "off",
     // Node runs most of this code as it is written, so a type must be imported as a type.
-    "typescript/consistent-type-imports": "error"
+    "typescript/consistent-type-imports": "error",
+    // Node finds a file only by its full name, extension and all.
+    "import/extensions": ["error", "always", { "ignorePackages": true }]
   },
   // The route tree is written by Start.
   "ignorePatterns": ["out/**", ".output/**", "src/routeTree.gen.ts"],
