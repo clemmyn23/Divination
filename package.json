@@ -8,11 +8,10 @@
   },
   "type": "module",
   "scripts": {
-    "start": "node bin/divination.ts",
+    "start": "node bin/divination.ts serve",
     "divination": "node bin/divination.ts",
     "dev": "vite dev",
     "build": "vite build",
-    "serve:built": "HOST=127.0.0.1 PORT=3000 node .output/server/index.mjs",
     "test": "pnpm test:server && pnpm test:ui",
     "test:server": "node --test \"src/**/__test__/*.test.ts\"",
     "test:ui": "vitest run",

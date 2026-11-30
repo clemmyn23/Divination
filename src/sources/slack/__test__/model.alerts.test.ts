@@ -5,7 +5,7 @@ import { NOW, view } from "../../../../test/helpers.ts";
 import { slackModel } from "../model.ts";
 import type { SlackAlertsBody } from "../model.ts";
 import type { SlackData } from "../types.ts";
-import { DATA, today } from "./panel.harness.ts";
+import { DATA, today } from "./model.harness.ts";
 
 const alerts = (data: SlackData = DATA, v = view) =>
   slackModel(data, v).find((p) => p.id === "alerts")!.body as unknown as SlackAlertsBody;

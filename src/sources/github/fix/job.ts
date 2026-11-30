@@ -4,7 +4,7 @@ import { readEnvelope } from "../../../core/pipeline/sources.ts";
 import type { Source } from "../../../core/pipeline/types.ts";
 import { buildView } from "../../../core/pipeline/view.ts";
 import type { Context } from "../../../core/platform/types.ts";
-import { openFixable } from "../mine.panel.ts";
+import { openFixable } from "../mine.model.ts";
 import type { GithubData } from "../types.ts";
 import { type FixResult, fixOne } from "./run.ts";
 
@@ -82,7 +82,7 @@ export async function fixJob(
     last = await fix(ctx, next);
     totals[COUNTED[last.outcome]]++;
     await collectSource(source, ctx);
-    markChanged(ctx, sources);
+    markChanged(ctx);
   }
 
   if (key === "all") {

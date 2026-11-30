@@ -143,7 +143,7 @@ export function createFeeder(): (
 
       // Show it straight away, rather than after every other source has been read too.
       await collectSource(source, ctx);
-      markChanged(ctx, sources);
+      markChanged(ctx);
     }
     return [...failed].map(([error, titles]) => `${titles.join(", ")}: ${error}`);
   };

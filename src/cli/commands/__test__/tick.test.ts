@@ -11,6 +11,8 @@ import {
   fakeSource,
   sourceWith,
 } from "../../../../test/helpers.ts";
+import { changedAt } from "../../../core/pipeline/changed.ts";
+import { pageModelFor } from "../../../core/pipeline/model.ts";
 import type { EnrichItem, Source } from "../../../core/pipeline/types.ts";
 import type { Context } from "../../../core/platform/types.ts";
 import { tick, tickCommand } from "../tick.ts";
@@ -52,7 +54,7 @@ test("force runs anyway", async () => {
 test("a tick collects, renders, logs and clears the lock", async () => {
   assert.equal(await tick(ctx, [counting]), "ran");
   assert.equal(collects, 1);
-  assert.ok(existsSync(ctx.paths.site));
+  assert.ok(changedAt(ctx) > 0); // an open page is told to look again
   assert.ok(!existsSync(ctx.paths.lock));
   const line = JSON.parse(readFileSync(join(ctx.paths.logs, "ticks.jsonl"), "utf8").trim());
   assert.deepEqual(line.sources, { fake: true });
@@ -69,7 +71,7 @@ test("a failing source is logged as failing and the tick still finishes", async 
   assert.equal(await tick(ctx, [failing]), "ran");
   const line = JSON.parse(readFileSync(join(ctx.paths.logs, "ticks.jsonl"), "utf8").trim());
   assert.deepEqual(line.sources, { fake: false });
-  assert.ok(readFileSync(ctx.paths.site, "utf8").includes("host unreachable"));
+  assert.deepEqual(pageModelFor(ctx, [failing]).sections[0].errors, ["host unreachable"]);
 });
 
 test("a tick never calls the LLM", async () => {
@@ -102,10 +104,9 @@ test("stale lock is ignored", async () => {
   assert.ok(!existsSync(ctx.paths.lock));
 });
 
-test("the lock is cleared when rendering throws", async () => {
-  // A file where the page's folder should be: the page cannot be written.
-  mkdirSync(dirname(dirname(ctx.paths.site)), { recursive: true });
-  writeFileSync(dirname(ctx.paths.site), "not a folder");
+test("the lock is cleared when the page cannot be told of the change", async () => {
+  // A folder where the stamp should be: it cannot be written.
+  mkdirSync(join(ctx.paths.out, "changed"), { recursive: true });
   await assert.rejects(tick(ctx, [fakeSource({ collect: async () => ({}) })]));
   assert.ok(!existsSync(ctx.paths.lock));
 });
@@ -113,12 +114,14 @@ test("the lock is cleared when rendering throws", async () => {
 test("a source whose panel throws no longer fails the tick: the page shows the error instead", async () => {
   const broken = fakeSource({
     collect: async () => ({}),
-    panels: () => {
+    model: () => {
       throw new Error("bad panel");
     },
   });
   assert.equal(await tick(ctx, [broken]), "ran");
-  assert.ok(readFileSync(ctx.paths.site, "utf8").includes("could not draw this panel: bad panel"));
+  assert.deepEqual(pageModelFor(ctx, [broken]).sections[0].errors, [
+    "could not draw this panel: bad panel",
+  ]);
 });
 
 test("the tick command says what happened", async () => {
@@ -163,8 +166,10 @@ test("outside working hours nothing is collected, but the page is redrawn so its
       return {};
     },
   });
-  assert.equal(existsSync(saturday.paths.site), false);
+  assert.equal(changedAt(saturday), 0);
   assert.equal(await tick(saturday, [source]), "outside-hours");
   assert.equal(collected, 0);
-  assert.ok(readFileSync(saturday.paths.site, "utf8").includes("Saturday 28 November"));
+  // The page is still told to look again, so its date line moves on with the day.
+  assert.ok(changedAt(saturday) > 0);
+  assert.equal(pageModelFor(saturday, [source]).today, "Saturday 28 November");
 });

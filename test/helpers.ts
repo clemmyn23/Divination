@@ -63,7 +63,7 @@ export function fakeSource(over: Partial<Source<any>> = {}): Source<any> {
     collect: async () => ({}),
     validate: () => [],
     attention: () => [],
-    panels: () => [],
+    model: () => [],
     ...over,
   };
 }

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { settle } from "../../../test/helpers.ts";
 import { changedAt, markChanged } from "../../core/pipeline/changed.ts";
-import { app, ctx, timers } from "./server.harness.ts";
+import { app, ctx, timers } from "./runtime.harness.ts";
 
 // What each method does is tested through the request handler, which is a thin layer
 // over the runtime (the `server.*.test.ts` files). These are about the runtime's own
@@ -69,7 +69,7 @@ test("ticking a line off moves the page's stamp, which is what tells an open pag
 
 test("a change made outside the server moves the same stamp", () => {
   assert.equal(changedAt(ctx), 0);
-  markChanged(ctx, []);
+  markChanged(ctx);
   assert.ok(changedAt(ctx) > 0);
   assert.equal(app.runtime.status().changedAt, changedAt(ctx));
   assert.ok(existsSync(join(ctx.paths.out, "changed")));
@@ -77,10 +77,14 @@ test("a change made outside the server moves the same stamp", () => {
 
 test("the page as data comes from what was last gathered", () => {
   const view = app.runtime.view();
-  assert.deepEqual(
-    view.sections.map((s) => s.sourceId),
-    ["fake"],
-  );
+  assert.deepEqual(Object.keys(view), [
+    "today",
+    "attention",
+    "staleAttention",
+    "sections",
+    "feeds",
+  ]);
+  assert.equal(view.today, "Wednesday 25 November");
 });
 
 test("stopping the server stops the timer without forgetting that it was on", () => {

@@ -4,7 +4,7 @@
 
 import { type ReactNode, createContext, use } from "react";
 
-import type { PageModel } from "../render/model.ts";
+import type { PageModel } from "../core/pipeline/model.ts";
 import type { Answer as Taken, PostAnswer as Posted, Status } from "../server/runtime.ts";
 import type { ReviewInput } from "../server/schemas.ts";
 

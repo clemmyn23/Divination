@@ -13,7 +13,6 @@ test("every path sits under out/", () => {
     paths.cache("enrich", "pr-review", "abc.json"),
     join("/repo", "out", "cache", "enrich", "pr-review", "abc.json"),
   );
-  assert.equal(paths.site, join("/repo", "out", "site", "index.html"));
   assert.equal(paths.logs, join("/repo", "out", "logs"));
   assert.equal(paths.lock, join("/repo", "out", "tick.lock"));
 });

@@ -8,9 +8,9 @@ import { join } from "node:path";
 
 import { fixtureEnrich, fixtureEntries } from "../../test/fixtures/page/entries.ts";
 import { loadConfig } from "../core/config/load.ts";
+import { pageModel } from "../core/pipeline/model.ts";
 import { enabledSources } from "../core/pipeline/sources.ts";
 import { createContext } from "../core/platform/context.ts";
-import { pageModel } from "../render/model.ts";
 import { sources } from "../sources/index.ts";
 import type { ActivityLine } from "./activity.ts";
 import { type Answer, type Runtime, type Status, createRuntime } from "./runtime.ts";
@@ -64,7 +64,6 @@ export function fixtureRuntime(now: () => number, root = process.cwd()): PageRun
     status: (): Status => ({
       live: false,
       nextTickAt: null,
-      renderedAt: 0,
       changedAt: 1,
       startedAt,
       sources: entries().map(({ source, envelope }) => ({

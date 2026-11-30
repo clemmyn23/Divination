@@ -22,7 +22,6 @@ export function status(over: Partial<Status> = {}): Status {
   return {
     live: true,
     nextTickAt: Date.parse("2026-11-25T03:15:00Z"),
-    renderedAt: 0,
     changedAt: 1,
     startedAt: 1,
     sources: [],

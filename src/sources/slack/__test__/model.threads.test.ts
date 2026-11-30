@@ -5,7 +5,7 @@ import { NOW, view } from "../../../../test/helpers.ts";
 import { slackModel } from "../model.ts";
 import type { SlackThreadsBody } from "../model.ts";
 import type { SlackData } from "../types.ts";
-import { DATA, OLD, thread, today } from "./panel.harness.ts";
+import { DATA, OLD, thread, today } from "./model.harness.ts";
 
 const threads = (data: SlackData = DATA, v = view) =>
   slackModel(data, v).find((p) => p.id === "slack")!.body as unknown as SlackThreadsBody;

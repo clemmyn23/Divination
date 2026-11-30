@@ -3,11 +3,10 @@
 // answers requests (the old request handler, the Start app's server functions) is a thin
 // layer over one of these.
 
-import { existsSync, statSync } from "node:fs";
-
 import { tick } from "../cli/commands/tick.ts";
 import { changedAt, markChanged } from "../core/pipeline/changed.ts";
 import { DONE_KEY_MAX, setDone as markDone } from "../core/pipeline/done.ts";
+import { type PageModel, pageModelFor } from "../core/pipeline/model.ts";
 import { transportOf } from "../core/pipeline/reads.ts";
 import { readEnvelope } from "../core/pipeline/sources.ts";
 import type { Source } from "../core/pipeline/types.ts";
@@ -15,7 +14,6 @@ import { HttpError } from "../core/platform/http.ts";
 import type { Context } from "../core/platform/types.ts";
 import { errorMessage } from "../core/util/text.ts";
 import { enrichOnDemand } from "../enrich/on-demand.ts";
-import { type PageModel, pageModelFor } from "../render/model.ts";
 import { sweepWorktrees } from "../sources/github/fix/git.ts";
 import { type FixProgress, fixJob } from "../sources/github/fix/job.ts";
 import { type fixOne, workRoot } from "../sources/github/fix/run.ts";
@@ -140,7 +138,6 @@ export function createRuntime(
 
   const status = () => ({
     ...live.state(),
-    renderedAt: existsSync(ctx.paths.site) ? statSync(ctx.paths.site).mtimeMs : 0,
     /** When what the page shows last changed. A page that sees this move asks for the page again. */
     changedAt: changedAt(ctx),
     startedAt,
@@ -236,7 +233,7 @@ export function createRuntime(
         return refused(400, '"key" must be a short string and "done" true or false');
       }
       markDone(ctx, key, done);
-      markChanged(ctx, sources); // open pages see the change and show it
+      markChanged(ctx); // open pages see the change and show it
       return taken();
     },
 
@@ -269,7 +266,7 @@ export function createRuntime(
           } finally {
             asking = null;
           }
-          markChanged(ctx, sources);
+          markChanged(ctx);
         }),
       );
     },
@@ -362,7 +359,7 @@ export function createRuntime(
       // The review is on the PR. A page that cannot be redrawn must not turn that into a
       // failure, which would invite a second press and a second review.
       try {
-        markChanged(ctx, sources); // open pages show that it was posted
+        markChanged(ctx); // open pages show that it was posted
       } catch {
         // The next refresh redraws it.
       }

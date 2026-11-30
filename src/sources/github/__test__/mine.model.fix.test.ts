@@ -2,11 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { NOW, view } from "../../../../test/helpers.ts";
-import { myPrsModel } from "../mine.model.ts";
+import { myDoneKey, myPrsModel } from "../mine.model.ts";
 import type { MyItem, MyPrsBody } from "../mine.model.ts";
-import { myDoneKey } from "../mine.panel.ts";
 import type { MyPull } from "../types.ts";
-import { DAY, DRAFT, READY, WAITING, mine } from "./mine.panel.harness.ts";
+import { DAY, DRAFT, READY, WAITING, mine } from "./mine.model.harness.ts";
 
 const CAN = { can: true, spent: false };
 

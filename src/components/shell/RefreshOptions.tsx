@@ -1,4 +1,4 @@
-import type { FeedModel } from "../../render/model.ts";
+import type { FeedModel } from "../../core/pipeline/model.ts";
 import { useServer } from "../../state/server.tsx";
 import { Modal } from "./Modal.tsx";
 

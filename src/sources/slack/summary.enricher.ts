@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { Enricher } from "../../core/pipeline/types.ts";
 import { hashOf } from "../../core/platform/cache.ts";
 import { runClaude } from "../../enrich/claude.ts";
-import { isShown, threadKey } from "./panel.ts";
+import { isShown, threadKey } from "./model.ts";
 import type { SlackData } from "./types.ts";
 
 const promptFile = fileURLToPath(new URL("../../../prompts/slack-summary.md", import.meta.url));

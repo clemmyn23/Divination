@@ -5,7 +5,7 @@ import { NOW, view } from "../../../../test/helpers.ts";
 import { githubModel } from "../model.ts";
 import type { QueueBody } from "../model.ts";
 import type { GithubData, PullRequest } from "../types.ts";
-import { DATA, pr } from "./panel.harness.ts";
+import { DATA, pr } from "./model.harness.ts";
 
 const DAY = 86_400_000;
 const queue = (data: GithubData = DATA, v = view) =>

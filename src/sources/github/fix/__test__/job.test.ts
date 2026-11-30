@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { existsSync, statSync } from "node:fs";
 import { test } from "node:test";
 
 import { NOW, contextWith, fakeSource, ok } from "../../../../../test/helpers.ts";
+import { changedAt } from "../../../../core/pipeline/changed.ts";
 import type { Source } from "../../../../core/pipeline/types.ts";
 import { writeJson } from "../../../../core/platform/store.ts";
 import type { Context } from "../../../../core/platform/types.ts";
@@ -60,7 +60,7 @@ test("one key fixes that PR, then collects GitHub and redraws", async () => {
   const totals = await fixJob(j.ctx, j.sources, "o/r#8", { fix: j.fix });
   assert.deepEqual(j.events, ["fix o/r#8", "collect"]);
   assert.deepEqual(totals, { pushed: 1, gaveUp: 0, failed: 0, refused: 0, skipped: 0 });
-  assert.ok(existsSync(j.ctx.paths.site) && statSync(j.ctx.paths.site).size > 0);
+  assert.ok(changedAt(j.ctx) > 0); // an open page is told to look again
 });
 
 test("all fixes each open fixable PR in the panel's order, collecting after each", async () => {

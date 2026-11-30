@@ -11,7 +11,6 @@ import { feed } from "./feed.ts";
 import { parseIcs } from "./ics.ts";
 import { fromInbox } from "./inbox.ts";
 import { calendarModel } from "./model.ts";
-import { calendarPanels } from "./panel.ts";
 import type { CalendarData } from "./types.ts";
 
 /** The secret that holds the calendar's private iCal address. */
@@ -167,6 +166,5 @@ export const calendar: Source<CalendarData> = {
   feed,
   validate,
   attention: () => [],
-  panels: calendarPanels,
   model: calendarModel,
 };

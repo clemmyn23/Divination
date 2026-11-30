@@ -42,3 +42,38 @@ test("a page that does not exist is locked down too", async ({ request }) => {
   expect(response.headers()["content-security-policy"]).toContain("default-src 'none'");
   expect(response.headers()["x-frame-options"]).toBe("DENY");
 });
+
+test("a request that carries more than the server reads is refused", async ({ request }) => {
+  const response = await request.post("/", { data: "x".repeat(260_000), failOnStatusCode: false });
+  expect(response.status()).toBe(413);
+  expect(await response.json()).toEqual({ error: "too much to read" });
+});
+
+test("a page that reconnects to the log is sent only what it has not seen", async ({ page }) => {
+  await page.goto("/");
+  const text = await page.evaluate(async () => {
+    const abort = new AbortController();
+    const response = await fetch("/api/activity/stream", {
+      headers: { "Last-Event-ID": "1" },
+      signal: abort.signal,
+    });
+    const reader = response.body!.getReader();
+    const { value } = await reader.read();
+    setTimeout(() => abort.abort(), 300);
+    let rest = "";
+    try {
+      for (;;) {
+        const next = await reader.read();
+        if (next.done) {
+          break;
+        }
+        rest += new TextDecoder().decode(next.value);
+      }
+    } catch {
+      // Cut off on purpose: nothing more came in the meantime.
+    }
+    return new TextDecoder().decode(value) + rest;
+  });
+  expect(text).toContain(": connected");
+  expect(text).not.toContain("event: line");
+});

@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isLoopbackAddress, isOwnHost, pagePolicy, tokenMatches } from "../guard.ts";
+import {
+  MAX_REQUEST_BYTES,
+  isLoopbackAddress,
+  isOwnHost,
+  isTooLarge,
+  pagePolicy,
+  tokenMatches,
+} from "../guard.ts";
 
 test("only a connection from this machine is from this machine", () => {
   for (const address of ["127.0.0.1", "127.8.9.10", "::1", "::ffff:127.0.0.1"]) {
@@ -70,4 +77,13 @@ test("a token must be sent and must be the page's", () => {
     assert.equal(tokenMatches(sent, "t0ken"), false, String(sent));
   }
   assert.equal(tokenMatches("", ""), false);
+});
+
+test("a request that says it carries more than the server reads is refused", () => {
+  for (const length of [null, undefined, "0", "1200", String(MAX_REQUEST_BYTES)]) {
+    assert.equal(isTooLarge(length), false, String(length));
+  }
+  for (const length of [String(MAX_REQUEST_BYTES + 1), "99999999999", "lots", "Infinity"]) {
+    assert.equal(isTooLarge(length), true, length);
+  }
 });

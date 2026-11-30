@@ -27,7 +27,7 @@ export function enrichCommand(getCtx: () => Context, all: Source<any>[]): Comman
       const sources = enabledSources(ctx.config, all);
       try {
         const { ran, cached } = await enrichOnDemand(ctx, sources, enricherId, key, { again });
-        markChanged(ctx, sources);
+        markChanged(ctx);
         console.log(`ran ${ran}, cached ${cached}`);
         return 0;
       } catch (e) {

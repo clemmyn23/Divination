@@ -9,7 +9,6 @@ export interface Paths {
   data(id: string): string;
   inbox(id: string): string;
   cache(...parts: string[]): string;
-  site: string;
   logs: string;
   lock: string;
 }

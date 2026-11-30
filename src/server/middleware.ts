@@ -4,12 +4,12 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 
-import { isLoopbackAddress, isOwnHost, pagePolicy, tokenMatches } from "./guard.ts";
+import { isLoopbackAddress, isOwnHost, isTooLarge, pagePolicy, tokenMatches } from "./guard.ts";
 import { pageToken } from "./runtime.server.ts";
 
-const refused = (error: string) =>
+const refused = (error: string, status = 403) =>
   new Response(JSON.stringify({ error }), {
-    status: 403,
+    status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
@@ -33,6 +33,9 @@ export const ownHostOnly = createMiddleware().server(({ request, next }) => {
   }
   if (!isOwnHost(request.headers.get("host"))) {
     return refused("wrong host");
+  }
+  if (isTooLarge(request.headers.get("content-length"))) {
+    return refused("too much to read", 413);
   }
   return next();
 });

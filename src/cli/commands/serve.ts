@@ -1,124 +1,74 @@
-import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, watch } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-import { markChanged } from "../../core/pipeline/changed.ts";
-import { enabledSources } from "../../core/pipeline/sources.ts";
-import type { Source } from "../../core/pipeline/types.ts";
 import type { Context } from "../../core/platform/types.ts";
-import { errorMessage } from "../../core/util/text.ts";
-import type { Timers } from "../../server/live.ts";
-import { createApp, listen } from "../../server/server.ts";
-import { type Child, supervise, whenIdle } from "../../server/supervise.ts";
+import { whenIdle } from "../../server/idle.ts";
+import { runtime } from "../../server/runtime.server.ts";
 import type { Command } from "../main.ts";
 
-/** The folders whose contents the running server depends on. */
-const WATCHED_DIRS = ["src", "bin", "config", "prompts"];
+/** Where `pnpm build` leaves the server. */
+export const builtServer = (root: string) => join(root, ".output", "server", "index.mjs");
 
 /**
- * Start the page server in this process: redraw the page from the last collected data
- * (so it reflects the code and config that are running now), listen on 127.0.0.1, and
- * run the live-update timer if it was left on.
+ * What the built server is started with, whatever the environment held before. It
+ * listens where these say, so they are set here and not left to chance: this machine
+ * only, on the configured port. The app refuses other machines too, should it ever be
+ * started without this.
  */
-export async function startServer(ctx: Context, sources: Source<any>[], timers?: Timers) {
-  const port = ctx.config.server.port;
-  markChanged(ctx, sources);
-
-  // A fresh token on every start. Only a page this server served can know it.
-  const app = createApp(ctx, sources, randomBytes(24).toString("hex"), timers);
-  let close: () => void;
-  try {
-    close = await listen(app, port);
-  } catch (e) {
-    throw new Error(`could not listen on 127.0.0.1:${port}: ${errorMessage(e)}`, { cause: e });
-  }
-  if (app.live.state().live) {
-    app.live.start();
-  }
-  return { app, close };
-}
-
-/** The server as a child process running this same program with `serve --no-watch`. */
-function spawnServer(): Child {
-  const proc = spawn(
-    process.execPath,
-    [...process.execArgv, process.argv[1], "serve", "--no-watch"],
-    { stdio: "inherit" },
-  );
+export function serverEnv(ctx: Context): Record<string, string> {
+  const port = String(ctx.config.server.port);
   return {
-    kill: (signal) => proc.kill(signal),
-    onExit: (fn) => proc.once("exit", (code, signal) => fn(code ?? (signal ? 1 : 0))),
-  };
-}
-
-/** Report every file that changes under the watched folders, as a path from the repo root. */
-function watchTree(root: string, onChange: (path: string) => void): () => void {
-  const watchers = WATCHED_DIRS.filter((dir) => existsSync(join(root, dir))).map((dir) => {
-    const watcher = watch(join(root, dir), { recursive: true }, (_event, file) => {
-      if (file) {
-        onChange(`${dir}/${file}`);
-      }
-    });
-    watcher.on("error", () => {});
-    return watcher;
-  });
-  return () => {
-    for (const watcher of watchers) {
-      watcher.close();
-    }
+    HOST: "127.0.0.1",
+    NITRO_HOST: "127.0.0.1",
+    PORT: port,
+    NITRO_PORT: port,
+    // Where the app finds the config and what was gathered.
+    DIVINATION_ROOT: ctx.root,
+    // How long the server waits for a request in hand (a review on its way to GitHub)
+    // before it closes the connection. A job in hand is waited for without limit, below.
+    SERVER_SHUTDOWN_TIMEOUT: "60",
   };
 }
 
 /**
- * `serve` runs the local page server until it is stopped. It serves the page on
- * 127.0.0.1, runs the live-update timer if it was left on, and handles the page's buttons.
- *
- * By default the server runs as a child process that is replaced whenever the code or
- * config changes, so the page is never drawn by out-of-date code. `--no-watch` runs
- * the server directly in this process instead.
+ * `serve` runs the built dashboard until it is stopped: the page on 127.0.0.1, the
+ * live-update timer if it was left on, and the page's buttons. It runs what `pnpm build`
+ * last built; while working on the dashboard itself, `pnpm dev` is the one to run.
  */
-export function serveCommand(getCtx: () => Context, all: Source<any>[]): Command {
+export function serveCommand(getCtx: () => Context): Command {
   return {
-    summary:
-      "serve [--no-watch]: run the page on 127.0.0.1; restarts itself when the code or config changes",
-    async run(args) {
+    summary: "serve: run the built dashboard on 127.0.0.1 (run pnpm build first)",
+    async run() {
       const ctx = getCtx();
-
-      if (!args.includes("--no-watch")) {
-        const { done, stop } = supervise({
-          spawn: spawnServer,
-          watch: (onChange) => watchTree(ctx.root, onChange),
-          log: (line) => console.log(line),
-          setTimeout,
-          clearTimeout: (handle) => clearTimeout(handle as NodeJS.Timeout),
-        });
-        process.once("SIGINT", stop);
-        process.once("SIGTERM", stop);
-        return done;
-      }
-
-      let server: Awaited<ReturnType<typeof startServer>>;
-      try {
-        server = await startServer(ctx, enabledSources(ctx.config, all));
-      } catch (e) {
-        console.log(errorMessage(e));
+      const entry = builtServer(ctx.root);
+      if (!existsSync(entry)) {
+        console.log("the app is not built: run pnpm build");
         return 1;
       }
-      console.log(`http://127.0.0.1:${ctx.config.server.port}`);
-      if (!server.app.live.state().live) {
-        console.log("live updates are paused; press Start on the page to resume");
-      }
+      Object.assign(process.env, serverEnv(ctx));
 
-      // Asked to stop (a restart, or `kill`): let a running update, Claude call or review
-      // on its way to GitHub finish first.
-      process.once("SIGTERM", () => {
-        server.close();
+      // The timer starts with the server, not with the first visit. The built server
+      // finds this same runtime, which is kept where both can reach it.
+      const held = runtime();
+
+      // Asked to stop: the timer stops at once, and the process goes when nothing is in
+      // hand. A running update, Claude call, fix or review on its way to GitHub finishes first.
+      const stop = () => {
+        held.close();
         whenIdle(
-          () => server.app.busy(),
+          () => held.busy(),
           () => process.exit(0),
         );
-      });
+      };
+      process.once("SIGTERM", stop);
+      process.once("SIGINT", stop);
+
+      await import(pathToFileURL(entry).href);
+      console.log(`http://127.0.0.1:${ctx.config.server.port}`);
+      if (!held.status().live) {
+        console.log("live updates are paused; press Start on the page to resume");
+      }
       return new Promise<number>(() => {}); // runs until the process is stopped
     },
   };

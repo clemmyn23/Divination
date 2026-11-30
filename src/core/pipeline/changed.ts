@@ -1,9 +1,7 @@
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { renderSite } from "../../render/site.ts";
 import type { Context } from "../platform/types.ts";
-import type { Source } from "./types.ts";
 
 const stamp = (ctx: Context) => join(ctx.paths.out, "changed");
 
@@ -12,11 +10,8 @@ const stamp = (ctx: Context) => join(ctx.paths.out, "changed");
  * fixed or posted. An open page sees the stamp move and asks for the page again. Whoever
  * changes what the page shows calls this, whether it is the server or a command run by
  * hand, which is how a page hears of a change made outside the server.
- *
- * Until the old page is retired this also redraws its file, which is how that page hears.
  */
-export function markChanged(ctx: Context, sources: Source<any>[]): void {
-  renderSite(ctx, sources);
+export function markChanged(ctx: Context): void {
   mkdirSync(dirname(stamp(ctx)), { recursive: true });
   writeFileSync(stamp(ctx), `${ctx.now()}\n`);
 }
