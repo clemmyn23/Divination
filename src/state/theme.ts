@@ -72,5 +72,6 @@ export function forgetTheme(): void {
 /** The theme in force, and a way to move to the next: auto, light, dark, auto. On the server it is always "auto". */
 export function useTheme(): { theme: Theme; next: () => void } {
   const theme = useSyncExternalStore(subscribe, current, () => "auto" as const);
-  return { theme, next: () => choose(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]) };
+  // From the theme as it is now, not as it was when this was drawn: two quick presses move two steps.
+  return { theme, next: () => choose(THEMES[(THEMES.indexOf(current()) + 1) % THEMES.length]) };
 }

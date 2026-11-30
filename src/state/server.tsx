@@ -17,6 +17,7 @@ import {
 import { type Answer, type Api, type PageModel, type Status, useApi } from "./api.tsx";
 import { statusQuery, viewQuery } from "./queries.ts";
 import type { Connection } from "./status-text.ts";
+import { rememberView } from "./view-memory.ts";
 
 /** A button that was pressed and is waiting for the job it started: which one, and what had finished when it was pressed. */
 export interface Pending {
@@ -53,7 +54,11 @@ const ServerContext = createContext<Server | null>(null);
  * When it says the server has restarted, the page reloads: its token is no longer good.
  * Both wait while something holds the page (an open review, a review on its way).
  */
-const reloadPage = () => location.reload();
+/** Reload, keeping my place: the scroll positions and open accordions are put back after. */
+const reloadPage = () => {
+  rememberView();
+  location.reload();
+};
 
 export function ServerProvider({
   reload = reloadPage,

@@ -1,0 +1,5 @@
+/* The page's styles. Until the old page is retired these are its three files, in the
+   order it inlines them, so the two pages cannot drift apart. */
+@import "../render/theme/base.css";
+@import "../render/theme/panels.css";
+@import "../render/theme/tokens.css";
