@@ -1,3 +1,5 @@
 # Formatting-only commits, left out of git blame.
 # git config blame.ignoreRevsFile .git-blame-ignore-revs
 0b6c0f84661b68649fbba340aef5abd7268d6ba4
+# style: braces on every if, else and loop
+0e32e37f8c6d67d435071a30a86d3d5f96caad08
