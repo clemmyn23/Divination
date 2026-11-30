@@ -4,6 +4,14 @@ import type { Check, Context } from "../core/types.ts";
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const TIMED_OUT = 124;
+const STOPPED = 130;
+
+/** Thrown when a run was stopped on purpose (the page's Stop button), which is not a failure. */
+export class Stopped extends Error {
+  constructor() {
+    super("claude was stopped");
+  }
+}
 /** The most of an answer that is kept in the log. */
 const LOG_MAX = 4000;
 
@@ -248,6 +256,8 @@ function jsonFromText(text: string): unknown {
  * `enrich.maxBudgetUsd` unless it brings its own budget, may use only the tools named in
  * `allowedTools`, and loads no MCP servers unless `connectors` is set. What it writes and
  * the tools it uses are reported through `ctx.log` while it runs, unless it is `quiet`.
+ * A run whose program was stopped (`ctx.exec` given a signal, which only the page's Stop
+ * button does) throws `Stopped`.
  */
 export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unknown> {
   const budgetUsd = req.maxBudgetUsd ?? ctx.config.enrich.maxBudgetUsd;
@@ -320,6 +330,7 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
       onStdout: watchStream(ctx.log, req.quiet),
     });
 
+    if (res.code === STOPPED) throw new Stopped();
     if (res.code === TIMED_OUT) throw new Error("claude failed: timed out");
 
     out = resultOf(res.stdout);
@@ -338,7 +349,8 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
     ctx.log("llm", { ok: true, ms: elapsed(), model: req.model, ...usage(), output: cut(text, LOG_MAX) });
     return answer;
   } catch (e) {
-    ctx.log("llm", { ok: false, ms: elapsed(), model: req.model, ...usage(), error: e instanceof Error ? e.message : String(e) });
+    const how = e instanceof Stopped ? { stopped: true } : { error: e instanceof Error ? e.message : String(e) };
+    ctx.log("llm", { ok: false, ms: elapsed(), model: req.model, ...usage(), ...how });
     throw e;
   } finally {
     req.onUsage?.(typeof out?.total_cost_usd === "number" ? { costUsd: out.total_cost_usd } : {});

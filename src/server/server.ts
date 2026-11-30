@@ -80,6 +80,7 @@ const ROUTES: Record<string, "GET" | "POST"> = {
   "/api/feed": "POST",
   "/api/reads": "POST",
   "/api/enrich": "POST",
+  "/api/enrich/stop": "POST",
   "/api/done": "POST",
   "/api/fix": "POST",
   "/api/fix/stop": "POST",
@@ -90,7 +91,8 @@ const ROUTES: Record<string, "GET" | "POST"> = {
  * The local page server, as a function from request to response.
  *
  * It serves the page, owns the live-update timer, and is the only way a button press
- * reaches an LLM: a sparkle button through `enrichOnDemand`, Refresh now and a source's
+ * reaches an LLM: a sparkle button through `enrichOnDemand` (and the same button, while
+ * Claude works for it, stops that call), Refresh now and a source's
  * Read now through `feed`, a Fix button through `fixJob`. The timer reaches one too, but
  * only through `feed` and only for a source given an interval in
  * `claudeReads.everyMinutes`. Two buttons change something outside this machine, and
@@ -133,6 +135,8 @@ export function createApp(
   // The fix that is running, if one is: which PR it is on, and whether a Fix all has been asked to stop.
   let fixing: FixProgress | null = null;
   let stopping = false;
+  // The Claude call a sparkle button started, while it runs: aborting this stops its program.
+  let asking: AbortController | null = null;
   // Reviews on their way to GitHub. A post is not a job, but it is work in hand: a server
   // stopped in the middle of one would leave the page not knowing whether it went.
   let posting = 0;
@@ -299,10 +303,32 @@ export function createApp(
         // A rerun button: send the item to Claude even though it has an answer already.
         if (again !== undefined && typeof again !== "boolean") return refuse(400, '"again" must be true or false');
         const started = jobs.run(`enrich:${enricher}:${key}`, async () => {
-          await enrichOnDemand(ctx, sources, enricher, key, { again: again === true });
+          // Every program this call runs can be stopped from the page.
+          const stop = new AbortController();
+          asking = stop;
+          const stoppable: Context = { ...ctx, exec: (cmd, args, opts) => ctx.exec(cmd, args, { ...opts, signal: stop.signal }) };
+          try {
+            await enrichOnDemand(stoppable, sources, enricher, key, { again: again === true });
+          } catch (e) {
+            if (!stop.signal.aborted) throw e;
+            // Stopped on purpose: nothing was kept for the item, and it is not a failure.
+            ctx.log("enrich-stopped", { enricher, key });
+            return;
+          } finally {
+            asking = null;
+          }
           renderSite(ctx, sources);
         });
         return started ? json(202, status()) : refuse(409, "busy");
+      }
+
+      // The Stop button a sparkle button turns into while Claude works for it: the run is
+      // ended there and then, and what it had so far is thrown away. It stops nothing else:
+      // a refresh, a Claude read and a fix all run to their end.
+      case "/api/enrich/stop": {
+        if (asking === null) return refuse(409, "nothing to stop");
+        asking.abort();
+        return json(200, status());
       }
 
       // The Fix button: Claude edits files in a throwaway worktree and this tool pushes the

@@ -176,6 +176,10 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           say(`Asked for ${String(f.enricher)} on ${String(f.key)} (${plural(Number(f.items ?? 0), "item")})`);
           break;
 
+        case "enrich-stopped":
+          say(`Stopped asking for ${String(f.enricher)} on ${String(f.key)}`);
+          break;
+
         // Fixing one of my PRs. Only step names, check names and Claude's own summary arrive
         // here: never anything a build log or a file said.
         case "fix-start":
@@ -257,6 +261,11 @@ export function createActivity(now: () => number, initial: SourceState[]) {
         }
 
         case "llm": {
+          // Stopped from the page: said plainly, and not an error.
+          if (f.stopped === true) {
+            say(`Claude (${String(f.model)}) was stopped after ${seconds(f.ms)}`);
+            break;
+          }
           const ok = f.ok === true;
           const parts = [
             `Claude (${String(f.model)}) ${ok ? "finished" : "failed"} in ${seconds(f.ms)}`,

@@ -140,6 +140,8 @@ export type Exec = (
     timeoutMs?: number;
     /** Called with each piece of output as it arrives. The whole output is still returned at the end. */
     onStdout?: (chunk: string) => void;
+    /** Stops the program when it is aborted. A program that was stopped exits 130. */
+    signal?: AbortSignal;
   },
 ) => Promise<{ code: number; stdout: string; stderr: string }>;
 

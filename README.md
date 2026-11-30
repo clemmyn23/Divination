@@ -175,7 +175,9 @@ only for a source you have put there:
 - a button with a sparkle on the page (**Draft review**, **Rerun review**, **Summarise
   threads**), or the `enrich` command typed by hand. **Rerun review** drafts a review
   again for a PR that already has one and replaces the old draft; if the rerun fails, the
-  old draft stays;
+  old draft stays. While Claude works for one of these buttons it reads **Stop**:
+  pressing it ends the call there and then, keeps nothing of it, and leaves an old draft
+  where it was;
 - `/calendar-read` and `/slack-sweep`, which you start yourself in a Claude session
   ([INSTALL.md](INSTALL.md#4-give-each-source-access) says when you need them);
 - **Refresh now**, for sources whose `transport` is `inbox`. After its usual refresh it

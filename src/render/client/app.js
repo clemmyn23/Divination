@@ -3,8 +3,9 @@
 //
 // The only requests it makes are to the local server that served the page, and the only
 // connection it keeps open is to that server's activity stream, while the log is open. It
-// asks for an LLM call in exactly two places: when a button marked data-enrich is pressed,
-// and when a button marked data-fix is. Two presses lead to a change outside this machine,
+// asks for an LLM call in exactly two places: when a button marked data-enrich is pressed
+// (while Claude works for it, the same button stops that call), and when a button marked
+// data-fix is. Two presses lead to a change outside this machine,
 // and nothing else here does: a data-fix press (the server pushes a commit to one of my
 // own PRs) and a data-review-post press (the server posts the review I ticked to its PR).
 
@@ -146,6 +147,8 @@
   let pending = null; // { button, label, since }: a sparkle button waiting on its job
   let working = false; // a refresh or a Claude call is running
   let fixingAll = false; // a Fix all is running, so its button is the one that stops it
+  const stopLabels = new Map(); // sparkle buttons that are Stop buttons for now -> what they said before
+  let stopAsked = false; // I pressed Stop, and the call is on its way out
 
   // ---- A drafted review, opened up: tick the notes that are real, edit them, post them ----
 
@@ -501,7 +504,25 @@
     }
     const refresh = el("refresh-now");
     if (refresh) refresh.disabled = busy;
+    // While Claude works for a sparkle button, that button (on any open page) stops the
+    // call; every other sparkle button waits.
+    const askingFor = busy && status.job.name.startsWith("enrich:") ? status.job.name.slice("enrich:".length) : null;
+    if (askingFor === null) stopAsked = false;
     for (const button of enrichButtons()) {
+      if (`${button.dataset.enrich}:${button.dataset.key}` === askingFor) {
+        const pressed = pending && pending.button === button;
+        if (!stopLabels.has(button)) stopLabels.set(button, pressed ? pending.label : button.textContent);
+        if (pressed) pending = null; // it is a stop button now, not a pressed one
+        button.dataset.stop = "";
+        button.textContent = stopAsked ? "Stopping…" : "Stop";
+        button.disabled = stopAsked;
+        continue;
+      }
+      if (stopLabels.has(button)) {
+        button.textContent = stopLabels.get(button);
+        stopLabels.delete(button);
+        delete button.dataset.stop;
+      }
       if (!pending || button !== pending.button) button.disabled = busy;
     }
     for (const button of ticks()) button.disabled = false;
@@ -750,6 +771,19 @@
 
     // An LLM call for a draft or a summary.
     const enrich = target.closest("button[data-enrich]");
+    if (enrich && "stop" in enrich.dataset) {
+      // The same button, while Claude works for it: end the call now.
+      stopAsked = true;
+      enrich.textContent = "Stopping…";
+      enrich.disabled = true;
+      const asked = await act("/api/enrich/stop", {});
+      if (!asked) {
+        stopAsked = false;
+        enrich.textContent = "Stop";
+        enrich.disabled = false;
+      }
+      return;
+    }
     if (enrich && !pending) {
       pending = { button: enrich, label: enrich.textContent, since: lastFinishedAt };
       enrich.textContent = "Asking Claude…";
