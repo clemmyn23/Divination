@@ -69,7 +69,9 @@ function when(at: number, view: View): string {
     new Intl.DateTimeFormat("en-GB", { timeZone, day: "numeric", month: "short" }).format(
       new Date(ms),
     );
-  if (day(at) !== day(view.now)) return day(at);
+  if (day(at) !== day(view.now)) {
+    return day(at);
+  }
   return new Intl.DateTimeFormat("en-GB", {
     timeZone,
     hour: "2-digit",
@@ -85,9 +87,12 @@ function fixNote(pr: MyPull, view: View): string {
     const said = tried(view.config.github.fix.maxAttempts);
     return `${said[0].toUpperCase()}${said.slice(1)}.${last ? ` Last: ${last.text}` : ""}`;
   }
-  if (last?.outcome === "pushed")
+  if (last?.outcome === "pushed") {
     return `Fix pushed ${when(last.at, view)}: ${last.text}${pr.ci === "pending" ? " Waiting on CI." : ""}`;
-  if (last?.outcome === "gave-up") return `Could not fix: ${last.text}`;
+  }
+  if (last?.outcome === "gave-up") {
+    return `Could not fix: ${last.text}`;
+  }
   return last ? `Fix failed: ${last.text}` : "";
 }
 

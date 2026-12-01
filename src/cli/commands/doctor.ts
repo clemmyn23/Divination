@@ -23,7 +23,9 @@ export function doctorCommand(getCtx: () => Context, all: Source<any>[]): Comman
           console.log(`  ${check.ok ? "✓" : "✗"} ${check.name}: ${check.detail}`);
           if (!check.ok) {
             failed = true;
-            if (check.fix) console.log(`    fix: ${check.fix}`);
+            if (check.fix) {
+              console.log(`    fix: ${check.fix}`);
+            }
           }
         }
       }

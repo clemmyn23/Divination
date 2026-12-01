@@ -4,8 +4,9 @@ import { test } from "node:test";
 import { isLoopbackAddress, isOwnHost, pagePolicy, tokenMatches } from "../guard.ts";
 
 test("only a connection from this machine is from this machine", () => {
-  for (const address of ["127.0.0.1", "127.8.9.10", "::1", "::ffff:127.0.0.1"])
+  for (const address of ["127.0.0.1", "127.8.9.10", "::1", "::ffff:127.0.0.1"]) {
     assert.equal(isLoopbackAddress(address), true, address);
+  }
   for (const address of [
     "10.0.0.5",
     "192.168.1.20",
@@ -16,13 +17,21 @@ test("only a connection from this machine is from this machine", () => {
     "",
     null,
     undefined,
-  ])
+  ]) {
     assert.equal(isLoopbackAddress(address), false, String(address));
+  }
 });
 
 test("only this machine's own names are its host", () => {
-  for (const host of ["127.0.0.1:3000", "localhost:3000", "localhost", "127.0.0.1", "LOCALHOST:80"])
+  for (const host of [
+    "127.0.0.1:3000",
+    "localhost:3000",
+    "localhost",
+    "127.0.0.1",
+    "LOCALHOST:80",
+  ]) {
     assert.equal(isOwnHost(host), true, host);
+  }
   for (const host of [
     "evil.example:3000",
     "127.0.0.1.evil.example",
@@ -35,8 +44,9 @@ test("only this machine's own names are its host", () => {
     "",
     null,
     undefined,
-  ])
+  ]) {
     assert.equal(isOwnHost(host), false, String(host));
+  }
 });
 
 test("scripts run only from this server or with this response's nonce", () => {
@@ -49,13 +59,15 @@ test("scripts run only from this server or with this response's nonce", () => {
 });
 
 test("a nonce that could break out of the header is refused", () => {
-  for (const nonce of ["", "a b", "a'; script-src *", "a;b", "a\nb"])
+  for (const nonce of ["", "a b", "a'; script-src *", "a;b", "a\nb"]) {
     assert.throws(() => pagePolicy(nonce), /nonce/, JSON.stringify(nonce));
+  }
 });
 
 test("a token must be sent and must be the page's", () => {
   assert.equal(tokenMatches("t0ken", "t0ken"), true);
-  for (const sent of ["", "other", "t0ke", "t0ken ", null, undefined])
+  for (const sent of ["", "other", "t0ke", "t0ken ", null, undefined]) {
     assert.equal(tokenMatches(sent, "t0ken"), false, String(sent));
+  }
   assert.equal(tokenMatches("", ""), false);
 });

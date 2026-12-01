@@ -9,7 +9,8 @@ import { githubModel } from "../model.ts";
 import type { GithubData, MyPull } from "../types.ts";
 import { BROKEN, DATA, DAY, DRAFT, READY, mine } from "./mine.panel.harness.ts";
 
-const body = (data: GithubData = DATA, v = view) => myPrsModel(data, v).body as MyPrsBody;
+const body = (data: GithubData = DATA, v = view) =>
+  myPrsModel(data, v).body as unknown as MyPrsBody;
 const only = (prs: MyPull[], v = view) => body({ login: "me", prs: [], mine: prs }, v);
 
 test("my PRs are a sky panel that shares a column with the review queue, below it", () => {

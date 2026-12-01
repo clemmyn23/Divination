@@ -11,7 +11,13 @@ import { routeTree } from "./routeTree.gen.ts";
  * added later carries it too.
  */
 const pageNonce = createIsomorphicFn()
-  .server((): string | undefined => getGlobalStartContext()?.nonce)
+  .server((): string | undefined => {
+    try {
+      return getGlobalStartContext()?.nonce;
+    } catch {
+      return undefined; // built outside a request: there is no response to carry a nonce
+    }
+  })
   .client(
     (): string | undefined =>
       document.querySelector('meta[property="csp-nonce"]')?.getAttribute("content") ?? undefined,

@@ -172,7 +172,11 @@ test("an open log does not make the page ask the server for anything more often"
   await p.finishParsing();
   await p.click(p.liveStatus);
   const before = p.server.requests.length;
-  for (const { fn, ms } of p.intervals) if (ms === 1000) await fn();
+  for (const { fn, ms } of p.intervals) {
+    if (ms === 1000) {
+      await fn();
+    }
+  }
   assert.equal(p.server.requests.length, before);
 });
 

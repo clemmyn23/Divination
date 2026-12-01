@@ -40,8 +40,12 @@ function clockOn(date: string, clock: string, tz: string): number {
 
 function row(event: CalEvent, tz: string): CalendarEventRow {
   const base = { time: `${hhmm(event.start, tz)}–${hhmm(event.end, tz)}`, title: event.title };
-  if (event.block) return { ...base, kind: "block", tag: event.block };
-  if (event.optional) return { ...base, kind: "optional", tag: "optional" };
+  if (event.block) {
+    return { ...base, kind: "block", tag: event.block };
+  }
+  if (event.optional) {
+    return { ...base, kind: "optional", tag: "optional" };
+  }
   return { ...base, kind: "plain" };
 }
 

@@ -32,7 +32,7 @@ function data(over: Partial<CalendarData> = {}): CalendarData {
   };
 }
 
-const body = (d: CalendarData, v = view) => calendarModel(d, v)[0].body as CalendarBody;
+const body = (d: CalendarData, v = view) => calendarModel(d, v)[0].body as unknown as CalendarBody;
 
 test("the day is one short panel: its headline, its shape and its timed events", () => {
   const panels = calendarModel(
@@ -55,7 +55,7 @@ test("the day is one short panel: its headline, its shape and its timed events",
     size: "short",
     kind: "calendar",
   });
-  const day = b as CalendarBody;
+  const day = b as unknown as CalendarBody;
   assert.equal(day.headline, "One meeting today, Clem, at 09:30.");
   assert.deepEqual([day.terrain.width, day.terrain.height], [840, 170]);
   assert.match(day.terrain.path, /^M0,150 .+840,150$/);

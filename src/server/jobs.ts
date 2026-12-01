@@ -23,7 +23,9 @@ export function createJobs(now: () => number) {
   return {
     /** Start `fn` in the background. Returns false, without calling it, while another job runs. */
     run(name: string, fn: () => unknown): boolean {
-      if (current !== null) return false;
+      if (current !== null) {
+        return false;
+      }
       current = { name, startedAt: now() };
       // The job starts straight away; a throw before its first await is caught like any other failure.
       let work: Promise<unknown>;

@@ -91,10 +91,17 @@ const text = (value: unknown): string =>
 
 /** The cached review of a PR as a draft, when what is cached really is one. */
 function draftOf(value: unknown, key: string, view: View): DraftModel | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const v = value as { verdict?: unknown; summary?: unknown; findings?: unknown };
-  if (typeof v.verdict !== "string" || typeof v.summary !== "string" || !Array.isArray(v.findings))
+  if (typeof value !== "object" || value === null) {
     return undefined;
+  }
+  const v = value as { verdict?: unknown; summary?: unknown; findings?: unknown };
+  if (
+    typeof v.verdict !== "string" ||
+    typeof v.summary !== "string" ||
+    !Array.isArray(v.findings)
+  ) {
+    return undefined;
+  }
   const at = view.done[postedKey(key)];
   return {
     fingerprint: hashOf(value),

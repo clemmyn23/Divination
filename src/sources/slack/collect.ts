@@ -46,8 +46,9 @@ async function gather(
   const threads = new Map<string, SlackMessage[]>();
   if (conversation.kind !== "alerts") {
     for (const parent of parents) {
-      if ((parent.reply_count ?? 0) > 0)
+      if ((parent.reply_count ?? 0) > 0) {
         threads.set(parent.ts, await slack.replies(conversation.id, parent.ts));
+      }
     }
   }
   return { conversation, parents, threads };
@@ -69,7 +70,9 @@ function dmThread(
 ): SlackThread {
   let myLast = -1;
   messages.forEach((m, i) => {
-    if (m.user === me) myLast = i;
+    if (m.user === me) {
+      myLast = i;
+    }
   });
   const unanswered = messages.slice(myLast + 1);
   const thread = toThread(
@@ -115,7 +118,9 @@ export async function collectSlack(ctx: Context): Promise<SlackData> {
   const names: Record<string, string> = {};
   const learn = async (messages: SlackMessage[]) => {
     for (const m of messages) {
-      if (m.user && names[m.user] === undefined) names[m.user] = await slack.userName(m.user);
+      if (m.user && names[m.user] === undefined) {
+        names[m.user] = await slack.userName(m.user);
+      }
     }
   };
 
@@ -133,7 +138,9 @@ export async function collectSlack(ctx: Context): Promise<SlackData> {
       continue;
     }
     if (conversation.kind === "dm") {
-      if (parents.length === 0) continue;
+      if (parents.length === 0) {
+        continue;
+      }
       await learn(parents);
       threads.push(dmThread(conversation, parents, userId, names, workspaceUrl));
       continue;
@@ -142,10 +149,14 @@ export async function collectSlack(ctx: Context): Promise<SlackData> {
       const messages = replies.get(parent.ts) ?? [parent];
       const reason = needsYou(messages, userId, conversation.kind);
       // A lone post by an app (a review request, a deploy notice) is noise.
-      if (parent.bot_id && messages.length === 1) continue;
+      if (parent.bot_id && messages.length === 1) {
+        continue;
+      }
       await learn(messages);
       const thread = toThread(conversation, messages, names, workspaceUrl);
-      if (isMuted(thread.authors, muteAuthors) && !reason) continue;
+      if (isMuted(thread.authors, muteAuthors) && !reason) {
+        continue;
+      }
       threads.push(reason ? { ...thread, needsYou: reason } : thread);
     }
   }

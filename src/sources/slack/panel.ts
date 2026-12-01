@@ -53,7 +53,9 @@ function slackPanel(data: SlackData, view: View): string {
     (t) =>
       byId.has(t.channelId) && byId.get(t.channelId)!.kind !== "alerts" && isShown(t, view.now, tz),
   );
-  if (visible.length === 0) return '<p class="quiet">Nothing new in Slack today.</p>';
+  if (visible.length === 0) {
+    return '<p class="quiet">Nothing new in Slack today.</p>';
+  }
   const done = visible.filter((t) => isDone(threadDoneKey(t), view));
   const shown = visible.filter((t) => !isDone(threadDoneKey(t), view));
 
@@ -63,7 +65,9 @@ function slackPanel(data: SlackData, view: View): string {
   ];
   const parts: string[] = [];
   // Everything is ticked off: say so, or the panel is a folded "Done" and nothing else.
-  if (shown.length === 0) parts.push('<p class="quiet">Nothing left in Slack today.</p>');
+  if (shown.length === 0) {
+    parts.push('<p class="quiet">Nothing left in Slack today.</p>');
+  }
 
   const min = view.config.slack.summary.minMessages;
   const summaries = view.enrich["slack-summary"] ?? {};
@@ -71,8 +75,9 @@ function slackPanel(data: SlackData, view: View): string {
     (t) =>
       t.messageCount >= min && t.text !== "" && !t.summary && summaries[threadKey(t)] === undefined,
   );
-  if (unsummarised)
+  if (unsummarised) {
     parts.push('<button data-enrich="slack-summary" data-key="all">Summarise threads</button>');
+  }
 
   for (const group of groups) {
     const threads = shown
@@ -83,7 +88,9 @@ function slackPanel(data: SlackData, view: View): string {
           tsMs(b.latestTs) - tsMs(a.latestTs) ||
           b.latestTs.localeCompare(a.latestTs),
       );
-    if (threads.length === 0) continue;
+    if (threads.length === 0) {
+      continue;
+    }
     parts.push(
       fold(
         group,
@@ -111,7 +118,9 @@ function alertRow(channelId: string, r: AlertCount, view: View): string {
 
 function alertsPanel(data: SlackData, view: View): string {
   const channels = data.conversations.filter((c) => c.kind === "alerts");
-  if (channels.length === 0) return '<p class="quiet">No alert channels are set up.</p>';
+  if (channels.length === 0) {
+    return '<p class="quiet">No alert channels are set up.</p>';
+  }
 
   const parts: string[] = [];
   const quiet: string[] = [];
@@ -128,15 +137,20 @@ function alertsPanel(data: SlackData, view: View): string {
         .filter((r) => isDone(alertDoneKey(channel.id, r), view))
         .map((r) => alertRow(channel.id, r, view)),
     );
-    if (open.length === 0) continue; // everything here is ticked off
+    if (open.length === 0) {
+      continue;
+    } // everything here is ticked off
     parts.push(`<h4 class="conv">#${esc(channel.name)}</h4>
 <ul class="alert-rows">
 ${open.map((r) => alertRow(channel.id, r, view)).join("\n")}
 </ul>`);
   }
-  if (quiet.length > 0) parts.push(`<p class="quiet">Quiet today: ${esc(quiet.join(", "))}</p>`);
-  if (done.length > 0)
+  if (quiet.length > 0) {
+    parts.push(`<p class="quiet">Quiet today: ${esc(quiet.join(", "))}</p>`);
+  }
+  if (done.length > 0) {
     parts.push(doneAccordion(done.length, `<ul class="alert-rows">\n${done.join("\n")}\n</ul>`));
+  }
   return parts.join("\n");
 }
 

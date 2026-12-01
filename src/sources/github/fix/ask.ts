@@ -28,8 +28,9 @@ const words = (v: unknown): v is string => typeof v === "string" && v.trim() !==
 
 function asAnswer(raw: unknown): FixAnswer {
   const answer = asRecord(raw);
-  if (answer.outcome === "fixed" && words(answer.summary))
+  if (answer.outcome === "fixed" && words(answer.summary)) {
     return { outcome: "fixed", summary: answer.summary };
+  }
   if (answer.outcome === "cannot" && words(answer.summary) && words(answer.reason)) {
     return { outcome: "cannot", summary: answer.summary, reason: answer.reason };
   }

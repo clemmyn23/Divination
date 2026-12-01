@@ -58,7 +58,9 @@ const thousands = (n: number) => (n >= 1000 ? `${Math.round(n / 1000)}k` : Strin
 
 /** "431k tokens in (400k cached), 950 out", from the counts a Claude run reports. Nothing when it reported none. */
 function tokensPart(tokens: unknown): string[] {
-  if (typeof tokens !== "object" || tokens === null) return [];
+  if (typeof tokens !== "object" || tokens === null) {
+    return [];
+  }
   const t = tokens as Record<string, unknown>;
   const n = (key: string) => (typeof t[key] === "number" ? t[key] : 0);
   const read = n("in") + n("cacheWrite") + n("cacheRead");
@@ -79,12 +81,16 @@ export function createActivity(now: () => number, initial: SourceState[]) {
   let growing: ActivityLine | null = null; // the line Claude is still writing, while it is the newest
 
   const tell = (update: ActivityUpdate) => {
-    for (const listener of listeners) listener(update);
+    for (const listener of listeners) {
+      listener(update);
+    }
   };
   const say = (text: string, level: ActivityLine["level"] = "info"): ActivityLine => {
     const line = { id: nextId++, at: now(), level, text };
     lines.push(line);
-    if (lines.length > MAX_LINES) lines.splice(0, lines.length - MAX_LINES);
+    if (lines.length > MAX_LINES) {
+      lines.splice(0, lines.length - MAX_LINES);
+    }
     growing = null;
     tell({ type: "line", line: { ...line } });
     return line;
@@ -106,9 +112,13 @@ export function createActivity(now: () => number, initial: SourceState[]) {
           break;
 
         case "tick":
-          if (f.result === "ran") say(`Refresh finished in ${seconds(f.ms)}`);
-          else if (f.result === "outside-hours") say("Refresh skipped: outside working hours");
-          else if (f.result === "locked") say("Refresh skipped: another refresh is still running");
+          if (f.result === "ran") {
+            say(`Refresh finished in ${seconds(f.ms)}`);
+          } else if (f.result === "outside-hours") {
+            say("Refresh skipped: outside working hours");
+          } else if (f.result === "locked") {
+            say("Refresh skipped: another refresh is still running");
+          }
           break;
 
         case "collect-start": {
@@ -143,9 +153,11 @@ export function createActivity(now: () => number, initial: SourceState[]) {
               ...(error && !ok ? { error } : {}),
             });
           }
-          if (ok) say(`${titleOf(id)}: ok in ${seconds(f.ms)}`);
-          else
+          if (ok) {
+            say(`${titleOf(id)}: ok in ${seconds(f.ms)}`);
+          } else {
             say(`${titleOf(id)}: failed in ${seconds(f.ms)}: ${error ?? "unknown error"}`, "error");
+          }
           break;
         }
 
@@ -269,14 +281,18 @@ export function createActivity(now: () => number, initial: SourceState[]) {
         // passage (`start`) or anything else being logged begins another.
         case "llm-text": {
           const text = typeof f.text === "string" ? f.text : "";
-          if (text === "") break;
+          if (text === "") {
+            break;
+          }
           if (growing === null || f.start === true) {
             const prefix = "Claude: ";
             growing = say(prefix + fitting(text, prefix.length));
             break;
           }
           const more = fitting(text, growing.text.length);
-          if (more === "") break; // the line is full
+          if (more === "") {
+            break;
+          } // the line is full
           growing.text += more;
           tell({ type: "more", id: growing.id, text: more });
           break;
@@ -347,4 +363,12 @@ export function createActivity(now: () => number, initial: SourceState[]) {
       };
     },
   };
+}
+
+/** One update in the form a page's EventSource reads. Only a whole line carries an id to resume from. */
+export function sseEvent(update: ActivityUpdate): string {
+  if (update.type === "line") {
+    return `event: line\nid: ${update.line.id}\ndata: ${JSON.stringify(update.line)}\n\n`;
+  }
+  return `event: more\ndata: ${JSON.stringify({ id: update.id, text: update.text })}\n\n`;
 }

@@ -28,9 +28,15 @@ const KINDS = /\.(ts|js|css|yaml|md)$/;
 export function needsRestart(path: string): boolean {
   const p = path.replaceAll("\\", "/");
   const name = basename(p);
-  if (!WATCHED.test(p) || !KINDS.test(name)) return false;
-  if (name.startsWith(".") || name.endsWith("~")) return false;
-  if (/\.test\.[a-z]+$/.test(name) || name === "local.example.yaml") return false;
+  if (!WATCHED.test(p) || !KINDS.test(name)) {
+    return false;
+  }
+  if (name.startsWith(".") || name.endsWith("~")) {
+    return false;
+  }
+  if (/\.test\.[a-z]+$/.test(name) || name === "local.example.yaml") {
+    return false;
+  }
   return true;
 }
 
@@ -66,7 +72,9 @@ export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop: (
     child = mine;
     stopping = false;
     mine.onExit((code) => {
-      if (child !== mine) return;
+      if (child !== mine) {
+        return;
+      }
       child = null;
       if (ended) {
         resolve(0);
@@ -84,7 +92,9 @@ export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop: (
   }
 
   function restart(path: string) {
-    if (ended || stopping) return;
+    if (ended || stopping) {
+      return;
+    }
     restarts++;
     deps.log(`divination: ${path} changed; restarting`);
     if (child === null) {
@@ -96,7 +106,9 @@ export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop: (
   }
 
   const stopWatching = deps.watch((path) => {
-    if (ended || !needsRestart(path)) return;
+    if (ended || !needsRestart(path)) {
+      return;
+    }
     deps.clearTimeout(timer);
     timer = deps.setTimeout(() => restart(path), QUIET_MS);
   });
@@ -106,10 +118,15 @@ export function supervise(deps: SuperviseDeps): { done: Promise<number>; stop: (
   return {
     done,
     stop() {
-      if (ended) return;
+      if (ended) {
+        return;
+      }
       end();
-      if (child === null) resolve(0);
-      else child.kill("SIGTERM");
+      if (child === null) {
+        resolve(0);
+      } else {
+        child.kill("SIGTERM");
+      }
     },
   };
 }
@@ -120,6 +137,9 @@ export function whenIdle(
   go: () => void,
   later: (fn: () => void) => unknown = (fn) => setTimeout(fn, 100),
 ): void {
-  if (isBusy()) later(() => whenIdle(isBusy, go, later));
-  else go();
+  if (isBusy()) {
+    later(() => whenIdle(isBusy, go, later));
+  } else {
+    go();
+  }
 }

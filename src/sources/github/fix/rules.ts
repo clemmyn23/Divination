@@ -4,7 +4,9 @@ import { matchesGlob } from "node:path";
 
 /** The TeamCity build a failing status links to: the last part of the link, when it is a number. */
 export function buildIdOf(url: string | undefined): string | undefined {
-  if (!url) return undefined;
+  if (!url) {
+    return undefined;
+  }
   let path: string;
   try {
     path = new URL(url).pathname;
@@ -26,12 +28,16 @@ const bytes = (text: string) => Buffer.byteLength(text);
 
 /** As much of the start of a line as fits, never ending in half a character. */
 function clip(line: string, max: number): string {
-  if (bytes(line) <= max) return line;
+  if (bytes(line) <= max) {
+    return line;
+  }
   let out = "";
   let used = 0;
   for (const char of line) {
     used += bytes(char);
-    if (used > max) break;
+    if (used > max) {
+      break;
+    }
     out += char;
   }
   return out;
@@ -44,7 +50,9 @@ function clip(line: string, max: number): string {
  * first, get the rest.
  */
 export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
-  if (bytes(text) <= maxBytes) return text;
+  if (bytes(text) <= maxBytes) {
+    return text;
+  }
 
   const lines = text.split("\n").map((line) => clip(line, Math.min(LINE_MAX_BYTES, maxBytes)));
   // What a kept line costs: itself, its line break, and a gap marker it may sit behind.
@@ -53,20 +61,29 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
   const keep = new Set<number>();
   let used = 0;
   for (let i = lines.length - 1; i >= Math.max(0, lines.length - TAIL_LINES); i--) {
-    if (used + cost(i) > maxBytes / 2) break;
+    if (used + cost(i) > maxBytes / 2) {
+      break;
+    }
     keep.add(i);
     used += cost(i);
   }
 
   const wanted = new Set<number>();
   lines.forEach((line, i) => {
-    if (!FAILURE.test(line)) return;
-    for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++)
+    if (!FAILURE.test(line)) {
+      return;
+    }
+    for (let j = Math.max(0, i - AROUND); j <= Math.min(lines.length - 1, i + AROUND); j++) {
       wanted.add(j);
+    }
   });
   for (const i of [...wanted].toSorted((a, b) => a - b)) {
-    if (keep.has(i)) continue;
-    if (used + cost(i) > maxBytes) break;
+    if (keep.has(i)) {
+      continue;
+    }
+    if (used + cost(i) > maxBytes) {
+      break;
+    }
     keep.add(i);
     used += cost(i);
   }
@@ -74,7 +91,9 @@ export function cutLog(text: string, maxBytes: number = LOG_MAX_BYTES): string {
   const out: string[] = [];
   let previous = -1;
   for (const i of [...keep].toSorted((a, b) => a - b)) {
-    if (i !== previous + 1) out.push(GAP);
+    if (i !== previous + 1) {
+      out.push(GAP);
+    }
     out.push(lines[i]);
     previous = i;
   }
@@ -96,8 +115,9 @@ export function commitMessage(
   summary: string,
 ): string {
   let subject: string;
-  if (what === "conflicts") subject = `Merge ${pr.baseRef} into ${pr.headRef}`;
-  else {
+  if (what === "conflicts") {
+    subject = `Merge ${pr.baseRef} into ${pr.headRef}`;
+  } else {
     const named = checks.slice(0, NAMED_CHECKS).join(", ") || "CI";
     const more = checks.length > NAMED_CHECKS ? ` and ${checks.length - NAMED_CHECKS} more` : "";
     const ticket = TICKET.exec(pr.title)?.[0];
@@ -134,7 +154,9 @@ export function originIs(url: string, host: string, repo: string): boolean {
   } else {
     // The short form: git@host:owner/repo.git
     const short = /^(?:[^@/\s]+@)?([^:/\s]+):(.+)$/.exec(url.trim());
-    if (!short) return false;
+    if (!short) {
+      return false;
+    }
     foundHost = short[1]!;
     path = short[2]!;
   }

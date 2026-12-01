@@ -41,24 +41,27 @@ export function findSignal(
       skipReactions.includes(name) ? post.reactions?.find((r) => r.name === name) : undefined;
     const url = linkFor(post.ts);
 
-    if (reaction("octagonal_sign"))
+    if (reaction("octagonal_sign")) {
       return { kind: "skip", reason: "not for this crew (:octagonal_sign:)", url };
+    }
 
     const others = (reaction("eyes")?.users ?? []).filter((user) => user !== me);
-    if (others.length > 0)
+    if (others.length > 0) {
       return {
         kind: "skip",
         reason: `already picked up by ${others.map((user) => names[user] ?? user).join(", ")}`,
         url,
       };
+    }
 
     const replies = post.reply_count ?? 0;
-    if (replies > 0)
+    if (replies > 0) {
       return {
         kind: "flag",
         reason: `${replies} ${replies === 1 ? "reply" : "replies"} in the review thread`,
         url,
       };
+    }
   }
   return undefined;
 }
@@ -78,26 +81,35 @@ function fromSweep(ctx: Context): Pick<ReviewPosts, "posts" | "names"> {
   const posts: SlackMessage[] = [];
   const names: Record<string, string> = {};
   for (const raw of Array.isArray(file?.reviewPosts) ? file.reviewPosts : []) {
-    if (typeof raw !== "object" || raw === null) continue;
+    if (typeof raw !== "object" || raw === null) {
+      continue;
+    }
     const p = raw as { ts?: unknown; text?: unknown; replyCount?: unknown; reactions?: unknown };
-    if (typeof p.ts !== "string" || typeof p.text !== "string") continue;
+    if (typeof p.ts !== "string" || typeof p.text !== "string") {
+      continue;
+    }
 
     const reactions: NonNullable<SlackMessage["reactions"]> = [];
     for (const r of Array.isArray(p.reactions)
       ? (p.reactions as { name?: unknown; users?: unknown }[])
       : []) {
-      if (typeof r?.name !== "string" || !Array.isArray(r.users)) continue;
+      if (typeof r?.name !== "string" || !Array.isArray(r.users)) {
+        continue;
+      }
       const users: string[] = [];
       for (const user of r.users as unknown[]) {
-        if (typeof user === "string") users.push(user);
-        else if (
+        if (typeof user === "string") {
+          users.push(user);
+        } else if (
           typeof user === "object" &&
           user !== null &&
           typeof (user as { id?: unknown }).id === "string"
         ) {
           const { id, name } = user as { id: string; name?: unknown };
           users.push(id);
-          if (typeof name === "string" && name !== "") names[id] = name;
+          if (typeof name === "string" && name !== "") {
+            names[id] = name;
+          }
         }
       }
       reactions.push({ name: r.name.replace(/:/g, ""), users });
@@ -122,11 +134,17 @@ export async function reviewPosts(ctx: Context): Promise<ReviewPosts> {
   const { channelId } = ctx.config.github.crew.reviewChannel;
   const linkFor = (ts: string) => permalink(ctx.config.slack.workspaceUrl, channelId, ts);
   const none: ReviewPosts = { posts: [], names: {}, linkFor };
-  if (!channelId) return none;
+  if (!channelId) {
+    return none;
+  }
 
   try {
-    if (ctx.config.slack.transport === "inbox") return { ...fromSweep(ctx), linkFor };
-    if (!(await ctx.secrets.get("slack"))) return none;
+    if (ctx.config.slack.transport === "inbox") {
+      return { ...fromSweep(ctx), linkFor };
+    }
+    if (!(await ctx.secrets.get("slack"))) {
+      return none;
+    }
 
     const slack = createSlack(ctx);
     const oldest = String(windowStart(ctx) / 1000);
@@ -134,7 +152,9 @@ export async function reviewPosts(ctx: Context): Promise<ReviewPosts> {
     const names: Record<string, string> = {};
     for (const post of posts) {
       for (const reaction of post.reactions ?? []) {
-        for (const user of reaction.users) names[user] ??= await slack.userName(user);
+        for (const user of reaction.users) {
+          names[user] ??= await slack.userName(user);
+        }
       }
     }
     return { posts, names, linkFor };

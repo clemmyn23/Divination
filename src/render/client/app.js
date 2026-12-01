@@ -28,10 +28,15 @@
 
   // "auto" leaves the choice to the system; "light" and "dark" force it.
   function applyTheme(theme) {
-    if (theme === "auto") delete root.dataset.theme;
-    else root.dataset.theme = theme;
+    if (theme === "auto") {
+      delete root.dataset.theme;
+    } else {
+      root.dataset.theme = theme;
+    }
     const toggle = document.getElementById("theme-toggle");
-    if (toggle) toggle.textContent = LABELS[theme];
+    if (toggle) {
+      toggle.textContent = LABELS[theme];
+    }
   }
 
   let theme = savedTheme();
@@ -60,12 +65,16 @@
       const scroll = {};
       for (const body of document.querySelectorAll(".panel-body")) {
         const id = panelOf(body);
-        if (id && body.scrollTop > 0) scroll[id] = body.scrollTop;
+        if (id && body.scrollTop > 0) {
+          scroll[id] = body.scrollTop;
+        }
       }
       const open = [];
       for (const fold of document.querySelectorAll("details.stale")) {
         const id = panelOf(fold);
-        if (id && fold.open) open.push(`${id}:${fold.className}`);
+        if (id && fold.open) {
+          open.push(`${id}:${fold.className}`);
+        }
       }
       const dialogs = {
         ...(logIsOpen() ? { log: true } : {}),
@@ -80,17 +89,27 @@
   function restoreView() {
     try {
       const saved = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? "null");
-      if (!saved) return;
+      if (!saved) {
+        return;
+      }
       // Folds first: opening one changes how far its panel can scroll.
       for (const fold of document.querySelectorAll("details.stale")) {
-        if ((saved.open ?? []).includes(`${panelOf(fold)}:${fold.className}`)) fold.open = true;
+        if ((saved.open ?? []).includes(`${panelOf(fold)}:${fold.className}`)) {
+          fold.open = true;
+        }
       }
       for (const body of document.querySelectorAll(".panel-body")) {
         const top = (saved.scroll ?? {})[panelOf(body)];
-        if (typeof top === "number") body.scrollTop = top;
+        if (typeof top === "number") {
+          body.scrollTop = top;
+        }
       }
-      if (saved.log) openLog(); // it was open when the page reloaded itself
-      if (saved.options) document.getElementById("refresh-options")?.showModal(); // and so were these
+      if (saved.log) {
+        openLog();
+      } // it was open when the page reloaded itself
+      if (saved.options) {
+        document.getElementById("refresh-options")?.showModal();
+      } // and so were these
     } catch {
       // Nothing usable was remembered.
     }
@@ -123,7 +142,9 @@
   function restoreFolds() {
     const shut = shutFolds();
     for (const fold of document.querySelectorAll("details.fold")) {
-      if (shut.includes(foldId(fold))) fold.open = false;
+      if (shut.includes(foldId(fold))) {
+        fold.open = false;
+      }
     }
     foldsRestored = true;
   }
@@ -132,10 +153,14 @@
   // that is not on the page today keeps the state I left it in.
   function foldToggled(event) {
     const fold = event.target instanceof Element ? event.target : null;
-    if (!foldsRestored || !fold || !fold.dataset.fold || !panelOf(fold)) return;
+    if (!foldsRestored || !fold || !fold.dataset.fold || !panelOf(fold)) {
+      return;
+    }
     const id = foldId(fold);
     const shut = shutFolds().filter((other) => other !== id);
-    if (!fold.open) shut.push(id);
+    if (!fold.open) {
+      shut.push(id);
+    }
     try {
       localStorage.setItem(FOLDS_KEY, JSON.stringify(shut));
     } catch {
@@ -163,7 +188,11 @@
   let reloadWaiting = false; // the page changed while a review was open; reload when it closes
 
   function reviewIsOpen() {
-    for (const dialog of reviewDialogs()) if (dialog.open) return true;
+    for (const dialog of reviewDialogs()) {
+      if (dialog.open) {
+        return true;
+      }
+    }
     return false;
   }
 
@@ -178,8 +207,11 @@
       });
     }
     let event = "COMMENT";
-    for (const radio of dialog.querySelectorAll('input[type="radio"]'))
-      if (radio.checked) event = radio.value;
+    for (const radio of dialog.querySelectorAll('input[type="radio"]')) {
+      if (radio.checked) {
+        event = radio.value;
+      }
+    }
     return { picks, event, message: dialog.querySelector("textarea[data-message]")?.value ?? "" };
   }
 
@@ -205,7 +237,9 @@
   // The Post button says what it will send, and is off when there is nothing to send.
   function refreshReview(dialog) {
     const button = dialog.querySelector("button[data-review-post]");
-    if (!button) return;
+    if (!button) {
+      return;
+    }
     const request = reviewRequest(dialog);
     const count = request.notes.length;
     button.textContent = `${count === 0 ? "Post" : `Post ${count} ${count === 1 ? "comment" : "comments"}`} · ${KINDS[request.event] ?? KINDS.COMMENT}`;
@@ -223,8 +257,9 @@
     try {
       const saved = {};
       for (const dialog of reviewDialogs()) {
-        if (!sentReviews.has(dialog))
+        if (!sentReviews.has(dialog)) {
           saved[dialog.dataset.review] = { draft: dialog.dataset.draft, ...reviewState(dialog) };
+        }
       }
       sessionStorage.setItem(REVIEW_KEY, JSON.stringify(saved));
     } catch {
@@ -238,7 +273,9 @@
       saved !== null && typeof saved === "object" && Object.hasOwn(saved, dialog.dataset.review)
         ? saved[dialog.dataset.review]
         : null;
-    if (was === null || typeof was !== "object" || was.draft !== dialog.dataset.draft) return;
+    if (was === null || typeof was !== "object" || was.draft !== dialog.dataset.draft) {
+      return;
+    }
     const kept = new Map(
       (Array.isArray(was.picks) ? was.picks : [])
         .filter((entry) => entry && typeof entry === "object")
@@ -246,17 +283,24 @@
     );
     for (const input of dialog.querySelectorAll("input[data-pick]")) {
       const entry = kept.get(input.dataset.pick);
-      if (!entry) continue;
+      if (!entry) {
+        continue;
+      }
       input.checked = entry.on === true;
       const box = input.closest(".finding")?.querySelector("textarea");
-      if (box && typeof entry.text === "string") box.value = entry.text;
+      if (box && typeof entry.text === "string") {
+        box.value = entry.text;
+      }
     }
     if (Object.hasOwn(KINDS, was.event)) {
-      for (const radio of dialog.querySelectorAll('input[type="radio"]'))
+      for (const radio of dialog.querySelectorAll('input[type="radio"]')) {
         radio.checked = radio.value === was.event;
+      }
     }
     const message = dialog.querySelector("textarea[data-message]");
-    if (message && typeof was.message === "string") message.value = was.message;
+    if (message && typeof was.message === "string") {
+      message.value = was.message;
+    }
   }
 
   function restoreReviews() {
@@ -277,20 +321,26 @@
       // Not while a review is on its way, though: a reload then would bring back a page
       // that offers to post it again.
       dialog.addEventListener?.("close", () => {
-        if (reloadWaiting && !posting && !reviewIsOpen()) reload();
+        if (reloadWaiting && !posting && !reviewIsOpen()) {
+          reload();
+        }
       });
     }
   }
 
   function refreshReviews() {
-    for (const dialog of reviewDialogs()) refreshReview(dialog);
+    for (const dialog of reviewDialogs()) {
+      refreshReview(dialog);
+    }
   }
 
   // Something in a review was ticked or typed.
   function reviewChanged(event) {
     const target = event.target instanceof Element ? event.target : null;
     const dialog = target?.closest("dialog.review-dialog");
-    if (!dialog) return;
+    if (!dialog) {
+      return;
+    }
     refreshReview(dialog);
     saveReviews();
   }
@@ -309,10 +359,14 @@
 
   // The one place a review is sent from: a press of Post in its dialog.
   async function postReview(dialog) {
-    if (posting || sentReviews.has(dialog)) return;
+    if (posting || sentReviews.has(dialog)) {
+      return;
+    }
     const status = dialog.querySelector(".review-status");
     const say = (text) => {
-      if (status) status.textContent = text;
+      if (status) {
+        status.textContent = text;
+      }
     };
     const request = reviewRequest(dialog);
     posting = true;
@@ -330,12 +384,15 @@
     try {
       const res = await post("/api/review/post", request);
       const answer = await res.json().catch(() => ({}));
-      if (res.ok) say(posted(answer));
-      else if (res.status === 403)
+      if (res.ok) {
+        say(posted(answer));
+      } else if (res.status === 403) {
         notSent(
           "Not posted: this page is out of date. Close the review and open it again; your ticks are kept.",
         );
-      else notSent(`Not posted: ${answer.error ?? `the server said no (${res.status})`}`);
+      } else {
+        notSent(`Not posted: ${answer.error ?? `the server said no (${res.status})`}`);
+      }
     } catch {
       // No answer is not a no: the request may have reached GitHub before the server went.
       notSent(
@@ -344,7 +401,9 @@
     }
     posting = false;
     refreshReview(dialog);
-    if (reloadWaiting && !reviewIsOpen()) reload(); // it was closed while this was on its way
+    if (reloadWaiting && !reviewIsOpen()) {
+      reload();
+    } // it was closed while this was on its way
   }
 
   async function copyText(button, text) {
@@ -362,7 +421,9 @@
 
   function setStatus(text) {
     const status = el("live-status");
-    if (status) status.textContent = text;
+    if (status) {
+      status.textContent = text;
+    }
   }
 
   function clock(ms, withSeconds = false) {
@@ -387,11 +448,18 @@
     return sources
       .map((s) => {
         const name = s.title.padEnd(width);
-        if (s.state === "running")
+        if (s.state === "running") {
           return `… ${name}  ${s.asking ? "Claude is reading…" : "reading…"}`;
-        if (s.state === "failed") return `✗ ${name}  failed: ${s.error ?? "unknown error"}`;
-        if (!s.at) return `✓ ${name}  never read`;
-        if (s.byHand) return `✓ ${name}  read by hand at ${clock(s.at)}`;
+        }
+        if (s.state === "failed") {
+          return `✗ ${name}  failed: ${s.error ?? "unknown error"}`;
+        }
+        if (!s.at) {
+          return `✓ ${name}  never read`;
+        }
+        if (s.byHand) {
+          return `✓ ${name}  read by hand at ${clock(s.at)}`;
+        }
         return `✓ ${name}  updated ${clock(s.at)}${typeof s.ms === "number" ? ` in ${seconds(s.ms)}` : ""}`;
       })
       .join("\n");
@@ -417,14 +485,18 @@
 
   function setLive(text) {
     const live = el("activity-live");
-    if (live) live.textContent = text;
+    if (live) {
+      live.textContent = text;
+    }
   }
 
   // Each entry is a time and a line; an error is flagged, and any detail lines keep their place under it.
   function drawLog() {
     drawQueued = false;
     const lines = el("activity-lines");
-    if (!lines) return;
+    if (!lines) {
+      return;
+    }
     // Stay on the newest line, unless I have scrolled up to read something.
     const atBottom = lines.scrollTop + lines.clientHeight >= lines.scrollHeight - 8;
     if (entries.length > 0) {
@@ -440,18 +512,24 @@
         ? "The server is not running, so there is no log to show."
         : "Nothing has happened since the server started.";
     }
-    if (atBottom) lines.scrollTop = lines.scrollHeight;
+    if (atBottom) {
+      lines.scrollTop = lines.scrollHeight;
+    }
   }
 
   // Text can arrive many times a second; draw at most once a frame.
   function queueDraw() {
-    if (drawQueued) return;
+    if (drawQueued) {
+      return;
+    }
     drawQueued = true;
     nextFrame(drawLog);
   }
 
   function stopFollowing() {
-    if (stream) stream.close();
+    if (stream) {
+      stream.close();
+    }
     stream = null;
     setLive("");
   }
@@ -464,7 +542,9 @@
     unreachable = typeof EventSource !== "function";
     setLive(unreachable ? "not connected" : "connecting…");
     drawLog();
-    if (unreachable) return;
+    if (unreachable) {
+      return;
+    }
 
     const source = new EventSource("/api/activity/stream");
     stream = source;
@@ -487,15 +567,23 @@
     source.addEventListener("line", (event) => {
       const line = JSON.parse(event.data);
       const index = entries.findIndex((entry) => entry.id === line.id);
-      if (index >= 0) entries[index] = line; // sent again after a reconnect: it may have grown
-      else if (entries.length === 0 || line.id > entries[entries.length - 1].id) entries.push(line);
-      if (entries.length > LOG_MAX) entries.shift();
+      if (index >= 0) {
+        entries[index] = line;
+      } // sent again after a reconnect: it may have grown
+      else if (entries.length === 0 || line.id > entries[entries.length - 1].id) {
+        entries.push(line);
+      }
+      if (entries.length > LOG_MAX) {
+        entries.shift();
+      }
       queueDraw();
     });
     source.addEventListener("more", (event) => {
       const more = JSON.parse(event.data);
       const entry = entries.find((candidate) => candidate.id === more.id);
-      if (!entry) return;
+      if (!entry) {
+        return;
+      }
       entry.text += more.text;
       queueDraw();
     });
@@ -503,13 +591,19 @@
 
   function openLog() {
     const dialog = el("activity-log");
-    if (!dialog) return;
-    if (!dialog.open) dialog.showModal();
+    if (!dialog) {
+      return;
+    }
+    if (!dialog.open) {
+      dialog.showModal();
+    }
     followLog();
   }
 
   function restorePending() {
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
     pending.button.textContent = pending.label;
     pending.button.disabled = false;
     pending = null;
@@ -527,8 +621,9 @@
     seenStartedAt = status.startedAt;
     if (changed) {
       // An open review is not pulled out from under me: the page reloads when it is closed.
-      if (reviewIsOpen()) reloadWaiting = true;
-      else {
+      if (reviewIsOpen()) {
+        reloadWaiting = true;
+      } else {
         reload();
         return;
       }
@@ -538,11 +633,15 @@
     working = busy;
     const sources = status.sources ?? [];
     const pop = el("activity-pop");
-    if (pop) pop.textContent = breakdown(sources);
+    if (pop) {
+      pop.textContent = breakdown(sources);
+    }
     const finishedAt = status.lastJob ? status.lastJob.finishedAt : null;
 
     // The pressed button's job is over and the page did not change: give the button back.
-    if (pending && !busy && finishedAt !== pending.since) restorePending();
+    if (pending && !busy && finishedAt !== pending.since) {
+      restorePending();
+    }
     lastFinishedAt = finishedAt;
 
     const toggle = el("live-toggle");
@@ -551,20 +650,27 @@
       toggle.textContent = status.live ? "Pause" : "Start";
     }
     const refresh = el("refresh-now");
-    if (refresh) refresh.disabled = busy;
+    if (refresh) {
+      refresh.disabled = busy;
+    }
     // While Claude works for a sparkle button, that button (on any open page) stops the
     // call; every other sparkle button waits.
     const askingFor =
       busy && status.job.name.startsWith("enrich:")
         ? status.job.name.slice("enrich:".length)
         : null;
-    if (askingFor === null) stopAsked = false;
+    if (askingFor === null) {
+      stopAsked = false;
+    }
     for (const button of enrichButtons()) {
       if (`${button.dataset.enrich}:${button.dataset.key}` === askingFor) {
         const pressed = pending && pending.button === button;
-        if (!stopLabels.has(button))
+        if (!stopLabels.has(button)) {
           stopLabels.set(button, pressed ? pending.label : button.textContent);
-        if (pressed) pending = null; // it is a stop button now, not a pressed one
+        }
+        if (pressed) {
+          pending = null;
+        } // it is a stop button now, not a pressed one
         button.dataset.stop = "";
         button.textContent = stopAsked ? "Stopping…" : "Stop";
         button.disabled = stopAsked;
@@ -575,16 +681,24 @@
         stopLabels.delete(button);
         delete button.dataset.stop;
       }
-      if (!pending || button !== pending.button) button.disabled = busy;
+      if (!pending || button !== pending.button) {
+        button.disabled = busy;
+      }
     }
-    for (const button of ticks()) button.disabled = false;
+    for (const button of ticks()) {
+      button.disabled = false;
+    }
     // The refresh options: each switch is what the server holds, and Read now waits its turn.
     const reads = new Map((status.feeds ?? []).map((feed) => [feed.id, feed.onRefresh === true]));
     for (const box of readSwitches()) {
       box.disabled = false;
-      if (reads.has(box.dataset.reads)) box.checked = reads.get(box.dataset.reads);
+      if (reads.has(box.dataset.reads)) {
+        box.checked = reads.get(box.dataset.reads);
+      }
     }
-    for (const button of readNowButtons()) button.disabled = busy;
+    for (const button of readNowButtons()) {
+      button.disabled = busy;
+    }
 
     // While a Fix all runs, its own button stops it after the PR in hand; every other Fix button waits.
     fixingAll = busy && status.job.name === "fix:all";
@@ -592,13 +706,19 @@
       const all = button.dataset.fix === "all";
       if (all && fixingAll) {
         const stopping = Boolean(status.fix && status.fix.stopping);
-        if (pending && pending.button === button) pending = null; // it is a stop button now, not a pressed one
+        if (pending && pending.button === button) {
+          pending = null;
+        } // it is a stop button now, not a pressed one
         button.textContent = stopping ? "Stopping after this one…" : "Stop after this one";
         button.disabled = stopping;
         continue;
       }
-      if (pending && button === pending.button) continue;
-      if (all) button.textContent = "Fix all";
+      if (pending && button === pending.button) {
+        continue;
+      }
+      if (all) {
+        button.textContent = "Fix all";
+      }
       button.disabled = busy;
     }
 
@@ -612,10 +732,15 @@
       setStatus(
         at ? `fixing ${at.key}${at.total > 1 ? `, ${at.index} of ${at.total}` : ""}` : "fixing…",
       );
-    } else if (busy) setStatus(asking ? `asking Claude…${reading}` : `updating…${reading}`);
-    else if (status.lastJob && !status.lastJob.ok) setStatus(`failed: ${status.lastJob.error}`);
-    else if (!status.live) setStatus("paused");
-    else setStatus(status.nextTickAt ? `next update ${clock(status.nextTickAt)}` : "live");
+    } else if (busy) {
+      setStatus(asking ? `asking Claude…${reading}` : `updating…${reading}`);
+    } else if (status.lastJob && !status.lastJob.ok) {
+      setStatus(`failed: ${status.lastJob.error}`);
+    } else if (!status.live) {
+      setStatus("paused");
+    } else {
+      setStatus(status.nextTickAt ? `next update ${clock(status.nextTickAt)}` : "live");
+    }
     refreshReviews();
   }
 
@@ -626,13 +751,25 @@
     restorePending();
     for (const id of ["live-toggle", "refresh-now"]) {
       const button = el(id);
-      if (button) button.disabled = true;
+      if (button) {
+        button.disabled = true;
+      }
     }
-    for (const button of enrichButtons()) button.disabled = true;
-    for (const button of fixButtons()) button.disabled = true;
-    for (const button of ticks()) button.disabled = true;
-    for (const box of readSwitches()) box.disabled = true;
-    for (const button of readNowButtons()) button.disabled = true;
+    for (const button of enrichButtons()) {
+      button.disabled = true;
+    }
+    for (const button of fixButtons()) {
+      button.disabled = true;
+    }
+    for (const button of ticks()) {
+      button.disabled = true;
+    }
+    for (const box of readSwitches()) {
+      box.disabled = true;
+    }
+    for (const button of readNowButtons()) {
+      button.disabled = true;
+    }
     refreshReviews();
     setStatus("server not running");
   }
@@ -640,7 +777,9 @@
   async function poll() {
     try {
       const res = await fetch("/api/status");
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        throw new Error(String(res.status));
+      }
       show(await res.json());
     } catch {
       showOffline();
@@ -697,14 +836,20 @@
   // not take, or cannot be told of, goes back to where it was.
   document.addEventListener("change", async (event) => {
     const box = event.target instanceof Element ? event.target.closest("input[data-reads]") : null;
-    if (!box) return;
+    if (!box) {
+      return;
+    }
     const on = box.checked === true;
-    if (!online || !(await act("/api/reads", { source: box.dataset.reads, on }))) box.checked = !on;
+    if (!online || !(await act("/api/reads", { source: box.dataset.reads, on }))) {
+      box.checked = !on;
+    }
   });
 
   document.addEventListener("click", async (event) => {
     const target = event.target instanceof Element ? event.target : null;
-    if (!target) return;
+    if (!target) {
+      return;
+    }
 
     if (target.closest("#theme-toggle")) {
       theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
@@ -736,7 +881,9 @@
     const openReview = target.closest("button[data-review-open]");
     if (openReview) {
       for (const dialog of reviewDialogs()) {
-        if (dialog.dataset.review !== openReview.dataset.reviewOpen || dialog.open) continue;
+        if (dialog.dataset.review !== openReview.dataset.reviewOpen || dialog.open) {
+          continue;
+        }
         refreshReview(dialog);
         dialog.showModal();
       }
@@ -769,7 +916,9 @@
       return;
     }
 
-    if (!online) return; // everything below needs the server
+    if (!online) {
+      return;
+    } // everything below needs the server
 
     // Read now: the server has Claude read this one source at once.
     const readNow = target.closest("button[data-feed]");
@@ -797,7 +946,9 @@
         key: tick.dataset.done,
         done: tick.dataset.state !== "done",
       });
-      if (!marked) tick.disabled = false;
+      if (!marked) {
+        tick.disabled = false;
+      }
       return;
     }
 
@@ -805,7 +956,9 @@
     const postButton = target.closest("button[data-review-post]");
     if (postButton) {
       const dialog = postButton.closest("dialog.review-dialog");
-      if (dialog) await postReview(dialog);
+      if (dialog) {
+        await postReview(dialog);
+      }
       return;
     }
 
@@ -817,15 +970,21 @@
         // The same button, while Fix all runs: stop after the PR in hand.
         fix.disabled = true;
         const asked = await act("/api/fix/stop", {});
-        if (!asked) fix.disabled = false;
+        if (!asked) {
+          fix.disabled = false;
+        }
         return;
       }
-      if (pending) return;
+      if (pending) {
+        return;
+      }
       pending = { button: fix, label: fix.textContent, since: lastFinishedAt };
       fix.textContent = "Fixing…";
       fix.disabled = true;
       const started = await act("/api/fix", { key: fix.dataset.fix });
-      if (!started) restorePending();
+      if (!started) {
+        restorePending();
+      }
       return;
     }
 
@@ -855,7 +1014,9 @@
         key: enrich.dataset.key,
         ...again,
       });
-      if (!started) restorePending();
+      if (!started) {
+        restorePending();
+      }
     }
   });
 })();

@@ -7,8 +7,9 @@ const SAFE_NAME = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 function fileFor(ctx: Context, enricherId: string, hash: string): string {
   for (const name of [enricherId, hash]) {
-    if (!SAFE_NAME.test(name) || name.includes(".."))
+    if (!SAFE_NAME.test(name) || name.includes("..")) {
       throw new Error(`invalid cache name: ${JSON.stringify(name)}`);
+    }
   }
   return ctx.paths.cache("enrich", enricherId, `${hash}.json`);
 }

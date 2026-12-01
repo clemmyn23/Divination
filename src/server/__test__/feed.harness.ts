@@ -34,7 +34,9 @@ export function fed(over: Partial<Source<any>> = {}) {
     },
     fromInbox: (dropped) => {
       const n = (dropped as { n?: unknown }).n;
-      if (typeof n !== "number") throw new Error("fake inbox: n must be a number");
+      if (typeof n !== "number") {
+        throw new Error("fake inbox: n must be a number");
+      }
       return { doubled: n * 2 };
     },
     panels: (data: { doubled: number }) => [

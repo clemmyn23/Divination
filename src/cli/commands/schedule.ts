@@ -37,7 +37,9 @@ export function scheduleCommand(getCtx: () => Context, deps: ScheduleDeps = real
         const dirs = [dirname(deps.node)];
         for (const tool of ["gh", "claude"]) {
           const found = await ctx.exec("which", [tool]);
-          if (found.code === 0 && found.stdout.trim()) dirs.push(dirname(found.stdout.trim()));
+          if (found.code === 0 && found.stdout.trim()) {
+            dirs.push(dirname(found.stdout.trim()));
+          }
         }
         dirs.push("/usr/bin", "/bin");
 
@@ -81,7 +83,9 @@ export function scheduleCommand(getCtx: () => Context, deps: ScheduleDeps = real
         const ticks = join(ctx.paths.logs, "ticks.jsonl");
         if (existsSync(ticks)) {
           const last = readFileSync(ticks, "utf8").trim().split("\n").at(-1);
-          if (last) console.log(`last tick: ${last}`);
+          if (last) {
+            console.log(`last tick: ${last}`);
+          }
         }
         return 0;
       }

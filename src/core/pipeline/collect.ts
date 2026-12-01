@@ -9,11 +9,14 @@ import type { Envelope, Source } from "./types.ts";
 
 /** The source's data and when it was gathered. Inbox data is as old as the file it came from. */
 async function gather(source: Source<any>, ctx: Context): Promise<{ data: unknown; at: number }> {
-  if (transportOf(ctx.config, source.id) !== "inbox")
+  if (transportOf(ctx.config, source.id) !== "inbox") {
     return { data: await source.collect(ctx), at: ctx.now() };
+  }
   const path = ctx.paths.inbox(source.id);
   const dropped = readDropped(path, "inbox file");
-  if (dropped === undefined || dropped === null) throw new Error("inbox file missing");
+  if (dropped === undefined || dropped === null) {
+    throw new Error("inbox file missing");
+  }
   return {
     data: source.fromInbox ? source.fromInbox(dropped, ctx) : dropped,
     at: Math.round(statSync(path).mtimeMs),
@@ -34,7 +37,9 @@ export async function collectSource(source: Source<any>, ctx: Context): Promise<
   try {
     const { data, at } = await gather(source, ctx);
     const problems = source.validate(data);
-    if (problems.length > 0) throw new Error(problems.join("; "));
+    if (problems.length > 0) {
+      throw new Error(problems.join("; "));
+    }
     envelope = { source: source.id, ok: true, collectedAt: at, attemptedAt: now, data };
   } catch (e) {
     envelope = {

@@ -18,13 +18,20 @@ const SET_IT =
   "create the app from docs/slack-app-manifest.json, install it, then run: divination secret set slack";
 
 function validate(data: unknown): string[] {
-  if (typeof data !== "object" || data === null) return ["slack data must be an object"];
+  if (typeof data !== "object" || data === null) {
+    return ["slack data must be an object"];
+  }
   const d = data as Partial<Record<keyof SlackData, unknown>>;
   const problems: string[] = [];
-  if (!Array.isArray(d.conversations)) problems.push("conversations must be a list");
-  if (!Array.isArray(d.threads)) problems.push("threads must be a list");
-  if (typeof d.alerts !== "object" || d.alerts === null || Array.isArray(d.alerts))
+  if (!Array.isArray(d.conversations)) {
+    problems.push("conversations must be a list");
+  }
+  if (!Array.isArray(d.threads)) {
+    problems.push("threads must be a list");
+  }
+  if (typeof d.alerts !== "object" || d.alerts === null || Array.isArray(d.alerts)) {
     problems.push("alerts must be an object");
+  }
   return problems;
 }
 
@@ -33,13 +40,14 @@ function inboxCheck(ctx: Context): Check {
   const fix = "run /slack-sweep in Claude, in this folder";
   try {
     const dropped = readDropped(ctx.paths.inbox("slack"), "out/inbox/slack.json");
-    if (dropped === undefined)
+    if (dropped === undefined) {
       return {
         name: "inbox file",
         ok: false,
         detail: "nothing has been swept into out/inbox/slack.json yet",
         fix,
       };
+    }
     const data = fromInbox(dropped, ctx);
     const followed = new Set(data.conversations.map((c) => c.id));
     const swept = ((dropped as { conversations: { id: string }[] }).conversations ?? []).filter(

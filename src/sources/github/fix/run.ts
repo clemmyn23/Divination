@@ -85,11 +85,15 @@ export async function fixOne(
 
   // ---- May it run, and what is there to fix? Nothing is recorded for a refusal. ----
   const named = KEY.exec(key);
-  if (!named) return refuse(`${key} is not a PR`);
+  if (!named) {
+    return refuse(`${key} is not a PR`);
+  }
   const repo = named[1];
   const number = Number(named[2]);
   const clone = Object.hasOwn(fix.clones, repo) ? fix.clones[repo] : undefined;
-  if (!clone) return refuse(`no clone of ${repo} is named in github.fix.clones`);
+  if (!clone) {
+    return refuse(`no clone of ${repo} is named in github.fix.clones`);
+  }
 
   let what: "ci" | "conflicts";
   let title: string;
@@ -101,7 +105,9 @@ export async function fixOne(
     const gh = (deps.github ?? createGithub)(ctx);
     const [login, pull] = await Promise.all([gh.login(), gh.pull(repo, number)]);
     const why = whyNot(pull, login, repo);
-    if (why) return refuse(why);
+    if (why) {
+      return refuse(why);
+    }
     headSha = pull.head.sha;
     headRef = pull.head.ref!;
     baseRef = pull.base!.ref;
@@ -109,15 +115,21 @@ export async function fixOne(
 
     const { runs, combined } = await gh.ci(repo, headSha);
     const found = whatToFix(pull, ciState(runs, combined));
-    if (found === "running") return refuse("CI is still running");
-    if (found === "nothing") return refuse("nothing to fix");
+    if (found === "running") {
+      return refuse("CI is still running");
+    }
+    if (found === "nothing") {
+      return refuse("nothing to fix");
+    }
     what = found;
     checks = what === "ci" ? failingChecks(runs, combined) : [];
 
     const used = chain(readAttempts(ctx)[key] ?? [], headSha).filter(
       (attempt) => attempt.ranClaude,
     ).length;
-    if (used >= fix.maxAttempts) return refuse(tried(fix.maxAttempts));
+    if (used >= fix.maxAttempts) {
+      return refuse(tried(fix.maxAttempts));
+    }
     mkdirSync(noHooks, { recursive: true });
     await checkClone(git, clone, ctx.config.github.host, repo);
   } catch (e) {
@@ -145,14 +157,16 @@ export async function fixOne(
     let logs: CheckLog[] = [];
     if (what === "ci") {
       logs = await readLogs(ctx, checks, key);
-      if (!logs.some((entry) => entry.log !== undefined))
+      if (!logs.some((entry) => entry.log !== undefined)) {
         throw new Stop("failed", "could not read any failing log");
+      }
     }
 
     step("making the worktree");
     const fetched = await fetchBranches(git, clone, headRef, baseRef);
-    if (fetched.headSha !== headSha)
+    if (fetched.headSha !== headSha) {
       throw new Stop("failed", "the branch moved before the fix started");
+    }
     mkdirSync(workRoot(ctx), { recursive: true });
     made = true; // from here a half-made worktree is removed too
     const tree = await addWorktree(git, clone, dir, headSha);
@@ -161,7 +175,9 @@ export async function fixOne(
     if (what === "conflicts") {
       step(`merging ${baseRef}`);
       conflicted = (await startMerge(git, tree, baseRef)).conflicted;
-      if (conflicted.length === 0) throw new Stop("failed", "git found no conflicts to resolve");
+      if (conflicted.length === 0) {
+        throw new Stop("failed", "git found no conflicts to resolve");
+      }
     }
 
     // What Claude changes is measured from here, so files the base branch brought in do not count.
@@ -175,28 +191,39 @@ export async function fixOne(
       logs,
       conflicted,
       onUsage: (usage) => {
-        if (usage.costUsd !== undefined) attempt.costUsd = usage.costUsd;
+        if (usage.costUsd !== undefined) {
+          attempt.costUsd = usage.costUsd;
+        }
       },
     });
     // Git never reads the worktree's .git file again, so a changed one can do nothing. It
     // still means something tried to steer git, and nothing from this run is kept.
-    if (tampered(tree))
+    if (tampered(tree)) {
       throw new Stop("failed", "the worktree's .git file was changed, so the fix was thrown away");
-    if (answer.outcome === "cannot") throw new Stop("gave-up", answer.reason);
+    }
+    if (answer.outcome === "cannot") {
+      throw new Stop("gave-up", answer.reason);
+    }
 
     step("checking the change");
     const changed = await changedSince(git, tree, before);
-    if (changed.length === 0) throw new Stop("gave-up", "Claude changed nothing");
+    if (changed.length === 0) {
+      throw new Stop("gave-up", "Claude changed nothing");
+    }
     const marked = await markersLeft(git, tree, conflicted);
-    if (marked.length > 0) throw new Stop("failed", `${marked[0]} still has conflict markers`);
+    if (marked.length > 0) {
+      throw new Stop("failed", `${marked[0]} still has conflict markers`);
+    }
     const forbidden = touched(changed, fix.neverTouch);
-    if (forbidden)
+    if (forbidden) {
       throw new Stop("failed", `the fix changed ${forbidden}, which a fix may not touch`);
-    if (changed.length > fix.maxFiles)
+    }
+    if (changed.length > fix.maxFiles) {
       throw new Stop(
         "failed",
         `the fix changed ${changed.length} files; the limit is ${fix.maxFiles}`,
       );
+    }
 
     step("committing");
     const sha = await commitAll(
@@ -214,7 +241,9 @@ export async function fixOne(
     attempt.outcome = e instanceof Stop ? e.outcome : "failed";
     attempt.text = errorMessage(e);
   } finally {
-    if (made) await removeWorktree(git, clone, dir);
+    if (made) {
+      await removeWorktree(git, clone, dir);
+    }
   }
 
   attempt.text = cut(attempt.text, TEXT_MAX);

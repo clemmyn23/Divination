@@ -13,15 +13,23 @@ export function createSecrets(
 ): Secrets {
   return {
     async get(name) {
-      if (!isSecretName(name)) throw new Error(`invalid secret name: ${JSON.stringify(name)}`);
+      if (!isSecretName(name)) {
+        throw new Error(`invalid secret name: ${JSON.stringify(name)}`);
+      }
 
       const fromEnv = env[`DIVINATION_${name.toUpperCase()}`];
-      if (fromEnv) return fromEnv;
-      if (!store) return undefined;
+      if (fromEnv) {
+        return fromEnv;
+      }
+      if (!store) {
+        return undefined;
+      }
 
       const { cmd, args } = store.read(name);
       const res = await exec(cmd, args);
-      if (res.code !== 0) return undefined;
+      if (res.code !== 0) {
+        return undefined;
+      }
       return res.stdout.trim() || undefined;
     },
   };

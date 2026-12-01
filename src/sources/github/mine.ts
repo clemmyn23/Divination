@@ -12,13 +12,16 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 export function reviewState(reviews: Verdict[], me: string): { state: ReviewState; at: number } {
   const latest = new Map<string, Verdict>();
   for (const review of [...reviews].toSorted((a, b) => a.at - b.at)) {
-    if (DECISIVE.has(review.state) && !same(review.login, me))
+    if (DECISIVE.has(review.state) && !same(review.login, me)) {
       latest.set(review.login.toLowerCase(), review);
+    }
   }
   const newest = (state: string) =>
     Math.max(0, ...[...latest.values()].filter((r) => r.state === state).map((r) => r.at));
   const changes = newest("CHANGES_REQUESTED");
-  if (changes > 0) return { state: "changes_requested", at: changes };
+  if (changes > 0) {
+    return { state: "changes_requested", at: changes };
+  }
   const approved = newest("APPROVED");
   return approved > 0 ? { state: "approved", at: approved } : { state: "none", at: 0 };
 }
@@ -55,29 +58,49 @@ export interface Standing {
  * A draft waits on nobody.
  */
 export function waitsOn(pr: Standing): Waits {
-  if (pr.draft) return { on: "draft", reasons: [] };
+  if (pr.draft) {
+    return { on: "draft", reasons: [] };
+  }
 
   const calls: string[] = [];
-  if (pr.review === "changes_requested" && !pr.reviewAnswered) calls.push("changes requested");
+  if (pr.review === "changes_requested" && !pr.reviewAnswered) {
+    calls.push("changes requested");
+  }
   // No CI at all counts as green: there is nothing that could fail.
   const green = pr.ci === "pass" || pr.ci === "none";
-  if (pr.review === "approved" && green && !pr.conflicts && !pr.blocked)
+  if (pr.review === "approved" && green && !pr.conflicts && !pr.blocked) {
     calls.push("ready to merge");
+  }
 
   const fix: string[] = [];
-  if (pr.ci === "fail") fix.push("CI failing");
-  if (pr.conflicts) fix.push("merge conflicts");
-  if (pr.unanswered > 0)
+  if (pr.ci === "fail") {
+    fix.push("CI failing");
+  }
+  if (pr.conflicts) {
+    fix.push("merge conflicts");
+  }
+  if (pr.unanswered > 0) {
     fix.push(`${pr.unanswered} ${pr.unanswered === 1 ? "comment" : "comments"} to answer`);
+  }
 
-  if (calls.length > 0) return { on: "me", reasons: [...calls, ...fix] };
-  if (fix.length > 0) return { on: "fix", reasons: fix };
+  if (calls.length > 0) {
+    return { on: "me", reasons: [...calls, ...fix] };
+  }
+  if (fix.length > 0) {
+    return { on: "fix", reasons: fix };
+  }
 
   const others: string[] = [];
-  if (pr.ci === "pending") others.push("CI running");
-  if (pr.review === "changes_requested") others.push("waiting on a second look");
-  else if (pr.review === "none") others.push("waiting on review");
-  else if (pr.ci !== "pending") others.push("waiting on another approval or check");
+  if (pr.ci === "pending") {
+    others.push("CI running");
+  }
+  if (pr.review === "changes_requested") {
+    others.push("waiting on a second look");
+  } else if (pr.review === "none") {
+    others.push("waiting on review");
+  } else if (pr.ci !== "pending") {
+    others.push("waiting on another approval or check");
+  }
   return { on: "others", reasons: others };
 }
 

@@ -11,14 +11,14 @@ import { DATA, DRAFT } from "./panel.harness.ts";
 const first = (draft: unknown = DRAFT, done: Record<string, number> = {}, key = "o/r#1@aaa111") =>
   (
     githubModel(DATA, { ...view, done, enrich: { "pr-review": { [key]: draft } } })[0]
-      .body as QueueBody
+      .body as unknown as QueueBody
   ).groups[0].items[0];
 
 test("a PR that needs me and has a drafted review carries the draft; the others do not", () => {
   const body = githubModel(DATA, {
     ...view,
     enrich: { "pr-review": { "o/r#1@aaa111": DRAFT, "o/r#3@sha3": DRAFT } },
-  })[0].body as QueueBody;
+  })[0].body as unknown as QueueBody;
   const drafts = body.groups.flatMap((g) => g.items).map((i) => i.draft !== undefined);
   assert.deepEqual(drafts, [true, false, false, false]); // #3 is waiting on its author
   assert.equal(first(undefined, {}, "o/r#9@zzz").draft, undefined);
@@ -54,8 +54,9 @@ test("a review for an older head commit is not shown", () => {
 });
 
 test("a draft that is not a review is left out, and the PR offers a first draft", () => {
-  for (const junk of [{ verdict: 1 }, "text", null, { verdict: "comment", summary: "s" }])
+  for (const junk of [{ verdict: 1 }, "text", null, { verdict: "comment", summary: "s" }]) {
     assert.equal(first(junk).draft, undefined, JSON.stringify(junk));
+  }
 });
 
 test("the draft carries a fingerprint, so a rerun's draft is a different one", () => {

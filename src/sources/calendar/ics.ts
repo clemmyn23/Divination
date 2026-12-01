@@ -15,8 +15,9 @@ function splitOutsideQuotes(text: string, separator: string): string[] {
   let quoted = false;
   let from = 0;
   for (let i = 0; i < text.length; i++) {
-    if (text[i] === '"') quoted = !quoted;
-    else if (text[i] === separator && !quoted) {
+    if (text[i] === '"') {
+      quoted = !quoted;
+    } else if (text[i] === separator && !quoted) {
       parts.push(text.slice(from, i));
       from = i + 1;
     }
@@ -30,19 +31,24 @@ function parseLine(line: string): Line | undefined {
   let quoted = false;
   let colon = -1;
   for (let i = 0; i < line.length; i++) {
-    if (line[i] === '"') quoted = !quoted;
-    else if (line[i] === ":" && !quoted) {
+    if (line[i] === '"') {
+      quoted = !quoted;
+    } else if (line[i] === ":" && !quoted) {
       colon = i;
       break;
     }
   }
-  if (colon < 0) return undefined;
+  if (colon < 0) {
+    return undefined;
+  }
 
   const [name = "", ...rest] = splitOutsideQuotes(line.slice(0, colon), ";");
   const params: Record<string, string> = {};
   for (const part of rest) {
     const eq = part.indexOf("=");
-    if (eq > 0) params[part.slice(0, eq).toUpperCase()] = part.slice(eq + 1).replace(/^"|"$/g, "");
+    if (eq > 0) {
+      params[part.slice(0, eq).toUpperCase()] = part.slice(eq + 1).replace(/^"|"$/g, "");
+    }
   }
   return { name: name.toUpperCase(), params, value: line.slice(colon + 1) };
 }
@@ -84,15 +90,21 @@ function isKnownZone(tz: string): boolean {
  * that is a name this machine knows, otherwise mine. All-day dates are always mine.
  */
 export function zoneOf(t: IcsTime, fallbackTz: string): string {
-  if (t.dateOnly) return fallbackTz;
-  if (t.value.endsWith("Z")) return "UTC";
+  if (t.dateOnly) {
+    return fallbackTz;
+  }
+  if (t.value.endsWith("Z")) {
+    return "UTC";
+  }
   return t.tzid && isKnownZone(t.tzid) ? t.tzid : fallbackTz;
 }
 
 /** The instant a calendar time refers to, or NaN when it cannot be read. */
 export function toEpoch(t: IcsTime, fallbackTz: string): number {
   const m = TIME.exec(t.value);
-  if (!m) return Number.NaN;
+  if (!m) {
+    return Number.NaN;
+  }
   const wall = {
     year: Number(m[1]),
     month: Number(m[2]),
@@ -108,7 +120,9 @@ const DURATION = /^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\
 
 function durationMs(value: string): number | undefined {
   const m = DURATION.exec(value.trim());
-  if (!m) return undefined;
+  if (!m) {
+    return undefined;
+  }
   const n = (i: number) => Number(m[i] ?? 0);
   const ms = n(2) * 7 * DAY + n(3) * DAY + n(4) * 3_600_000 + n(5) * 60_000 + n(6) * 1000;
   return m[1] === "-" ? 0 : ms;
@@ -118,11 +132,12 @@ function parseRule(value: string): Record<string, string> {
   const rule: Record<string, string> = {};
   for (const part of value.split(";")) {
     const eq = part.indexOf("=");
-    if (eq > 0)
+    if (eq > 0) {
       rule[part.slice(0, eq).trim().toUpperCase()] = part
         .slice(eq + 1)
         .trim()
         .toUpperCase();
+    }
   }
   return rule;
 }
@@ -141,7 +156,9 @@ interface Draft {
 }
 
 function finish(draft: Draft): RawEvent | undefined {
-  if (!draft.start || !TIME.test(draft.start.value)) return undefined;
+  if (!draft.start || !TIME.test(draft.start.value)) {
+    return undefined;
+  }
   const hasEnd = draft.end !== undefined && TIME.test(draft.end.value);
   const length = hasEnd ? undefined : (draft.durationMs ?? (draft.start.dateOnly ? DAY : 0));
   return {
@@ -175,23 +192,33 @@ export function parseIcs(text: string, myEmail: string): RawEvent[] {
 
   for (const raw of lines) {
     const line = parseLine(raw);
-    if (!line) continue;
+    if (!line) {
+      continue;
+    }
 
     if (line.name === "BEGIN") {
-      if (draft) nested++;
-      else if (line.value.trim().toUpperCase() === "VEVENT") draft = { exdates: [] };
+      if (draft) {
+        nested++;
+      } else if (line.value.trim().toUpperCase() === "VEVENT") {
+        draft = { exdates: [] };
+      }
       continue;
     }
     if (line.name === "END") {
-      if (draft && nested > 0) nested--;
-      else if (draft && line.value.trim().toUpperCase() === "VEVENT") {
+      if (draft && nested > 0) {
+        nested--;
+      } else if (draft && line.value.trim().toUpperCase() === "VEVENT") {
         const event = finish(draft);
-        if (event) events.push(event);
+        if (event) {
+          events.push(event);
+        }
         draft = undefined;
       }
       continue;
     }
-    if (!draft || nested > 0) continue;
+    if (!draft || nested > 0) {
+      continue;
+    }
 
     switch (line.name) {
       case "UID":
@@ -214,7 +241,9 @@ export function parseIcs(text: string, myEmail: string): RawEvent[] {
         break;
       case "EXDATE":
         for (const value of line.value.split(",")) {
-          if (value.trim()) draft.exdates.push(icsTime(value, line.params));
+          if (value.trim()) {
+            draft.exdates.push(icsTime(value, line.params));
+          }
         }
         break;
       case "RECURRENCE-ID":

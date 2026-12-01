@@ -30,18 +30,32 @@ const list = (value: string | undefined): string[] =>
 export function isSupported(rrule: Record<string, string>): boolean {
   const freq = rrule.FREQ ?? "";
   const extra = EXTRA[freq];
-  if (!extra) return false;
-  if (!Object.keys(rrule).every((key) => COMMON.has(key) || extra.includes(key))) return false;
+  if (!extra) {
+    return false;
+  }
+  if (!Object.keys(rrule).every((key) => COMMON.has(key) || extra.includes(key))) {
+    return false;
+  }
 
-  if (rrule.INTERVAL !== undefined && !WHOLE.test(rrule.INTERVAL)) return false;
-  if (rrule.COUNT !== undefined && !WHOLE.test(rrule.COUNT)) return false;
-  if (rrule.WKST !== undefined && !PLAIN_DAY.test(rrule.WKST)) return false;
+  if (rrule.INTERVAL !== undefined && !WHOLE.test(rrule.INTERVAL)) {
+    return false;
+  }
+  if (rrule.COUNT !== undefined && !WHOLE.test(rrule.COUNT)) {
+    return false;
+  }
+  if (rrule.WKST !== undefined && !PLAIN_DAY.test(rrule.WKST)) {
+    return false;
+  }
 
   const byDay = list(rrule.BYDAY);
   const byMonthDay = list(rrule.BYMONTHDAY);
-  if (freq === "WEEKLY") return byDay.every((d) => PLAIN_DAY.test(d));
+  if (freq === "WEEKLY") {
+    return byDay.every((d) => PLAIN_DAY.test(d));
+  }
   if (freq === "MONTHLY") {
-    if (byDay.length > 0 && byMonthDay.length > 0) return false;
+    if (byDay.length > 0 && byMonthDay.length > 0) {
+      return false;
+    }
     return byDay.every((d) => NTH_DAY.test(d)) && byMonthDay.every((d) => /^-?[1-9]\d?$/.test(d));
   }
   if (freq === "YEARLY") {
@@ -81,7 +95,9 @@ const daysInMonth = (year: number, month: number) =>
 
 /** Whether the rule lands on date `d`, for a series whose first date is `s`. COUNT, UNTIL and EXDATE are checked elsewhere. */
 function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
-  if (d.n < s.n) return false;
+  if (d.n < s.n) {
+    return false;
+  }
   const interval = Number(rrule.INTERVAL ?? 1);
 
   switch (rrule.FREQ) {
@@ -90,8 +106,9 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
 
     case "WEEKLY": {
       const days = list(rrule.BYDAY);
-      if (days.length > 0 ? !days.includes(WEEKDAYS[d.weekday]) : d.weekday !== s.weekday)
+      if (days.length > 0 ? !days.includes(WEEKDAYS[d.weekday]) : d.weekday !== s.weekday) {
         return false;
+      }
       // 1 January 1970 was a Thursday, so day n is weekday (n + 4) % 7.
       const weekStart = WEEKDAYS.indexOf(rrule.WKST ?? "MO");
       const week = (c: Civil) => Math.floor((c.n + 4 - weekStart) / 7);
@@ -99,10 +116,14 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
     }
 
     case "MONTHLY": {
-      if ((d.year * 12 + d.month - (s.year * 12 + s.month)) % interval !== 0) return false;
+      if ((d.year * 12 + d.month - (s.year * 12 + s.month)) % interval !== 0) {
+        return false;
+      }
       const fromEnd = d.day - daysInMonth(d.year, d.month) - 1; // -1 on the last day
       const byMonthDay = list(rrule.BYMONTHDAY).map(Number);
-      if (byMonthDay.length > 0) return byMonthDay.includes(d.day) || byMonthDay.includes(fromEnd);
+      if (byMonthDay.length > 0) {
+        return byMonthDay.includes(d.day) || byMonthDay.includes(fromEnd);
+      }
       const byDay = list(rrule.BYDAY);
       if (byDay.length > 0) {
         const nth = Math.ceil(d.day / 7);
@@ -120,7 +141,9 @@ function lands(rrule: Record<string, string>, s: Civil, d: Civil): boolean {
     }
 
     case "YEARLY": {
-      if ((d.year - s.year) % interval !== 0) return false;
+      if ((d.year - s.year) % interval !== 0) {
+        return false;
+      }
       const month = Number(rrule.BYMONTH ?? s.month);
       const day = Number(list(rrule.BYMONTHDAY)[0] ?? s.day);
       return d.month === month && d.day === day;
@@ -138,10 +161,14 @@ function lengthOf(ev: RawEvent, tz: string): number {
 
 /** The instant a rule's UNTIL allows up to, inclusive. A bare date allows the whole of that day. */
 export function untilOf(rrule: Record<string, string>, zone: string): number | undefined {
-  if (!rrule.UNTIL) return undefined;
+  if (!rrule.UNTIL) {
+    return undefined;
+  }
   const dateOnly = /^\d{8}$/.test(rrule.UNTIL);
   const at = toEpoch({ value: rrule.UNTIL, dateOnly }, zone);
-  if (Number.isNaN(at)) return undefined;
+  if (Number.isNaN(at)) {
+    return undefined;
+  }
   return dateOnly ? endOfDay(at, zone) - 1 : at;
 }
 
@@ -158,13 +185,19 @@ export function occurrenceOn(
   const dayEnd = endOfDay(dayStart, tz);
   const first = toEpoch(ev.start, tz);
   const length = lengthOf(ev, tz);
-  if (Number.isNaN(first)) return undefined;
+  if (Number.isNaN(first)) {
+    return undefined;
+  }
 
   const touches = (start: number) =>
     start < dayEnd && (start + length > dayStart || (length === 0 && start >= dayStart));
 
-  if (!ev.rrule) return touches(first) ? { start: first, end: first + length } : undefined;
-  if (!isSupported(ev.rrule)) return undefined;
+  if (!ev.rrule) {
+    return touches(first) ? { start: first, end: first + length } : undefined;
+  }
+  if (!isSupported(ev.rrule)) {
+    return undefined;
+  }
 
   const zone = zoneOf(ev.start, tz);
   const wall = zoned(first, zone);
@@ -179,7 +212,9 @@ export function occurrenceOn(
 
   for (let n = dayNumber(earliest.year, earliest.month, earliest.day); n <= to; n++) {
     const d = civil(n);
-    if (!lands(ev.rrule, s, d)) continue;
+    if (!lands(ev.rrule, s, d)) {
+      continue;
+    }
 
     const start = ev.start.dateOnly
       ? fromZoned({ year: d.year, month: d.month, day: d.day }, zone)
@@ -194,19 +229,31 @@ export function occurrenceOn(
           },
           zone,
         );
-    if (!touches(start)) continue;
-    if (until !== undefined && start > until) continue;
+    if (!touches(start)) {
+      continue;
+    }
+    if (until !== undefined && start > until) {
+      continue;
+    }
 
     if (count !== undefined) {
       let before = 0;
-      for (let k = s.n; k < n && before < count; k++) if (lands(ev.rrule, s, civil(k))) before++;
-      if (before >= count) continue;
+      for (let k = s.n; k < n && before < count; k++) {
+        if (lands(ev.rrule, s, civil(k))) {
+          before++;
+        }
+      }
+      if (before >= count) {
+        continue;
+      }
     }
 
     const excluded = ev.exdates.some((x) =>
       x.dateOnly ? x.value.slice(0, 8) === yyyymmdd(d) : toEpoch(x, tz) === start,
     );
-    if (excluded) continue;
+    if (excluded) {
+      continue;
+    }
 
     return { start, end: start + length };
   }

@@ -18,24 +18,33 @@ const donePath = (ctx: Context) => join(ctx.paths.out, "done.json");
  */
 export function readDone(ctx: Context): Record<string, number> {
   const raw = readJson<unknown>(donePath(ctx), {});
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return {};
+  }
   const done: Record<string, number> = {};
   for (const [key, at] of Object.entries(raw)) {
-    if (typeof at === "number" && Number.isFinite(at)) done[key] = at;
+    if (typeof at === "number" && Number.isFinite(at)) {
+      done[key] = at;
+    }
   }
   return done;
 }
 
 /** Mark a line done, or take the mark back. */
 export function setDone(ctx: Context, key: string, done: boolean): void {
-  if (typeof key !== "string" || key === "" || key.length > DONE_KEY_MAX)
+  if (typeof key !== "string" || key === "" || key.length > DONE_KEY_MAX) {
     throw new Error("a done key must be a short, non-empty string");
+  }
   const now = ctx.now();
   const marks: Record<string, number> = {};
   for (const [k, at] of Object.entries(readDone(ctx))) {
-    if (now - at <= KEEP_MS && k !== key) marks[k] = at;
+    if (now - at <= KEEP_MS && k !== key) {
+      marks[k] = at;
+    }
   }
-  if (done) marks[key] = now;
+  if (done) {
+    marks[key] = now;
+  }
   writeJson(donePath(ctx), marks);
 }
 

@@ -12,13 +12,19 @@ import type { Source, View } from "./types.ts";
 export function buildView(ctx: Context, sources: Source<any>[]): View {
   const enrich: View["enrich"] = {};
   for (const source of sources) {
-    if (!source.enrichers || source.enrichers.length === 0) continue;
+    if (!source.enrichers || source.enrichers.length === 0) {
+      continue;
+    }
     const envelope = readEnvelope(source, ctx);
-    if (envelope.data === null) continue;
+    if (envelope.data === null) {
+      continue;
+    }
     for (const enricher of source.enrichers) {
       for (const item of enricher.items(envelope.data, ctx)) {
         const output = cacheGet(ctx, enricher.id, item.hash);
-        if (output !== undefined) (enrich[enricher.id] ??= {})[item.key] = output;
+        if (output !== undefined) {
+          (enrich[enricher.id] ??= {})[item.key] = output;
+        }
       }
     }
   }

@@ -491,14 +491,19 @@ const FLAG_A = 0x1f1e6;
 
 /** The character for a shortcode's name, or undefined when it has none here. */
 function character(name: string): string | undefined {
-  if (Object.hasOwn(EMOJI, name)) return EMOJI[name];
+  if (Object.hasOwn(EMOJI, name)) {
+    return EMOJI[name];
+  }
   const tone = SKIN_TONE.exec(name);
-  if (tone) return SKIN_TONES[Number(tone[1]) - 2];
+  if (tone) {
+    return SKIN_TONES[Number(tone[1]) - 2];
+  }
   const flag = FLAG.exec(name);
-  if (flag)
+  if (flag) {
     return Array.from(flag[1], (letter) =>
       String.fromCodePoint(FLAG_A + letter.charCodeAt(0) - 97),
     ).join("");
+  }
   return undefined;
 }
 
@@ -515,12 +520,18 @@ export function emojify(text: string): string {
   let dropped = false;
   const drawn = text.replace(SHORTCODE, (whole, name: string) => {
     const found = character(name);
-    if (found !== undefined) return found;
-    if (!/[a-z]/.test(name)) return whole; // ":30:" is a number between colons, not an emoji
+    if (found !== undefined) {
+      return found;
+    }
+    if (!/[a-z]/.test(name)) {
+      return whole;
+    } // ":30:" is a number between colons, not an emoji
     dropped = true;
     return "";
   });
-  if (!dropped) return drawn;
+  if (!dropped) {
+    return drawn;
+  }
   const tidy = drawn.replace(/\s{2,}/g, " ").trim();
   return tidy === "" ? text : tidy;
 }

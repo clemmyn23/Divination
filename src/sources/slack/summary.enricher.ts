@@ -54,20 +54,27 @@ export const slackSummary: Enricher<SlackData> = {
       schema,
     });
     const summaries = (answer as { summaries?: unknown }).summaries;
-    if (!Array.isArray(summaries)) throw new Error("the summaries came back in the wrong shape");
+    if (!Array.isArray(summaries)) {
+      throw new Error("the summaries came back in the wrong shape");
+    }
 
     const asked = new Set(items.map((item) => item.key));
     const out: Record<string, unknown> = {};
     for (const entry of summaries as { key?: unknown; summary?: unknown }[]) {
-      if (typeof entry !== "object" || entry === null) continue;
+      if (typeof entry !== "object" || entry === null) {
+        continue;
+      }
       if (
         typeof entry.key !== "string" ||
         !asked.has(entry.key) ||
         typeof entry.summary !== "string"
-      )
+      ) {
         continue;
+      }
       const summary = entry.summary.trim();
-      if (summary !== "") out[entry.key] = summary;
+      if (summary !== "") {
+        out[entry.key] = summary;
+      }
     }
     return out;
   },

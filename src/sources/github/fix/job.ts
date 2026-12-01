@@ -1,9 +1,9 @@
+import { markChanged } from "../../../core/pipeline/changed.ts";
 import { collectSource } from "../../../core/pipeline/collect.ts";
 import { readEnvelope } from "../../../core/pipeline/sources.ts";
 import type { Source } from "../../../core/pipeline/types.ts";
 import { buildView } from "../../../core/pipeline/view.ts";
 import type { Context } from "../../../core/platform/types.ts";
-import { renderSite } from "../../../render/site.ts";
 import { openFixable } from "../mine.panel.ts";
 import type { GithubData } from "../types.ts";
 import { type FixResult, fixOne } from "./run.ts";
@@ -53,15 +53,21 @@ export async function fixJob(
 ): Promise<FixTotals> {
   const fix = opts.fix ?? fixOne;
   const source = sources.find((s) => s.id === "github");
-  if (!source) throw new Error("the github source is not switched on");
+  if (!source) {
+    throw new Error("the github source is not switched on");
+  }
   const mine = (readEnvelope(source, ctx).data as GithubData | null)?.mine ?? [];
 
   let keys: string[];
   if (key === "all") {
     keys = openFixable(mine, buildView(ctx, sources)).map((pr) => pr.key);
-    if (keys.length === 0) throw new Error("nothing to fix");
+    if (keys.length === 0) {
+      throw new Error("nothing to fix");
+    }
   } else {
-    if (!mine.some((pr) => pr.key === key)) throw new Error(`${key} is not one of your open PRs`);
+    if (!mine.some((pr) => pr.key === key)) {
+      throw new Error(`${key} is not one of your open PRs`);
+    }
     keys = [key];
   }
 
@@ -76,10 +82,13 @@ export async function fixJob(
     last = await fix(ctx, next);
     totals[COUNTED[last.outcome]]++;
     await collectSource(source, ctx);
-    renderSite(ctx, sources);
+    markChanged(ctx, sources);
   }
 
-  if (key === "all") ctx.log("fix-all", totals);
-  else if (last && last.outcome !== "pushed") throw new Error(last.text);
+  if (key === "all") {
+    ctx.log("fix-all", totals);
+  } else if (last && last.outcome !== "pushed") {
+    throw new Error(last.text);
+  }
   return totals;
 }

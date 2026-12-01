@@ -40,10 +40,17 @@ interface Review {
 }
 
 function asReview(value: unknown): Review | undefined {
-  if (typeof value !== "object" || value === null) return undefined;
-  const v = value as Partial<Review>;
-  if (typeof v.verdict !== "string" || typeof v.summary !== "string" || !Array.isArray(v.findings))
+  if (typeof value !== "object" || value === null) {
     return undefined;
+  }
+  const v = value as Partial<Review>;
+  if (
+    typeof v.verdict !== "string" ||
+    typeof v.summary !== "string" ||
+    !Array.isArray(v.findings)
+  ) {
+    return undefined;
+  }
   return v as Review;
 }
 
@@ -164,8 +171,12 @@ function item(pr: PullRequest, view: View): string {
         at === undefined ? "" : `Posted ${when(at, view.now, view.config.me.timezone)}`;
       const open = `<button type="button" data-review-open="${esc(reviewKey(pr))}">Open review</button>`;
       extra = `\n${reviewHtml(review)}\n${open}\n${dialogHtml(pr, review, posted)}\n<button ${ask} data-again>Rerun review</button>`;
-      if (posted) extra += `\n<p class="fix-note">${posted}</p>`;
-    } else extra = `\n<button ${ask}>Draft review</button>`;
+      if (posted) {
+        extra += `\n<p class="fix-note">${posted}</p>`;
+      }
+    } else {
+      extra = `\n<button ${ask}>Draft review</button>`;
+    }
   }
   const key = prDoneKey(pr);
   return `<li class="item pr${needsYou ? " needs-you" : ""}">${link(pr.title, pr.url)}
@@ -186,7 +197,9 @@ export function githubPanels(data: GithubData, view: View): Panel[] {
 
   const groups = GROUPS.map(({ id, title, buckets }) => {
     const prs = fresh.filter((pr) => buckets.includes(pr.rank.bucket));
-    if (prs.length === 0) return "";
+    if (prs.length === 0) {
+      return "";
+    }
     return fold(
       id,
       `${title} · ${prs.length}`,

@@ -30,7 +30,9 @@ export interface SecretStore {
 
 /** Names end up on command lines and inside a script, so an odd one stops here. */
 function checked(name: string): string {
-  if (!isSecretName(name)) throw new Error(`invalid secret name: ${JSON.stringify(name)}`);
+  if (!isSecretName(name)) {
+    throw new Error(`invalid secret name: ${JSON.stringify(name)}`);
+  }
   return name;
 }
 
@@ -105,8 +107,14 @@ const credentialManager: SecretStore = {
 
 /** The token store for a platform, or null where we know of none. */
 export function storeFor(platform: string): SecretStore | null {
-  if (platform === "darwin") return keychain;
-  if (platform === "linux") return keyring;
-  if (platform === "win32") return credentialManager;
+  if (platform === "darwin") {
+    return keychain;
+  }
+  if (platform === "linux") {
+    return keyring;
+  }
+  if (platform === "win32") {
+    return credentialManager;
+  }
   return null;
 }

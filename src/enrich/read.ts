@@ -40,9 +40,12 @@ export async function claudeRead(ctx: Context, read: ClaudeRead): Promise<unknow
       timeoutMs: ctx.config.claudeReads.timeoutMinutes * 60_000,
     }),
   );
-  if (typeof answer.error === "string" && answer.error.trim() !== "")
+  if (typeof answer.error === "string" && answer.error.trim() !== "") {
     throw readFailed(read.what, answer.error.trim());
+  }
   const list = answer[read.list];
-  if (!Array.isArray(list)) throw readFailed(read.what, `the answer had no ${read.list} list`);
+  if (!Array.isArray(list)) {
+    throw readFailed(read.what, `the answer had no ${read.list} list`);
+  }
   return list;
 }

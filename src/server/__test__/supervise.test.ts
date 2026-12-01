@@ -24,7 +24,9 @@ function world() {
     },
     /** Let the quiet period after a change pass. */
     quiet() {
-      for (const fn of pending.splice(0)) fn();
+      for (const fn of pending.splice(0)) {
+        fn();
+      }
     },
     deps: {
       spawn() {
@@ -52,7 +54,9 @@ function world() {
       },
       clearTimeout: (handle: unknown) => {
         const i = pending.indexOf(handle as () => void);
-        if (i >= 0) pending.splice(i, 1);
+        if (i >= 0) {
+          pending.splice(i, 1);
+        }
       },
     },
   };
@@ -104,8 +108,9 @@ test("changes to tests, output and editor leftovers do not restart anything", ()
     "src/.time.ts.swp",
     "src/core/time.ts~",
     "docs/notes.md",
-  ])
+  ]) {
     w.touch(path);
+  }
   w.quiet();
   assert.deepEqual(w.children[0].kills, []);
 });

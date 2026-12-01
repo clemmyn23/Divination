@@ -34,7 +34,9 @@ export function fixCommand(
 
       const activity = createActivity(base.now, []);
       activity.subscribe((update) => {
-        if (update.type === "line") console.log(update.line.text);
+        if (update.type === "line") {
+          console.log(update.line.text);
+        }
       });
       const ctx: Context = {
         ...base,
@@ -51,8 +53,12 @@ export function fixCommand(
           `gave up ${totals.gaveUp}`,
           `failed ${totals.failed}`,
         ];
-        if (totals.refused > 0) counted.push(`not fixed ${totals.refused}`);
-        if (totals.skipped > 0) counted.push(`skipped ${totals.skipped}`);
+        if (totals.refused > 0) {
+          counted.push(`not fixed ${totals.refused}`);
+        }
+        if (totals.skipped > 0) {
+          counted.push(`skipped ${totals.skipped}`);
+        }
         console.log(counted.join(", "));
         return totals.failed + totals.refused > 0 ? 1 : 0;
       } catch (e) {

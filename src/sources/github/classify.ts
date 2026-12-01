@@ -5,8 +5,12 @@ const BATCH_WINDOW_MS = 5000;
 
 /** Two requests made by the same person in the same action. */
 function sameBatch(a: TimelineEvent, b: TimelineEvent): boolean {
-  if ((a.actor?.login ?? "") !== (b.actor?.login ?? "")) return false;
-  if (a.created_at === b.created_at) return true;
+  if ((a.actor?.login ?? "") !== (b.actor?.login ?? "")) {
+    return false;
+  }
+  if (a.created_at === b.created_at) {
+    return true;
+  }
   const gap = Math.abs(Date.parse(a.created_at) - Date.parse(b.created_at));
   return Number.isFinite(gap) && gap <= BATCH_WINDOW_MS;
 }
@@ -27,10 +31,14 @@ export function classifyRequest(
   rotationTeam: string,
 ): Request {
   const requests = events.filter((e) => e.event === "review_requested");
-  if (requests.length === 0) return "ambiguous";
+  if (requests.length === 0) {
+    return "ambiguous";
+  }
 
   const mine = requests.filter((e) => e.requested_reviewer?.login === me);
-  if (mine.length === 0) return "team";
+  if (mine.length === 0) {
+    return "team";
+  }
 
   const rotation = requests.filter(
     (e) => rotationTeam !== "" && e.requested_team?.slug === rotationTeam,

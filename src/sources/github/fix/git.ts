@@ -73,7 +73,9 @@ async function must(
   timeoutMs = QUICK,
 ): Promise<string> {
   const res = await run(exec, where, args, timeoutMs);
-  if (res.code !== 0) throw new Error(`${what}: ${said(res)}`);
+  if (res.code !== 0) {
+    throw new Error(`${what}: ${said(res)}`);
+  }
   return res.stdout.trim();
 }
 
@@ -176,7 +178,9 @@ export async function startMerge(
   );
   const merging = (await run(exec, tree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).code === 0;
   if (!merging) {
-    if (merged.code === 0) throw new Error(`there is nothing to merge from ${baseRef}`);
+    if (merged.code === 0) {
+      throw new Error(`there is nothing to merge from ${baseRef}`);
+    }
     throw new Error(`could not merge ${baseRef}: ${said(merged)}`);
   }
   return {
@@ -200,7 +204,9 @@ export async function snapshot(exec: Exec, tree: Tree): Promise<string> {
 /** The paths that differ from an earlier snapshot: what was changed since it was taken. */
 export async function changedSince(exec: Exec, tree: Tree, earlier: string): Promise<string[]> {
   const now = await snapshot(exec, tree);
-  if (now === earlier) return [];
+  if (now === earlier) {
+    return [];
+  }
   return names(
     await must(
       exec,
@@ -213,7 +219,9 @@ export async function changedSince(exec: Exec, tree: Tree, earlier: string): Pro
 
 /** Which of these files still hold a conflict marker at the start of a line. */
 export async function markersLeft(exec: Exec, tree: Tree, files: string[]): Promise<string[]> {
-  if (files.length === 0) return [];
+  if (files.length === 0) {
+    return [];
+  }
   // `:(literal)` so a name with a star or a bracket in it is that file and not a pattern.
   const res = await run(exec, tree, [
     "grep",
@@ -224,8 +232,12 @@ export async function markersLeft(exec: Exec, tree: Tree, files: string[]): Prom
     "--",
     ...files.map((file) => `:(literal)${file}`),
   ]);
-  if (res.code === 1) return []; // git grep: nothing matched
-  if (res.code !== 0) throw new Error(`could not look for conflict markers: ${said(res)}`);
+  if (res.code === 1) {
+    return [];
+  } // git grep: nothing matched
+  if (res.code !== 0) {
+    throw new Error(`could not look for conflict markers: ${said(res)}`);
+  }
   return names(res.stdout);
 }
 
@@ -233,7 +245,9 @@ export async function markersLeft(exec: Exec, tree: Tree, files: string[]): Prom
 export async function commitAll(exec: Exec, tree: Tree, message: string): Promise<string> {
   await must(exec, tree, ["add", "-A"], "could not stage the fix");
   const res = await run(exec, tree, ["commit", "--no-verify", "-m", message]);
-  if (res.code !== 0) throw new Error(`could not commit the fix: ${said(res)}`);
+  if (res.code !== 0) {
+    throw new Error(`could not commit the fix: ${said(res)}`);
+  }
   return must(exec, tree, ["rev-parse", "HEAD"], "could not read the new commit");
 }
 
@@ -245,9 +259,12 @@ export async function push(exec: Exec, tree: Tree, headRef: string): Promise<voi
     ["push", "--no-verify", "origin", `HEAD:refs/heads/${headRef}`],
     SLOW,
   );
-  if (res.code === 0) return;
-  if (/\[rejected\]|fetch first|non-fast-forward/.test(res.stderr))
+  if (res.code === 0) {
+    return;
+  }
+  if (/\[rejected\]|fetch first|non-fast-forward/.test(res.stderr)) {
     throw new Error("the branch moved while the fix was being made");
+  }
   throw new Error(`could not push the fix: ${said(res)}`);
 }
 
@@ -277,7 +294,9 @@ export async function sweepWorktrees(
   } catch {
     return; // no work folder, so nothing was left
   }
-  if (left.length === 0) return;
+  if (left.length === 0) {
+    return;
+  }
   for (const name of left) {
     try {
       rmSync(join(workRoot, name), { recursive: true, force: true });

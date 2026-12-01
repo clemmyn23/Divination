@@ -27,14 +27,18 @@ function styles(): string {
 
 /** Data goes stale after an hour, or after half a day for a source that is fed by hand. */
 function isStale(sourceId: string, envelope: Envelope<unknown>, view: View): boolean {
-  if (envelope.collectedAt === 0) return true;
+  if (envelope.collectedAt === 0) {
+    return true;
+  }
   const byHand = transportOf(view.config, sourceId) === "inbox";
   const minutes = byHand ? view.config.inboxStaleAfterMinutes : view.config.staleAfterMinutes;
   return view.now - envelope.collectedAt > minutes * 60_000;
 }
 
 function updatedText(envelope: Envelope<unknown>, view: View): string {
-  if (envelope.collectedAt === 0) return "never updated";
+  if (envelope.collectedAt === 0) {
+    return "never updated";
+  }
   return `updated ${hhmm(envelope.collectedAt, view.config.me.timezone)}`;
 }
 
@@ -85,7 +89,9 @@ function sectionsFor(entry: PageEntry, view: View): string[] {
 
 /** What a source says is waiting on me. A source that cannot say is treated as having nothing. */
 function attentionOf(entry: PageEntry, view: View): AttentionItem[] {
-  if (entry.envelope.data === null) return [];
+  if (entry.envelope.data === null) {
+    return [];
+  }
   try {
     return entry.source.attention(entry.envelope.data, view);
   } catch {
@@ -95,11 +101,17 @@ function attentionOf(entry: PageEntry, view: View): AttentionItem[] {
 
 /** Why an item is waiting: its parts when it has them, lozenges and all, otherwise its plain reason. */
 function why(it: AttentionItem): string {
-  if (!it.parts) return esc(it.reason);
+  if (!it.parts) {
+    return esc(it.reason);
+  }
   return it.parts
     .map((part) => {
-      if (typeof part === "string") return esc(part);
-      if ("who" in part) return who(part.who);
+      if (typeof part === "string") {
+        return esc(part);
+      }
+      if ("who" in part) {
+        return who(part.who);
+      }
       return `<span class="tag${part.kind === "crew" ? " crew" : ""}">${esc(part.tag)}</span>`;
     })
     .join(" ");

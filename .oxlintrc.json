@@ -28,6 +28,8 @@
     "promise/always-return": "off",
     // It takes a string for a list, and its fix then breaks the code.
     "unicorn/prefer-set-has": "off",
+    // An if, an else and a loop always have braces, even around one line.
+    "curly": ["error", "all"],
     // Gathered text is only ever drawn as text.
     "react/no-danger": "error",
     // The JSX runtime is imported by the compiler, not by hand.

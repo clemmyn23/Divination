@@ -59,7 +59,9 @@ export function setup() {
   git(clone, "config", "user.name", "Test Person");
   git(clone, "config", "user.email", "test@example.com");
   const commit = (dir: string, files: Record<string, string>, message: string) => {
-    for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+    for (const [name, body] of Object.entries(files)) {
+      writeFileSync(join(dir, name), body);
+    }
     git(dir, "add", "-A");
     git(dir, "commit", "-q", "-m", message);
     return git(dir, "rev-parse", "HEAD");

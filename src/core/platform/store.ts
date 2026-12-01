@@ -11,7 +11,9 @@ export function readJson<T>(path: string, fallback: T): T {
   try {
     text = readFileSync(path, "utf8");
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return fallback;
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      return fallback;
+    }
     throw e;
   }
   try {
@@ -33,7 +35,9 @@ export function readDropped(path: string, what = "file"): unknown {
   try {
     text = readFileSync(path, "utf8");
   } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") {
+      return undefined;
+    }
     throw e;
   }
   try {

@@ -33,7 +33,9 @@ const NONCE = /^[A-Za-z0-9+/=_-]+$/;
  * not be shown inside a frame.
  */
 export function pagePolicy(nonce: string): string {
-  if (!NONCE.test(nonce)) throw new Error("the nonce must be base64 text");
+  if (!NONCE.test(nonce)) {
+    throw new Error("the nonce must be base64 text");
+  }
   return [
     "default-src 'none'",
     `script-src 'self' 'nonce-${nonce}'`,
@@ -48,7 +50,9 @@ export function pagePolicy(nonce: string): string {
 
 /** True when a token was sent and it is the page's. Never true for an empty token. */
 export function tokenMatches(sent: string | null | undefined, token: string): boolean {
-  if (typeof sent !== "string" || sent === "" || token === "") return false;
+  if (typeof sent !== "string" || sent === "" || token === "") {
+    return false;
+  }
   const a = Buffer.from(sent);
   const b = Buffer.from(token);
   return a.length === b.length && timingSafeEqual(a, b);

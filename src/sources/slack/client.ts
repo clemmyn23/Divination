@@ -26,12 +26,16 @@ export function createSlack(ctx: Context) {
     params: [string, string][],
   ): Promise<T> {
     token ??= await ctx.secrets.get("slack");
-    if (!token) throw new Error("no Slack token; run: divination secret set slack");
+    if (!token) {
+      throw new Error("no Slack token; run: divination secret set slack");
+    }
     const query = params.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&");
     const { data } = await ctx.http.json<T>(`${API}${method}?${query}`, {
       headers: { authorization: `Bearer ${token}` },
     });
-    if (!data.ok) throw new Error(`slack: ${data.error ?? "unknown error"}`);
+    if (!data.ok) {
+      throw new Error(`slack: ${data.error ?? "unknown error"}`);
+    }
     return data;
   }
 
@@ -46,7 +50,9 @@ export function createSlack(ctx: Context) {
       );
       out.push(...(answer.messages ?? []));
       cursor = answer.response_metadata?.next_cursor ?? "";
-      if (!cursor) break;
+      if (!cursor) {
+        break;
+      }
     }
     return out;
   }
@@ -90,7 +96,9 @@ export function createSlack(ctx: Context) {
       const found = new Map<string, string>();
       for (const match of answer.messages?.matches ?? []) {
         const { id, name } = match.channel ?? {};
-        if (id && !found.has(id)) found.set(id, name ?? id);
+        if (id && !found.has(id)) {
+          found.set(id, name ?? id);
+        }
       }
       return [...found].map(([id, name]) => ({ id, name }));
     },
@@ -99,7 +107,9 @@ export function createSlack(ctx: Context) {
     async userName(id: string): Promise<string> {
       users ??= readJson<Record<string, string>>(usersPath, {});
       const known = users[id];
-      if (known) return known;
+      if (known) {
+        return known;
+      }
       try {
         const a = await call<
           SlackAnswer & {
@@ -108,7 +118,9 @@ export function createSlack(ctx: Context) {
         >("users.info", [["user", id]]);
         const name =
           a.user?.profile?.display_name || a.user?.profile?.real_name || a.user?.real_name;
-        if (!name) return id;
+        if (!name) {
+          return id;
+        }
         users[id] = name;
         writeJson(usersPath, users);
         return name;

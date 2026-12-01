@@ -29,11 +29,12 @@ export function tempRoot(local?: object | string): string {
   const root = mkdtempSync(join(tmpdir(), "divination-"));
   mkdirSync(join(root, "config"));
   cpSync(join(repoRoot, "config", "defaults.yaml"), join(root, "config", "defaults.yaml"));
-  if (local !== undefined)
+  if (local !== undefined) {
     writeFileSync(
       join(root, "config", "local.yaml"),
       typeof local === "string" ? local : JSON.stringify(local),
     );
+  }
   return root;
 }
 
@@ -69,7 +70,9 @@ export function fakeSource(over: Partial<Source<any>> = {}): Source<any> {
 
 /** Let promises that are already on their way finish. */
 export async function settle(): Promise<void> {
-  for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
+  for (let i = 0; i < 5; i++) {
+    await new Promise((resolve) => setImmediate(resolve));
+  }
 }
 
 /** Stand-ins for setInterval and clearInterval that record what was asked and fire on demand. */
@@ -86,12 +89,16 @@ export function fakeTimers() {
       return id;
     }) as unknown as typeof setInterval,
     clearInterval: ((id: number) => {
-      if (callbacks.delete(id)) timers.cleared++;
+      if (callbacks.delete(id)) {
+        timers.cleared++;
+      }
     }) as unknown as typeof clearInterval,
     /** Run every interval that is still scheduled, once. */
     fire() {
       // oxlint-disable-next-line unicorn/no-useless-spread -- a callback may add or drop a timer while these run.
-      for (const fn of [...callbacks.values()]) fn();
+      for (const fn of [...callbacks.values()]) {
+        fn();
+      }
     },
   };
   return timers;
@@ -161,12 +168,17 @@ export function fakeHttp(routes: Record<string, unknown | ((url: string) => unkn
       ...(init.body !== undefined ? { body: init.body } : {}),
     });
     const key = keys.find((k) => url.startsWith(k));
-    if (key === undefined) throw new Error(`fakeHttp: no route for ${url}`);
+    if (key === undefined) {
+      throw new Error(`fakeHttp: no route for ${url}`);
+    }
     const value = routes[key];
     const answer = typeof value === "function" ? (value as (url: string) => unknown)(url) : value;
-    if (answer instanceof Error) throw answer;
-    if (isWithHeaders(answer))
+    if (answer instanceof Error) {
+      throw answer;
+    }
+    if (isWithHeaders(answer)) {
       return { data: answer.$data as T, headers: new Headers(answer.$headers) };
+    }
     return { data: answer as T, headers: new Headers() };
   }
   return {
@@ -193,10 +205,14 @@ export function fakeExec(
     given.push(opts);
     const line = [cmd, ...args].join(" ");
     const key = keys.find((k) => line.startsWith(k));
-    if (key === undefined) return { code: 1, stdout: "", stderr: `fakeExec: no entry for ${line}` };
+    if (key === undefined) {
+      return { code: 1, stdout: "", stderr: `fakeExec: no entry for ${line}` };
+    }
     const entry = table[key];
     const stdout = entry.stdout ?? (entry.chunks ?? []).join("");
-    for (const chunk of entry.chunks ?? (stdout === "" ? [] : [stdout])) opts?.onStdout?.(chunk);
+    for (const chunk of entry.chunks ?? (stdout === "" ? [] : [stdout])) {
+      opts?.onStdout?.(chunk);
+    }
     return { code: entry.code ?? 0, stdout, stderr: entry.stderr ?? "" };
   };
   return Object.assign(exec, { calls, opts: given });

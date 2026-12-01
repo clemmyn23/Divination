@@ -155,5 +155,7 @@ test("the browser is told not to refill the dialog's boxes itself: only the page
   const html = drafted();
   const inputs = html.match(/<(?:input|textarea) [^>]*>/g) ?? [];
   assert.equal(inputs.length, 3 + 3 + 3 + 1); // three ticks, three texts, three kinds, my message
-  for (const input of inputs) assert.ok(input.includes('autocomplete="off"'), input);
+  for (const input of inputs) {
+    assert.ok(input.includes('autocomplete="off"'), input);
+  }
 });

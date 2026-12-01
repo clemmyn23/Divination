@@ -14,7 +14,7 @@ const fixable = (number: number, over: Partial<MyPull> = {}) =>
   mine(number, { on: "fix", reasons: ["CI failing"] }, { ci: "fail", fix: CAN, ...over });
 
 const bodyOf = (prs: MyPull[], v = view) =>
-  myPrsModel({ login: "me", prs: [], mine: prs }, v).body as MyPrsBody;
+  myPrsModel({ login: "me", prs: [], mine: prs }, v).body as unknown as MyPrsBody;
 const itemsOf = (prs: MyPull[], v = view): MyItem[] => {
   const body = bodyOf(prs, v);
   return [...body.groups.flatMap((g) => g.items), ...body.stale, ...body.done];

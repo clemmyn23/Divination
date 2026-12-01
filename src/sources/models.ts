@@ -2,7 +2,7 @@
 // panel means adding its kind here; the page's registry of components is typed by this
 // map, so a kind with no component does not compile.
 
-import type { PanelModel } from "../core/pipeline/types.ts";
+import type { Json, PanelModel } from "../core/pipeline/types.ts";
 import type { CalendarBody } from "./calendar/model.ts";
 import type { MyPrsBody } from "./github/mine.model.ts";
 import type { QueueBody } from "./github/model.ts";
@@ -24,5 +24,8 @@ export function panel<K extends PanelKind>(
   head: Pick<PanelModel, "id" | "title" | "tint" | "size">,
   body: PanelBodies[K],
 ): PanelModel {
-  return { ...head, kind, body };
+  // The one place a typed body becomes data for the wire. Every body is an interface of
+  // plain values, which TypeScript will not take for a JSON type by itself; the models'
+  // tests send each one through JSON and back to hold it to that.
+  return { ...head, kind, body: body as unknown as Json };
 }

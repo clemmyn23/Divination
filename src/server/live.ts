@@ -22,7 +22,7 @@ export function createLive(
   ctx: Context,
   runTick: () => unknown,
   timers: Timers = { setInterval, clearInterval },
-): { start(): void; pause(): void; state(): LiveState } {
+): { start(): void; pause(): void; stop(): void; state(): LiveState } {
   const statePath = join(ctx.paths.out, "state.json");
   const read = () => readJson<{ live?: boolean }>(statePath, {});
 
@@ -47,14 +47,26 @@ export function createLive(
     start() {
       live = true;
       save();
-      if (handle !== undefined) return;
+      if (handle !== undefined) {
+        return;
+      }
       fire();
       handle = timers.setInterval(fire, period());
     },
     pause() {
       live = false;
       save();
-      if (handle !== undefined) timers.clearInterval(handle);
+      if (handle !== undefined) {
+        timers.clearInterval(handle);
+      }
+      handle = undefined;
+      nextTickAt = null;
+    },
+    /** Stop the timer without changing whether it is on: for when the server itself stops. */
+    stop() {
+      if (handle !== undefined) {
+        timers.clearInterval(handle);
+      }
       handle = undefined;
       nextTickAt = null;
     },

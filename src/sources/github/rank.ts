@@ -70,16 +70,25 @@ export function rankPull(
 
   let bucket: Bucket;
   let decidedBy: string | undefined;
-  if (pr.draft) [bucket, decidedBy] = ["excluded", "draft"];
-  else if (pr.author === me) [bucket, decidedBy] = ["excluded", "yours"];
-  else if (pr.reviewedByMeAtHead) [bucket, decidedBy] = ["excluded", "already reviewed"];
-  else if (pr.signal?.kind === "skip") [bucket, decidedBy] = ["skip", pr.signal.reason];
-  else if (pr.signal?.kind === "flag") [bucket, decidedBy] = ["flagged", pr.signal.reason];
-  else if (pr.ci === "fail") [bucket, decidedBy] = ["blocked", "CI failing"];
-  else if (docsOnly) [bucket, decidedBy] = ["skip", "docs only"];
-  else if (risky.length === 0 && lines <= rules.quickWinMaxLines)
+  if (pr.draft) {
+    [bucket, decidedBy] = ["excluded", "draft"];
+  } else if (pr.author === me) {
+    [bucket, decidedBy] = ["excluded", "yours"];
+  } else if (pr.reviewedByMeAtHead) {
+    [bucket, decidedBy] = ["excluded", "already reviewed"];
+  } else if (pr.signal?.kind === "skip") {
+    [bucket, decidedBy] = ["skip", pr.signal.reason];
+  } else if (pr.signal?.kind === "flag") {
+    [bucket, decidedBy] = ["flagged", pr.signal.reason];
+  } else if (pr.ci === "fail") {
+    [bucket, decidedBy] = ["blocked", "CI failing"];
+  } else if (docsOnly) {
+    [bucket, decidedBy] = ["skip", "docs only"];
+  } else if (risky.length === 0 && lines <= rules.quickWinMaxLines) {
     [bucket, decidedBy] = ["quick_win", "quick win"];
-  else bucket = "review_now";
+  } else {
+    bucket = "review_now";
+  }
 
   return { score, bucket, reasons: decidedBy === undefined ? reasons : [decidedBy, ...reasons] };
 }

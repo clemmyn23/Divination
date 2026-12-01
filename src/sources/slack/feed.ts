@@ -67,7 +67,9 @@ const SCHEMA = {
 /** Ask Claude to sweep Slack, in the plain shape `fromInbox` takes. Throws if Slack could not be read. */
 export async function feed(ctx: Context): Promise<unknown> {
   const plan = sweepPlan(ctx);
-  if (plan.conversations.length === 0) return { conversations: [] }; // nothing is followed, so there is nothing to ask
+  if (plan.conversations.length === 0) {
+    return { conversations: [] };
+  } // nothing is followed, so there is nothing to ask
   const { model, tools } = ctx.config.slack.sweep;
 
   const conversations = await claudeRead(ctx, {
@@ -81,7 +83,8 @@ export async function feed(ctx: Context): Promise<unknown> {
     schema: SCHEMA,
   });
   const planned = new Set<unknown>(plan.conversations.map((c) => c.id));
-  if (!conversations.some((c) => planned.has(asRecord(c).id)))
+  if (!conversations.some((c) => planned.has(asRecord(c).id))) {
     throw readFailed("Slack", `the answer covered none of the ${planned.size} conversations`);
+  }
   return { conversations };
 }

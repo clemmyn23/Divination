@@ -15,8 +15,9 @@ export function dynamicConversations(
   const skip = new Set(configured.map((c) => c.id));
   const out: SlackConversation[] = [];
   for (const { id, name } of found) {
-    if (skip.has(id) || id.startsWith("D") || exclude.includes(id) || exclude.includes(name))
+    if (skip.has(id) || id.startsWith("D") || exclude.includes(id) || exclude.includes(name)) {
       continue;
+    }
     skip.add(id);
     out.push({ id, name, group: POSTED_IN, kind: "channel" });
   }

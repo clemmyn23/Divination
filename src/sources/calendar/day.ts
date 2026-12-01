@@ -11,7 +11,9 @@ const HEAVY_RUN = 3;
 const OPEN_MAX_MINUTES = 30;
 
 export function weightOf(minutes: number): 1 | 2 | 3 {
-  if (minutes < 30) return 1;
+  if (minutes < 30) {
+    return 1;
+  }
   return minutes <= 60 ? 2 : 3;
 }
 
@@ -36,9 +38,13 @@ export function eventsForDay(
   // uid -> the original start of every occurrence that has its own changed copy
   const replaced = new Map<string, Set<number>>();
   for (const ev of raw) {
-    if (!ev.recurrenceId) continue;
+    if (!ev.recurrenceId) {
+      continue;
+    }
     const at = toEpoch(ev.recurrenceId, tz);
-    if (!replaced.has(ev.uid)) replaced.set(ev.uid, new Set());
+    if (!replaced.has(ev.uid)) {
+      replaced.set(ev.uid, new Set());
+    }
     replaced.get(ev.uid)!.add(at);
   }
 
@@ -52,16 +58,24 @@ export function eventsForDay(
     if (!single && ev.rrule && !isSupported(ev.rrule)) {
       const until = untilOf(ev.rrule, zoneOf(ev.start, tz));
       const running = toEpoch(ev.start, tz) < dayEnd && (until === undefined || until >= dayStart);
-      if (running && !isDropped(ev)) unsupported.add(title);
+      if (running && !isDropped(ev)) {
+        unsupported.add(title);
+      }
       continue;
     }
 
     const occurrence = single
       ? occurrenceOn({ ...ev, rrule: undefined }, dayStart, tz)
       : occurrenceOn(ev, dayStart, tz);
-    if (!occurrence) continue;
-    if (!single && replaced.get(ev.uid)?.has(occurrence.start)) continue;
-    if (isDropped(ev)) continue;
+    if (!occurrence) {
+      continue;
+    }
+    if (!single && replaced.get(ev.uid)?.has(occurrence.start)) {
+      continue;
+    }
+    if (isDropped(ev)) {
+      continue;
+    }
 
     // A timed event that runs for a day or more (a week on call) is background, not a meeting.
     const allDay = ev.start.dateOnly || occurrence.end - occurrence.start >= 86_400_000;
@@ -103,8 +117,12 @@ export function dayClass(events: CalEvent[]): DayClass {
     lastEnd = Math.max(lastEnd, e.end);
   }
 
-  if (minutes >= HEAVY_MINUTES || longestRun >= HEAVY_RUN) return "heavy";
-  if (day.length === 0 || (day.length === 1 && minutes <= OPEN_MAX_MINUTES)) return "open";
+  if (minutes >= HEAVY_MINUTES || longestRun >= HEAVY_RUN) {
+    return "heavy";
+  }
+  if (day.length === 0 || (day.length === 1 && minutes <= OPEN_MAX_MINUTES)) {
+    return "open";
+  }
   return "normal";
 }
 
@@ -113,12 +131,16 @@ export function headline(cls: DayClass, events: CalEvent[], name: string, tz: st
   const day = meetings(events);
   const n = day.length;
 
-  if (cls === "open" || n === 0) return `The day is yours, ${name}.`;
+  if (cls === "open" || n === 0) {
+    return `The day is yours, ${name}.`;
+  }
   if (cls === "heavy") {
     const lastEnd = Math.max(...day.map((e) => e.end));
     return `A full one, ${name}: ${n} ${n === 1 ? "meeting" : "meetings"}, the last ends at ${hhmm(lastEnd, tz)}.`;
   }
-  if (n === 1) return `One meeting today, ${name}, at ${hhmm(day[0].start, tz)}.`;
+  if (n === 1) {
+    return `One meeting today, ${name}, at ${hhmm(day[0].start, tz)}.`;
+  }
 
   let gapStart = 0;
   let gap = 0;
@@ -130,6 +152,8 @@ export function headline(cls: DayClass, events: CalEvent[], name: string, tz: st
     }
     lastEnd = Math.max(lastEnd, e.end);
   }
-  if (gap === 0) return `${n} meetings today, ${name}, with no gap between them.`;
+  if (gap === 0) {
+    return `${n} meetings today, ${name}, with no gap between them.`;
+  }
   return `${n} meetings today, ${name}; the longest gap starts at ${hhmm(gapStart, tz)}.`;
 }
