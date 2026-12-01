@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "oxc", "import", "node", "promise"],
+  "plugins": ["typescript", "unicorn", "oxc", "import", "node", "promise", "react", "jsx-a11y"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -27,13 +27,22 @@
     // A then() that only records how something ended has nothing to return.
     "promise/always-return": "off",
     // It takes a string for a list, and its fix then breaks the code.
-    "unicorn/prefer-set-has": "off"
+    "unicorn/prefer-set-has": "off",
+    // Gathered text is only ever drawn as text.
+    "react/no-danger": "error",
+    // The JSX runtime is imported by the compiler, not by hand.
+    "react/react-in-jsx-scope": "off",
+    // Node runs most of this code as it is written, so a type must be imported as a type.
+    "typescript/consistent-type-imports": "error",
+    // Node finds a file only by its full name, extension and all.
+    "import/extensions": ["error", "always", { "ignorePackages": true }]
   },
-  "ignorePatterns": ["out/**"],
+  // The route tree is written by Start.
+  "ignorePatterns": ["out/**", ".output/**", "src/routeTree.gen.ts"],
   "overrides": [
     {
       // node:test's `test()` returns a promise that the runner awaits itself.
-      "files": ["**/__test__/**/*.ts", "test/**/*.ts"],
+      "files": ["**/__test__/**/*.{ts,tsx}", "test/**/*.ts", "e2e/**/*.ts"],
       "rules": {
         "typescript/no-floating-promises": "off",
         "no-shadow": "off",
@@ -45,6 +54,11 @@
       // The page's own script runs in the browser, not in Node.
       "files": ["src/render/client/**/*.js"],
       "env": { "browser": true, "node": false }
+    },
+    {
+      // Routes, components and their state are drawn on the server and run in the browser.
+      "files": ["src/router.tsx", "src/routes/**", "src/components/**", "src/state/**"],
+      "env": { "browser": true }
     }
   ]
 }

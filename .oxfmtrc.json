@@ -2,5 +2,13 @@
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "sortImports": true,
   // Hand-written docs, prompts and config comments are left as they are.
-  "ignorePatterns": ["out/**", "**/*.md", "**/*.yaml", "**/*.yml", "test/fixtures/**"]
+  "ignorePatterns": [
+    "out/**",
+    ".output/**",
+    "src/routeTree.gen.ts",
+    "**/*.md",
+    "**/*.yaml",
+    "**/*.yml",
+    "test/fixtures/**"
+  ]
 }

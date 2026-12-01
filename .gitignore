@@ -5,3 +5,12 @@ node_modules/
 .DS_Store
 # A lock file can record the address of the registry it was installed from.
 pnpm-lock.yaml
+# What the Start app builds and generates.
+.output/
+.nitro/
+.tanstack/
+dist/
+test-results/
+playwright-report/
+.vitest/
+__screenshots__/
