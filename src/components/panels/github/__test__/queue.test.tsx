@@ -199,3 +199,23 @@ test("text from GitHub and from the model is drawn as text, and an unsafe addres
   expect($("details.review > p").textContent).toBe("<script>1</script>");
   expect($("details.review pre").textContent).toBe('"><script>alert(2)</script>');
 });
+
+test("a big PR's Draft review and Rerun review both ask before Claude is asked", async () => {
+  const ask =
+    "This PR changes 3,001 lines. A review of more than 3,000 takes Claude longer and costs more.";
+  await drawPanel(
+    <QueuePanel
+      body={needsYou([
+        queueItem(1, { confirmReview: ask }),
+        queueItem(2, { confirmReview: ask, draft: DRAFT }),
+        queueItem(3),
+      ])}
+    />,
+  );
+  await expect.poll(() => $$("li.item").length).toBe(3);
+  expect($$("dialog.confirm").map((d) => d.querySelector("h2")?.textContent)).toEqual([
+    "Draft review?",
+    "Rerun review?",
+  ]);
+  expect(texts("dialog.confirm p.meta")).toEqual([ask, ask]);
+});

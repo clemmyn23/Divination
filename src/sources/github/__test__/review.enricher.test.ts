@@ -112,3 +112,14 @@ test("a failing call is an error for the button to report", async () => {
   const ctx = contextWith({ github: { host: "git.example.com" } }, { exec });
   await assert.rejects(prReview.run(prReview.items(DATA, ctx), ctx), /Failed to authenticate/);
 });
+
+test("a review is shown as much of a diff as Claude Code allows, and told how to read the rest", async () => {
+  // By default a run sees the first 30,000 characters of a command's output, and a review
+  // of a larger diff came back saying it had read nothing.
+  const { ctx, exec } = withReview(good);
+  await prReview.run(prReview.items(DATA, ctx), ctx);
+  const args = exec.calls[0];
+  const settings = JSON.parse(args[args.indexOf("--settings") + 1]);
+  assert.equal(settings.bashOutputMaxChars, 128_000);
+  assert.ok(args[2].includes("--name-only") && args[2].includes("--exclude"), "read in parts");
+});

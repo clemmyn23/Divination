@@ -49,6 +49,9 @@ github:
   host: ""
   review:
     model: opus
+    # Draft review asks first when a PR changes more lines than this (added plus removed):
+    # a big review takes Claude longer and costs more. 0 never asks.
+    confirmOverLines: 3000
   # Your own PRs. A comment from someone else since you last pushed or replied counts as
   # waiting on your answer, unless it is from an app's bot account or from one of these
   # GitHub usernames (a review bot that signs in as a person, say).

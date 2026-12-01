@@ -75,3 +75,12 @@ test("with no PATH of its own, the dashboard sets none for the run", async () =>
   }
   assert.equal((settingsOf(exec.calls[0]) as { env?: object }).env, undefined);
 });
+
+test("a run that reads long output can be shown more of it than Claude Code shows by default", async () => {
+  const { ctx, exec } = withClaude(fixture("claude-output.json"));
+  await runClaude(ctx, { ...req, commandOutputChars: 128_000 });
+  await runClaude(ctx, req);
+  type Sized = { bashOutputMaxChars?: number };
+  assert.equal((settingsOf(exec.calls[0]) as Sized).bashOutputMaxChars, 128_000);
+  assert.equal((settingsOf(exec.calls[1]) as Sized).bashOutputMaxChars, undefined);
+});

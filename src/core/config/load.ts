@@ -130,6 +130,17 @@ function crewProblems(github: unknown): string[] {
 
 const REPO = /^[\w.-]+\/[\w.-]+$/;
 
+function reviewProblems(github: unknown): string[] {
+  const review = isObject(github) ? github.review : undefined;
+  const lines = isObject(review) ? review.confirmOverLines : undefined;
+  if (typeof lines !== "number" || !Number.isInteger(lines) || lines < 0) {
+    return [
+      `github.review.confirmOverLines must be a whole number of lines, 0 or more (got ${JSON.stringify(lines)})`,
+    ];
+  }
+  return [];
+}
+
 function fixProblems(github: unknown): string[] {
   const shown = (v: unknown) => JSON.stringify(v);
   const fix = isObject(github) ? github.fix : undefined;
@@ -255,6 +266,7 @@ function problemsIn(config: Config): string[] {
   }
 
   problems.push(...crewProblems(config.github));
+  problems.push(...reviewProblems(config.github));
   problems.push(...fixProblems(config.github));
 
   if (typeof config.slack?.teamId !== "string") {

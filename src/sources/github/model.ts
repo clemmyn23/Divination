@@ -61,6 +61,8 @@ export interface QueueItem {
   needsYou: boolean;
   /** Names this PR's draft to the server: `owner/repo#number@sha`. */
   reviewKey: string;
+  /** What to ask before a review of this PR is drafted, because it is a big one. "" asks nothing. */
+  confirmReview: string;
   draft?: DraftModel;
   doneKey: string;
   done: boolean;
@@ -131,6 +133,18 @@ function draftOf(value: unknown, key: string, view: View): DraftModel | undefine
   };
 }
 
+const thousands = (n: number) => n.toLocaleString("en-US");
+
+/** The question a big PR's review is held for: one that changes more lines than `github.review.confirmOverLines`. */
+function confirmReview(pr: PullRequest, view: View): string {
+  const limit = view.config.github.review.confirmOverLines;
+  const lines = count(pr.additions) + count(pr.deletions);
+  if (limit <= 0 || lines <= limit) {
+    return "";
+  }
+  return `This PR changes ${thousands(lines)} lines. A review of more than ${thousands(limit)} takes Claude longer and costs more.`;
+}
+
 function item(pr: PullRequest, view: View): QueueItem {
   const needsYou = NEEDS_YOU.includes(pr.rank.bucket);
   const key = reviewKey(pr);
@@ -149,6 +163,7 @@ function item(pr: PullRequest, view: View): QueueItem {
     why: pr.rank.reasons.filter((r) => !SHOWN_ELSEWHERE.has(r)).join(", "),
     needsYou,
     reviewKey: key,
+    confirmReview: needsYou ? confirmReview(pr, view) : "",
     ...(draft ? { draft } : {}),
     doneKey,
     done: isDone(doneKey, view),

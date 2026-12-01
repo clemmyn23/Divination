@@ -1,0 +1,37 @@
+/* A question asked before something costly is started: a review of a big PR. */
+
+.confirm {
+  width: min(420px, 92vw);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 24px 60px rgba(20, 14, 34, 0.35);
+  font-size: 13px;
+}
+
+.confirm::backdrop {
+  background: rgba(20, 14, 34, 0.5);
+  backdrop-filter: blur(3px);
+}
+
+.confirm h2 {
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 15px;
+  background: var(--blush);
+}
+
+.confirm > .meta {
+  margin: 12px 18px 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.confirm > .answers {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 14px 14px 14px;
+}

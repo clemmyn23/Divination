@@ -36,6 +36,12 @@ export interface ClaudeRequest {
    */
   connectors?: boolean;
   env?: Record<string, string>;
+  /**
+   * How many characters of a command's output the run is shown. Claude Code shows 30,000
+   * unless told otherwise and saves the rest to a file, which a run with no file tools
+   * cannot open. It takes at most 128,000.
+   */
+  commandOutputChars?: number;
   timeoutMs?: number;
   /** The folder the run works in. */
   cwd?: string;
@@ -379,6 +385,7 @@ export async function runClaude(ctx: Context, req: ClaudeRequest): Promise<unkno
       // Homebrew in it leaves a review unable to find `gh`. Settings given to a run win
       // over the machine's, so the run looks for programs where the dashboard itself does.
       ...(process.env.PATH ? { env: { PATH: process.env.PATH } } : {}),
+      ...(req.commandOutputChars ? { bashOutputMaxChars: req.commandOutputChars } : {}),
       ...(shutOut.length > 0
         ? { deniedMcpServers: shutOut.map((serverName) => ({ serverName })) }
         : {}),

@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["bin/divination.ts", "serve"],
       "port": 4815
+    },
+    {
+      "name": "sample",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev", "--port", "3997"],
+      "port": 3997
     }
   ]
 }

@@ -33,7 +33,12 @@ function Item({ item }: { item: QueueItem }) {
         {item.why === "" ? null : ` · ${item.why}`}
       </p>
       {item.needsYou && draft === undefined ? (
-        <SparkleButton enricher="pr-review" itemKey={item.reviewKey} label="Draft review" />
+        <SparkleButton
+          enricher="pr-review"
+          itemKey={item.reviewKey}
+          label="Draft review"
+          confirm={item.confirmReview}
+        />
       ) : null}
       {draft === undefined ? null : (
         <>
@@ -54,7 +59,13 @@ function Item({ item }: { item: QueueItem }) {
             onClose={dialogs.close}
           />
           {/* A draft can be asked for again: a rerun replaces it, and a rerun that fails keeps it. */}
-          <SparkleButton enricher="pr-review" itemKey={item.reviewKey} label="Rerun review" again />
+          <SparkleButton
+            enricher="pr-review"
+            itemKey={item.reviewKey}
+            label="Rerun review"
+            again
+            confirm={item.confirmReview}
+          />
           {draft.posted === "" ? null : <p className="fix-note">{draft.posted}</p>}
         </>
       )}
