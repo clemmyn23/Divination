@@ -5,21 +5,14 @@ import { useModel } from "../../state/server.tsx";
 import { restoreView } from "../../state/view-memory.ts";
 import { ActivityLog } from "./ActivityLog.tsx";
 import { AttentionPanel } from "./AttentionPanel.tsx";
+import { type Dialogs, DialogsProvider } from "./dialogs.tsx";
 import { Header } from "./Header.tsx";
 import { PanelSection } from "./PanelSection.tsx";
 import { RefreshOptions } from "./RefreshOptions.tsx";
 
-/** Which dialog is open, and how to open and close one. The route keeps this in the address bar. */
-export interface Dialogs {
-  log: boolean;
-  options: boolean;
-  /** The review key of the review that is open. */
-  review: string | undefined;
-  open: (next: { dialog?: "log" | "options"; review?: string }) => void;
-  close: () => void;
-}
-
 /** The whole page: the top bar, what needs me, a section for each panel, and the dialogs. */
+export type { Dialogs };
+
 export function Dashboard({ dialogs }: { dialogs: Dialogs }) {
   const model = useModel();
   const needsYou = model.attention.length;
@@ -33,7 +26,7 @@ export function Dashboard({ dialogs }: { dialogs: Dialogs }) {
   }, [needsYou]);
 
   return (
-    <>
+    <DialogsProvider dialogs={dialogs}>
       <Header
         today={model.today}
         needsYou={needsYou}
@@ -48,6 +41,6 @@ export function Dashboard({ dialogs }: { dialogs: Dialogs }) {
       </main>
       <ActivityLog open={dialogs.log} onClose={dialogs.close} />
       <RefreshOptions feeds={model.feeds} open={dialogs.options} onClose={dialogs.close} />
-    </>
+    </DialogsProvider>
   );
 }
