@@ -10,6 +10,7 @@ import { dayClass, eventsForDay, headline } from "./day.ts";
 import { feed } from "./feed.ts";
 import { parseIcs } from "./ics.ts";
 import { fromInbox } from "./inbox.ts";
+import { calendarModel } from "./model.ts";
 import { calendarPanels } from "./panel.ts";
 import type { CalendarData } from "./types.ts";
 
@@ -149,4 +150,5 @@ export const calendar: Source<CalendarData> = {
   validate,
   attention: () => [],
   panels: calendarPanels,
+  model: calendarModel,
 };

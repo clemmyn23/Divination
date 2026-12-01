@@ -3,18 +3,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { isClaudeFed, timerMinutes, transportOf } from "../core/pipeline/reads.ts";
-import type { AttentionItem, Envelope, Panel, Source, View } from "../core/pipeline/types.ts";
+import type { AttentionItem, Envelope, Panel, View } from "../core/pipeline/types.ts";
 import { hhmm } from "../core/util/time.ts";
 import { isDone, tick } from "./done.ts";
 import { faviconHref } from "./favicon.ts";
 import { esc, link, who } from "./html.ts";
 import { mascotSvg } from "./mascot.ts";
+import type { PageEntry } from "./model.ts";
 import { isOld, staleAccordion } from "./old.ts";
 
-export interface PageEntry {
-  source: Source<any>;
-  envelope: Envelope<any>;
-}
+export type { PageEntry };
 
 const themeDir = fileURLToPath(new URL("./theme/", import.meta.url));
 const clientScript = fileURLToPath(new URL("./client/app.js", import.meta.url));

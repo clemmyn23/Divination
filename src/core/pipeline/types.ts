@@ -55,6 +55,22 @@ export interface Panel {
   html: string;
 }
 
+/**
+ * A panel as data: what a component draws. Everything in it is plain JSON, and every
+ * date and time is already a string in my time zone, so the server and the browser draw
+ * the same thing.
+ */
+export interface PanelModel {
+  id: string;
+  title: string;
+  tint: Tint;
+  /** How much room the panel asks for. A short panel shares a column with another; the default is tall. */
+  size?: "short" | "tall";
+  /** Names the component that draws the body. `empty` and `blank` are drawn by the section itself. */
+  kind: string;
+  body: unknown;
+}
+
 export interface Check {
   name: string;
   ok: boolean;
@@ -105,5 +121,7 @@ export interface Source<TData> {
   validate(data: unknown): string[];
   attention(data: TData, view: View): AttentionItem[];
   panels(data: TData, view: View): Panel[];
+  /** The same panels as data, for the page that draws them with components. */
+  model?(data: TData, view: View): PanelModel[];
   enrichers?: Enricher<TData>[];
 }

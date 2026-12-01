@@ -8,6 +8,7 @@ import { createSlack } from "./client.ts";
 import { collectSlack } from "./collect.ts";
 import { feed } from "./feed.ts";
 import { fromInbox } from "./inbox.ts";
+import { slackModel } from "./model.ts";
 import { appLink, conversationsFromConfig } from "./normalise.ts";
 import { slackPanels, threadDoneKey, threadKey, tsMs } from "./panel.ts";
 import { slackSummary } from "./summary.enricher.ts";
@@ -167,5 +168,6 @@ export const slack: Source<SlackData> = {
       });
   },
   panels: slackPanels,
+  model: slackModel,
   enrichers: [slackSummary],
 };

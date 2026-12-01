@@ -1,10 +1,7 @@
-import type { View } from "../core/pipeline/types.ts";
+import { isDone } from "../core/pipeline/done.ts";
 import { esc } from "./html.ts";
 
-/** True when the line with this key has been ticked off. */
-export function isDone(key: string | undefined, view: View): boolean {
-  return key !== undefined && Object.hasOwn(view.done, key);
-}
+export { isDone };
 
 /** The small button on a line that marks it done, or takes the mark back. */
 export function tick(key: string, done: boolean): string {

@@ -7,6 +7,7 @@ import { createGithub } from "./client.ts";
 import { collectGithub } from "./collect.ts";
 import { checkClone } from "./fix/git.ts";
 import { myDoneKey } from "./mine.panel.ts";
+import { githubModel } from "./model.ts";
 import { CREW, NEEDS_YOU, githubPanels, prDoneKey } from "./panel.ts";
 import { prReview } from "./review.enricher.ts";
 import type { GithubData, MyPull, PullRequest } from "./types.ts";
@@ -204,5 +205,6 @@ export const github: Source<GithubData> = {
     ...(data.mine ?? []).filter((pr) => pr.waits.on === "me").map(myItem),
   ],
   panels: githubPanels,
+  model: githubModel,
   enrichers: [prReview],
 };
