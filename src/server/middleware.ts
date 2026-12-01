@@ -1,15 +1,17 @@
 // What every request passes through before the app sees it. The decisions are in
 // `guard.ts`; this file only wires them into Start.
 
-import { createMiddleware } from "@tanstack/react-start";
+import { createMiddleware, createServerOnlyFn } from "@tanstack/react-start";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 
-import { isLoopbackAddress, isOwnHost, pagePolicy, tokenMatches } from "./guard.ts";
+import { isLoopbackAddress, isOwnHost, isTooLarge, pagePolicy, tokenMatches } from "./guard.ts";
 import { pageToken } from "./runtime.server.ts";
 
-const refused = (error: string) =>
+const TOKEN_HEADER = "x-divination-token";
+
+const refused = (error: string, status = 403) =>
   new Response(JSON.stringify({ error }), {
-    status: 403,
+    status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
@@ -26,13 +28,16 @@ function freshNonce(): string {
  * more than `127.0.0.1`.
  */
 export const ownHostOnly = createMiddleware().server(({ request, next }) => {
-  // The dev server does not always pass the address on. It listens on 127.0.0.1 itself.
-  const from = getRequestIP();
-  if (from !== undefined && !isLoopbackAddress(from)) {
+  // A request whose sender is not known is refused with the rest: both the dev server and
+  // the built one say where a request came from.
+  if (!isLoopbackAddress(getRequestIP())) {
     return refused("not this machine");
   }
   if (!isOwnHost(request.headers.get("host"))) {
     return refused("wrong host");
+  }
+  if (isTooLarge(request.headers.get("content-length"))) {
+    return refused("too much to read", 413);
   }
   return next();
 });
@@ -75,14 +80,18 @@ const tokenInPage = (): string =>
     : (document.querySelector('meta[name="divination-token"]')?.getAttribute("content") ?? "");
 
 /**
- * For every server function that changes something. In the browser it sends the page's
- * token with the call; on the server it says whether that token is this server's. The
- * function itself refuses when it is not: only a page this server drew can act.
+ * For every server function that changes something: in the browser, it sends the page's
+ * token with the call. Each of those functions then checks it with `carriesToken`.
  */
-export const withToken = createMiddleware({ type: "function" })
-  .client(({ next }) => next({ headers: { "x-divination-token": tokenInPage() } }))
-  .server(({ next }) =>
-    next({
-      context: { trusted: tokenMatches(getRequestHeader("x-divination-token"), pageToken()) },
-    }),
-  );
+export const withToken = createMiddleware({ type: "function" }).client(({ next }) =>
+  next({ headers: { [TOKEN_HEADER]: tokenInPage() } }),
+);
+
+/**
+ * True when the request in hand carries this server's token: only a page this server
+ * drew can act. Read from the request itself each time, not from anything a middleware
+ * or a caller said about it. Server-only: the build leaves its body out of the browser.
+ */
+export const carriesToken = createServerOnlyFn((): boolean =>
+  tokenMatches(getRequestHeader(TOKEN_HEADER), pageToken()),
+);

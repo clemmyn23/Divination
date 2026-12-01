@@ -25,6 +25,19 @@ export function isLoopbackAddress(address: string | null | undefined): boolean {
   return typeof address === "string" && LOOPBACK.test(address);
 }
 
+/** The largest request the server reads: a long review is the biggest thing a page sends. */
+export const MAX_REQUEST_BYTES = 250_000;
+
+/**
+ * True when a request says it carries more than the server will read. A request that
+ * does not say how much it carries is not held to this: what it sends is still checked,
+ * field by field, against its schema.
+ */
+export function isTooLarge(contentLength: string | null | undefined): boolean {
+  const bytes = Number(contentLength ?? 0);
+  return !Number.isFinite(bytes) || bytes > MAX_REQUEST_BYTES;
+}
+
 const NONCE = /^[A-Za-z0-9+/=_-]+$/;
 
 /**

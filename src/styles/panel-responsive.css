@@ -1,0 +1,15 @@
+/* Narrower windows: every panel is one grid cell. */
+@media (max-width: 1099px) {
+  .panel,
+  .panel[data-size="short"] {
+    grid-row: auto;
+  }
+}
+
+/* Phones: panels stack, each capped so one long list cannot bury the rest. */
+@media (max-width: 640px) {
+  .panel {
+    max-height: 70vh;
+    margin-bottom: 10px;
+  }
+}

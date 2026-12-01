@@ -34,7 +34,7 @@ export async function tick(
   if (!opts.force && !withinActiveHours(ctx.now(), ctx.config.tick, ctx.config.me.timezone)) {
     // Nothing is collected outside working hours, but the page is still redrawn: its date,
     // its "updated" times and what counts as stale must stay true while it sits open.
-    markChanged(ctx, sources);
+    markChanged(ctx);
     return "outside-hours";
   }
   if (lockIsHeld(ctx)) {
@@ -48,7 +48,7 @@ export async function tick(
   const started = performance.now();
   try {
     const envelopes = await collectAll(sources, ctx);
-    markChanged(ctx, sources);
+    markChanged(ctx);
 
     mkdirSync(ctx.paths.logs, { recursive: true });
     const line = {

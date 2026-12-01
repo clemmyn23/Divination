@@ -22,7 +22,7 @@ export interface Source<TData> {
   feed?(ctx: Context): Promise<unknown>;               // optional: have Claude gather what fromInbox takes
   validate(data: unknown): string[];                   // problems with the data; empty means valid
   attention(data: TData, view: View): AttentionItem[]; // what is waiting on me
-  panels(data: TData, view: View): Panel[];            // the panels to draw
+  model(data: TData, view: View): PanelModel[];        // its panels, as data
   enrichers?: Enricher<TData>[];                       // optional: things Claude can add on request
 }
 ```
@@ -36,8 +36,8 @@ What the rest of the tool does with a source:
 - **collect** calls `collect` (or reads the inbox), runs `validate`, and writes an
   envelope to `out/data/<id>.json`. If collecting fails, the last good data is kept and
   the error is recorded beside it. A source never has to handle "keep the old data".
-- **render** calls `attention` and `panels` with the stored data and draws the page.
-  These two must be pure: no network, no clock other than `view.now`.
+- **The page** calls `attention` and `model` with the stored data, and a component draws
+  each panel. These two must be pure: no network, no clock other than `view.now`.
 
 ## The folder
 
@@ -49,12 +49,15 @@ src/sources/calendar/
   day.ts
   inbox.ts        fromInbox: the hand-fed route
   terrain.ts      drawing helpers
-  panel.ts        panels()
+  model.ts        model(): the panel as data, and the type of its body
   index.ts        the Source object: doctor, collect, validate, attention
   __test__/       a test file for each file above; a long one is split by feature
                   (ics.dates.test.ts), with shared set-up in ics.harness.ts
 test/fixtures/calendar/
   sample.ics      invented data in the service's real shape
+src/components/panels/calendar/
+  CalendarPanel.tsx   the component that draws the panel's body
+  __test__/           its tests, as *.test.tsx: these run in a browser
 ```
 
 Split by what a file is responsible for, not by layer. Keep `index.ts` thin: it wires the
@@ -62,7 +65,7 @@ pieces together.
 
 ## Steps
 
-1. **Types first.** Write `types.ts`: the shape `collect` returns and `panels` reads. Keep
+1. **Types first.** Write `types.ts`: the shape `collect` returns and `model` reads. Keep
    it small. It is stored as JSON, so no classes, dates as epoch milliseconds.
 
 2. **Fixtures.** Put invented data, in the shape the real service returns, under
@@ -83,34 +86,51 @@ pieces together.
    lozenges (see `attention` in `src/sources/github/index.ts`).
    A source with nothing to ask returns `[]`, as the calendar does.
 
-6. **Panels.** Return `Panel`s whose `html` is already escaped: run every piece of text
-   that came from outside through `esc`, and every link through `link`, both from
-   `src/render/html.ts`. Use the classes listed at the top of
-   `src/render/theme/panels.css`; keep a line to a title and one meta line. Set
+6. **The model.** In `model.ts`, return each panel as data: an id, a title, a tint, a
+   `kind`, and a `body`. Do all the deciding here: what is grouped with what, in what
+   order, what is done or old, which button a line gets. Format every date and time here
+   too, in `view.config.me.timezone`, so the body carries only strings and numbers; a
+   component must never work out a time, or the server and the browser can disagree.
+   Check what came from outside (a count is a number, a state is one of the known ones)
+   and carry text as it is. Export the body's type, add the kind to `PanelBodies` in
+   `src/sources/models.ts`, and build the panel with `panel(kind, head, body)`. Set
    `size: "short"` for a panel that can share a column.
 
-7. **Doctor.** Return `Check`s in the order a person would fix them, each with a `fix`
+7. **The component.** In `src/components/panels/<id>/`, write a component that takes
+   `{ body }` and draws it, and add it to `PANELS` in `src/components/panels/registry.tsx`
+   (it does not compile until you do). Draw text as text: never `dangerouslySetInnerHTML`.
+   Use `Link` for anything linked, and the parts in `src/components/parts/` for folds,
+   ticks and lozenges. Use the classes listed at the top of `src/styles/panel.css`; keep
+   a line to a title and one meta line.
+
+8. **Doctor.** Return `Check`s in the order a person would fix them, each with a `fix`
    when it fails. Stop at the first check the rest depend on.
 
-8. **Register.** Add the source to the list in `src/sources/index.ts`, add its config
+9. **Register.** Add the source to the list in `src/sources/index.ts`, add its config
    block to `config/defaults.yaml` and to `Config` in `src/core/config/types.ts`, and add its id
    to `sources` in config.
 
-9. **Sample page.** Add an entry to `test/fixtures/page/entries.ts` so
-   `pnpm divination render --fixtures` shows the new panel with invented data.
-   Look at it in both themes and in a narrow window.
+10. **Sample page.** Add an entry to `test/fixtures/page/entries.ts` so
+    `pnpm dev` shows the new panel with invented data.
+    Look at it in both themes and in a narrow window.
 
 Write each test before the code it tests, and watch it fail first.
 
 ## Marking lines done
 
-Give each line a key that names it *in its current state*, and use the helpers in
-`src/render/done.ts`:
+Give each line a key that names it *in its current state*. The model says whether the
+line is done, and sets the done lines apart; the component draws the tick and the fold:
 
 ```ts
-const key = `pr:${pr.key}@${pr.headSha}`;          // a new commit changes the key
-tick(key, isDone(key, view));                      // the button on the line
-doneAccordion(done.length, listOfDoneLines);       // the fold at the bottom of the panel
+// model.ts
+const doneKey = `pr:${pr.key}@${pr.headSha}`;      // a new commit changes the key
+const row = { ...rest, doneKey, done: isDone(doneKey, view) };   // isDone: src/core/pipeline/done.ts
+```
+
+```tsx
+// the component
+<Tick doneKey={row.doneKey} done={row.done} />     {/* the button on the line */}
+<DoneAccordion count={body.done.length}>…</DoneAccordion>   {/* the fold at the bottom */}
 ```
 
 Because the key includes the state, a ticked line comes back by itself when something
@@ -176,7 +196,7 @@ See `src/sources/github/review.enricher.ts` and `src/sources/slack/summary.enric
 
 ## Before you call it done
 
-- `pnpm test` and `pnpm typecheck` pass.
+- `pnpm test`, `pnpm test:e2e`, `pnpm lint` and `pnpm typecheck` pass.
 - `pnpm divination doctor` says something useful for your source when it is not
   set up, and passes when it is.
 - The panel has been checked against the real service, not only the fixtures. Real data

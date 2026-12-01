@@ -6,9 +6,8 @@ import { claudeCheck } from "../../enrich/claude.ts";
 import { createGithub } from "./client.ts";
 import { collectGithub } from "./collect.ts";
 import { checkClone } from "./fix/git.ts";
-import { myDoneKey } from "./mine.panel.ts";
-import { githubModel } from "./model.ts";
-import { CREW, NEEDS_YOU, githubPanels, prDoneKey } from "./panel.ts";
+import { myDoneKey } from "./mine.model.ts";
+import { CREW, NEEDS_YOU, githubModel, prDoneKey } from "./model.ts";
 import { prReview } from "./review.enricher.ts";
 import type { GithubData, MyPull, PullRequest } from "./types.ts";
 
@@ -231,7 +230,6 @@ export const github: Source<GithubData> = {
     ...data.prs.filter((pr) => NEEDS_YOU.includes(pr.rank.bucket)).map(reviewItem),
     ...(data.mine ?? []).filter((pr) => pr.waits.on === "me").map(myItem),
   ],
-  panels: githubPanels,
   model: githubModel,
   enrichers: [prReview],
 };

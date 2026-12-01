@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { Enricher } from "../../core/pipeline/types.ts";
 import { hashOf } from "../../core/platform/cache.ts";
 import { runClaude } from "../../enrich/claude.ts";
-import { NEEDS_YOU, reviewKey } from "./panel.ts";
+import { NEEDS_YOU, reviewKey } from "./model.ts";
 import type { GithubData } from "./types.ts";
 
 const promptFile = fileURLToPath(new URL("../../../prompts/pr-review.md", import.meta.url));

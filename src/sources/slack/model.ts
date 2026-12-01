@@ -1,10 +1,28 @@
 import { isDone } from "../../core/pipeline/done.ts";
 import type { PanelModel, View } from "../../core/pipeline/types.ts";
+import { startOfDay } from "../../core/util/time.ts";
 import { panel } from "../models.ts";
 import { emojify } from "./emoji.ts";
 import { appLink } from "./normalise.ts";
-import { alertDoneKey, isShown, threadDoneKey, threadKey, tsMs } from "./panel.ts";
 import type { AlertCount, SlackConversation, SlackData, SlackThread } from "./types.ts";
+
+/** The cache key, attention key and summary key of a thread. */
+export const threadKey = (t: SlackThread) => `${t.channelId}:${t.ts}`;
+
+/** The key that marks a thread done. It includes the latest reply, so a new reply brings the thread back. */
+export const threadDoneKey = (t: SlackThread) => `slack:${t.channelId}:${t.ts}@${t.latestTs}`;
+
+/** The key that marks an alert row done. It includes the newest alert, so a repeat brings the row back. */
+export const alertDoneKey = (channelId: string, row: AlertCount) =>
+  `alert:${channelId}:${row.title}@${row.latestTs}`;
+
+/** A Slack timestamp (`seconds.micros`) in epoch milliseconds. */
+export const tsMs = (ts: string) => Number(ts.split(".")[0]) * 1000;
+
+/** A thread is on the page when something happened in it today, or it is waiting on me. */
+export function isShown(thread: SlackThread, now: number, tz: string): boolean {
+  return thread.needsYou !== undefined || tsMs(thread.latestTs) >= startOfDay(now, tz);
+}
 
 /** One thread: a title and one meta line. */
 export interface ThreadRow {

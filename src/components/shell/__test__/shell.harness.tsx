@@ -1,5 +1,5 @@
+import type { SectionModel } from "../../../core/pipeline/model.ts";
 import type { AttentionItem, PanelModel } from "../../../core/pipeline/types.ts";
-import type { SectionModel } from "../../../render/model.ts";
 import type { Dialogs } from "../Dashboard.tsx";
 
 /** No dialog open, and a record of what was asked to open. */

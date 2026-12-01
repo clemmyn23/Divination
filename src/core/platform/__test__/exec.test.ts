@@ -95,3 +95,35 @@ test("a program started after the stop was asked for does not run", async () => 
   const res = await realExec(node, ["-e", "process.stdout.write('ran')"], { signal: stop.signal });
   assert.deepEqual([res.code, res.stdout], [130, ""]);
 });
+
+const posix = process.platform !== "win32";
+
+test(
+  "a program runs in a process group of its own, so a Ctrl-C in the terminal does not reach it",
+  { skip: !posix },
+  async () => {
+    const group = (pid: string) => realExec("ps", ["-o", "pgid=", "-p", pid]);
+    const mine = (await group(String(process.pid))).stdout.trim();
+    const its = await realExec("sh", ["-c", "ps -o pgid= -p $$"]);
+    assert.equal(its.code, 0);
+    assert.match(its.stdout.trim(), /^\d+$/);
+    assert.notEqual(its.stdout.trim(), mine);
+  },
+);
+
+test("stopping a program stops whatever it started too", { skip: !posix }, async () => {
+  const stop = new AbortController();
+  let started = "";
+  const running = realExec("sh", ["-c", "sleep 30 & echo $!; wait"], {
+    signal: stop.signal,
+    onStdout: (chunk) => {
+      started += chunk;
+      stop.abort(); // the moment it says what it started
+    },
+  });
+  assert.equal((await running).code, 130);
+  const pid = Number(started.trim());
+  assert.ok(pid > 0);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.throws(() => process.kill(pid, 0), /ESRCH/); // no such process: it went with its parent
+});

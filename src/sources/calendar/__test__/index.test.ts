@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { NOW, contextWith, fakeExec, fakeHttp, view } from "../../../../test/helpers.ts";
+import { contextWith, fakeExec, fakeHttp, view } from "../../../../test/helpers.ts";
 import { collectSource } from "../../../core/pipeline/collect.ts";
 import { HttpError } from "../../../core/platform/http.ts";
 import type { Secrets } from "../../../core/platform/types.ts";
@@ -166,76 +166,6 @@ test("doctor reports whether an address is stored and whether it answers, withou
   );
   assert.equal(bad[1].ok, false);
   assert.ok(!/sekrit/.test(JSON.stringify([missing, good, bad])));
-});
-
-test("the panel shows the headline, the day's shape and the timed events", () => {
-  const [panel, ...rest] = calendar.panels(
-    data({
-      events: [
-        mins(570, 15, { title: "Standup", weight: 1 }),
-        mins(660, 90, { title: "Planning <b>", optional: true, weight: 3 }),
-      ],
-      dayClass: "normal",
-      headline: "One meeting today, Clem, at 09:30.",
-    }),
-    view,
-  );
-  assert.equal(rest.length, 0);
-  assert.equal(panel.id, "today");
-  assert.equal(panel.title, "Today");
-  assert.equal(panel.tint, "butter");
-  assert.equal(panel.size, "short");
-  assert.ok(panel.html.includes('<p class="headline">One meeting today, Clem, at 09:30.</p>'));
-  assert.match(
-    panel.html,
-    /<svg class="terrain" viewBox="0 0 840 170"[^>]*>\s*<path d="M0,150 [^"]+840,150" \/>/,
-  );
-  assert.ok(panel.html.includes('<li><span class="time">09:30–09:45</span> Standup</li>'));
-  assert.ok(
-    panel.html.includes(
-      '<li class="optional"><span class="time">11:00–12:30</span> Planning &lt;b&gt; <span class="tag">optional</span></li>',
-    ),
-  );
-  assert.ok(!panel.html.includes("All day"));
-  assert.ok(!panel.html.includes("Not understood"));
-});
-
-test("all-day events sit on one line above the list, and unread rules are named below it", () => {
-  const [panel] = calendar.panels(
-    data({
-      events: [
-        mins(0, 1440, { title: "Release freeze", allDay: true, weight: 1 }),
-        mins(0, 1440, { title: "Ana & Kit away", allDay: true, weight: 1 }),
-        mins(600, 30, { title: "Sync" }),
-      ],
-      unsupported: ["Month end", "Board <prep>"],
-    }),
-    view,
-  );
-  const html = panel.html;
-  assert.ok(html.includes('<p class="all-day">All day: Release freeze, Ana &amp; Kit away</p>'));
-  assert.ok(html.includes('<p class="quiet">Not understood: Month end, Board &lt;prep&gt;</p>'));
-  assert.ok(html.indexOf("All day") < html.indexOf('<ul class="events">'));
-  assert.ok(html.indexOf('<ul class="events">') < html.indexOf("Not understood"));
-  assert.equal(html.match(/<li/g)!.length, 1);
-});
-
-test("a day with no timed events says so instead of showing an empty list", () => {
-  const [panel] = calendar.panels(data(), view);
-  assert.ok(panel.html.includes('<p class="quiet">No meetings today.</p>'));
-  assert.ok(!panel.html.includes('<ul class="events">'));
-  assert.ok(panel.html.includes('d="M0,150 L840,150"'));
-});
-
-test("events from another day are labelled as such", () => {
-  const [today] = calendar.panels(data(), view);
-  assert.ok(!today.html.includes("not been read"));
-  const [stale] = calendar.panels(data({ date: "2026-11-24" }), { ...view, now: NOW });
-  assert.ok(
-    stale.html.includes(
-      '<p class="quiet">These are for 2026-11-24; today has not been read yet.</p>',
-    ),
-  );
 });
 
 test("fed by hand, doctor also checks the Claude CLI when Refresh now is set to use it, and only then", async () => {

@@ -14,6 +14,7 @@ test("fixtures mode draws the sample page and stays paused", () => {
     ["calendar", "review-queue", "my-prs", "slack-threads", "slack-alerts"],
   );
   const status = runtime.status();
+  assert.deepEqual(view.drawnFrom, { changedAt: status.changedAt, startedAt: status.startedAt });
   assert.deepEqual(
     [status.live, status.nextTickAt, status.job, status.fix],
     [false, null, null, null],

@@ -1,0 +1,66 @@
+/* The mascot: a small, soft crystal ball. */
+
+.mascot {
+  display: block;
+  flex: none;
+  width: 42px;
+  height: 46px;
+}
+
+.mascot .ball {
+  fill: var(--ball);
+  stroke: var(--ball-edge);
+  stroke-width: 2.5;
+}
+
+.mascot .glow {
+  fill: #ffffff;
+  fill-opacity: 0.28;
+}
+
+.mascot .shine {
+  fill: none;
+  stroke: #ffffff;
+  stroke-opacity: 0.85;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.mascot .stand,
+.mascot .stand-top {
+  fill: var(--stand);
+}
+
+.mascot .cheek {
+  fill: var(--accent);
+  fill-opacity: 0.4;
+}
+
+.mascot .eye {
+  fill: var(--face);
+}
+
+.mascot .lid,
+.mascot .mouth,
+.mascot .brow {
+  fill: none;
+  stroke: var(--face);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mascot .star {
+  fill: var(--accent);
+}
+
+.mascot .drop {
+  fill: #8fd0ff;
+}
+
+.mascot .zzz {
+  font-family: var(--font);
+  font-size: 15px;
+  font-weight: 800;
+  fill: var(--ink-soft);
+}

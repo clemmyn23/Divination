@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 
-import type { SectionModel } from "../../render/model.ts";
+import type { SectionModel } from "../../core/pipeline/model.ts";
 import type { PanelKind } from "../../sources/models.ts";
 import { PANELS } from "../panels/registry.tsx";
 import { PanelProvider } from "../parts/PanelContext.tsx";

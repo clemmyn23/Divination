@@ -8,6 +8,7 @@ import { collectSource } from "../../../core/pipeline/collect.ts";
 import { writeJson } from "../../../core/platform/store.ts";
 import { fromInbox } from "../inbox.ts";
 import { calendar } from "../index.ts";
+import type { CalendarBody } from "../model.ts";
 
 const ctx = () =>
   contextWith({ me: { name: "Clem", email: "me@example.com" }, calendar: { transport: "inbox" } });
@@ -215,18 +216,15 @@ test("with the inbox transport, collect reads the dropped file and draws it", as
   );
   const envelope = await collectSource(calendar, c);
   assert.equal(envelope.ok, true);
-  const [panel] = calendar.panels(envelope.data as never, { ...view, config: c.config });
+  const [panel] = calendar.model(envelope.data as never, { ...view, config: c.config });
+  assert.deepEqual((panel.body as unknown as CalendarBody).events, [
+    { time: "09:30–09:45", title: "Standup <b>", kind: "plain" },
+    { time: "10:00–12:00", title: "Focus", kind: "block", tag: "focus" },
+  ]);
   assert.ok(
-    panel.html.includes('<li><span class="time">09:30–09:45</span> Standup &lt;b&gt;</li>'),
-  );
-  assert.ok(
-    panel.html.includes(
-      '<li class="block"><span class="time">10:00–12:00</span> Focus <span class="tag">focus</span></li>',
+    ["One meeting today, Clem, at 09:30.", "The day is yours, Clem."].includes(
+      (panel.body as unknown as CalendarBody).headline,
     ),
-  );
-  assert.ok(
-    panel.html.includes("One meeting today, Clem, at 09:30.") ||
-      panel.html.includes("The day is yours, Clem."),
   );
 });
 
@@ -275,9 +273,10 @@ test("a timed entry that runs for a day or more (a week-long roster) is treated 
       ["Standup", false, false, 1],
     ],
   );
-  const [panel] = calendar.panels(data, { ...view, config: ctx().config });
-  assert.ok(panel.html.includes('<p class="all-day">All day: Chris on roster</p>'));
-  assert.equal(panel.html.match(/<li/g)!.length, 1);
+  const [panel] = calendar.model(data, { ...view, config: ctx().config });
+  const body = panel.body as unknown as CalendarBody;
+  assert.deepEqual(body.allDay, ["Chris on roster"]);
+  assert.equal(body.events.length, 1);
 });
 
 test("doctor names a dropped calendar file that is not valid JSON, and leaves it", async () => {

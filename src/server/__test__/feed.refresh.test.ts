@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { fakeSource } from "../../../test/helpers.ts";
+import { changedAt } from "../../core/pipeline/changed.ts";
+import { pageModelFor } from "../../core/pipeline/model.ts";
 import { readEnvelope } from "../../core/pipeline/sources.ts";
 import { readJson, writeJson } from "../../core/platform/store.ts";
 import { createFeeder } from "../feed.ts";
@@ -33,7 +34,8 @@ test("what Claude read is checked, written to the inbox, collected and drawn", a
   const envelope = readEnvelope(source, ctx);
   assert.equal(envelope.ok, true);
   assert.deepEqual(envelope.data, { doubled: 2 });
-  assert.ok(readFileSync(ctx.paths.site, "utf8").includes("doubled 2"));
+  assert.deepEqual(pageModelFor(ctx, [source]).sections[0].panel.body, { doubled: 2 });
+  assert.ok(changedAt(ctx) > 0); // an open page is told to look again
 
   assert.deepEqual(logged[0], ["feed-start", { source: "fake" }]);
   const [event, end] = logged[1];
@@ -53,7 +55,7 @@ test("an answer in the wrong shape is reported and leaves the last good inbox fi
   assert.deepEqual(readJson(ctx.paths.inbox("fake"), null), { n: 7 });
   assert.deepEqual(logged.at(-1)![1].error, "fake inbox: n must be a number");
   assert.equal(logged.at(-1)![1].ok, false);
-  assert.equal(existsSync(ctx.paths.site), false); // nothing changed, so nothing was redrawn
+  assert.equal(changedAt(ctx), 0); // nothing changed, so no page is told to look again
 });
 
 test("a read that fails is reported by its source's title and does not stop the next one", async () => {

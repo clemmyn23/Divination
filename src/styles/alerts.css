@@ -1,0 +1,39 @@
+/* Alerts. */
+
+.alert-rows > li {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 2px 0;
+}
+
+.alert-rows .times {
+  flex: none;
+  min-width: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.alert-rows .state {
+  flex: none;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.state-firing .state {
+  color: var(--accent-ink);
+  background: var(--bad);
+}
+
+.state-resolved .state {
+  color: var(--good);
+  border: 1.5px solid var(--good);
+}
+
+.state-info .state {
+  color: var(--ink-soft);
+  border: 1.5px solid var(--line);
+}

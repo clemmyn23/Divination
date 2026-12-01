@@ -3,7 +3,6 @@ import { isOld } from "../../core/pipeline/old.ts";
 import type { PanelModel, View } from "../../core/pipeline/types.ts";
 import { panel } from "../models.ts";
 import { tried } from "./fix/rules.ts";
-import { myDoneKey, openFixable } from "./mine.panel.ts";
 import { ciOf, count } from "./model.ts";
 import type { Ci, GithubData, MyPull, ReviewState, Waits } from "./types.ts";
 
@@ -61,6 +60,25 @@ const SHOWN_ELSEWHERE = new Set(["CI failing", "CI running", "changes requested"
 
 // The groups whose PRs are mine to act on. Fix all works through these, in this order.
 const MINE_TO_FIX: Waits["on"][] = ["me", "fix"];
+
+/**
+ * The key that marks one of my PRs done. It includes the head commit and what the PR is
+ * waiting on, so a new commit, a new comment or a CI failure brings the PR back.
+ */
+export const myDoneKey = (pr: MyPull) =>
+  `mine:${pr.key}@${pr.headSha}:${pr.waits.reasons.join(",")}`;
+
+/**
+ * The PRs that Fix all covers, in the panel's order: fixable ones in the open groups. A PR
+ * folded away as old, or ticked off, is left out; it keeps its own Fix button, so fixing a
+ * long-quiet PR is always a deliberate press.
+ */
+export function openFixable(mine: MyPull[], view: View): MyPull[] {
+  const open = mine.filter(
+    (pr) => pr.fix?.can && !isDone(myDoneKey(pr), view) && !isOld(pr.updatedAt, view),
+  );
+  return MINE_TO_FIX.flatMap((on) => open.filter((pr) => pr.waits.on === on));
+}
 
 /** A time today as `10:42`, an earlier day as `23 Nov`, in my time zone. */
 function when(at: number, view: View): string {

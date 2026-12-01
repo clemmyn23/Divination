@@ -1,0 +1,37 @@
+/* The needs-you panel. */
+
+.attention {
+  counter-reset: need;
+}
+
+.attention > li {
+  counter-increment: need;
+  position: relative;
+  padding: 3px 0 3px 20px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.attention > li:last-child {
+  border-bottom: 0;
+}
+
+.attention > li::before {
+  content: counter(need);
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 15px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--accent);
+}
+
+.attention a {
+  font-weight: 700;
+}
+
+.reason {
+  display: block;
+  font-size: 11px;
+  color: var(--ink-soft);
+}

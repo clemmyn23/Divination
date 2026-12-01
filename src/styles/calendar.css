@@ -1,0 +1,48 @@
+/* Calendar. */
+
+.headline {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.terrain {
+  display: block;
+  width: 100%;
+  height: 54px;
+  margin: 0 0 2px;
+}
+
+.terrain path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.events > li {
+  display: flex;
+  gap: 8px;
+  padding: 1px 0;
+}
+
+.events .time {
+  flex: none;
+  width: 78px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.events .optional,
+.events .block {
+  color: var(--ink-soft);
+}
+
+.all-day {
+  margin: 0 0 2px;
+  font-size: 11.5px;
+  color: var(--ink-soft);
+}

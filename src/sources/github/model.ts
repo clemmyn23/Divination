@@ -6,9 +6,20 @@ import { asRecord } from "../../core/util/guards.ts";
 import { when } from "../../core/util/time.ts";
 import { panel } from "../models.ts";
 import { myPrsModel } from "./mine.model.ts";
-import { NEEDS_YOU, prDoneKey, reviewKey } from "./panel.ts";
 import { postedKey } from "./review/post.ts";
 import type { Bucket, Ci, GithubData, PullRequest } from "./types.ts";
+
+/** The lozenge on a PR raised by a member of the review crew: such a PR may bypass the crew's review. */
+export const CREW = "raised by crew member";
+
+/** The buckets that count as waiting on me. */
+export const NEEDS_YOU: Bucket[] = ["review_now", "quick_win", "flagged"];
+
+/** The key that marks a PR done. It includes the head commit, so new commits bring the PR back. */
+export const prDoneKey = (pr: PullRequest) => `pr:${pr.key}@${pr.headSha}`;
+
+/** Names a PR's drafted review: the PR at its head commit. A new commit needs a new draft. */
+export const reviewKey = (pr: PullRequest): string => `${pr.key}@${pr.headSha}`;
 
 /** One note of a drafted review. */
 export interface FindingModel {

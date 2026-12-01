@@ -39,8 +39,8 @@ export function fed(over: Partial<Source<any>> = {}) {
       }
       return { doubled: n * 2 };
     },
-    panels: (data: { doubled: number }) => [
-      { id: "fake", title: "Fake", tint: "mint", html: `<p>doubled ${data.doubled}</p>` },
+    model: (data: { doubled: number }) => [
+      { id: "fake", title: "Fake", tint: "mint", kind: "fake", body: { doubled: data.doubled } },
     ],
     ...over,
   });

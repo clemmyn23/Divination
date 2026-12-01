@@ -1,69 +1,47 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
-import { get } from "node:http";
+import { join } from "node:path";
 import { test } from "node:test";
 
-import { contextWith, fakeSource, fakeTimers } from "../../../../test/helpers.ts";
-import { startServer } from "../serve.ts";
+import { captureLog, contextWith } from "../../../../test/helpers.ts";
+import { builtServer, serveCommand, serverEnv } from "../serve.ts";
 
-test("starting the server redraws the page with the current code, then listens on loopback", async () => {
-  const ctx = contextWith({ sources: ["fake"], server: { port: 48977 } });
-  const source = fakeSource({ title: "Fresh panel" });
-  assert.equal(existsSync(ctx.paths.site), false);
-
-  const server = await startServer(ctx, [source], fakeTimers());
+test("with nothing built, serve says what to run and stops", async () => {
+  const ctx = contextWith();
+  const log = captureLog();
   try {
-    assert.ok(readFileSync(ctx.paths.site, "utf8").includes("Fresh panel"));
-    const res = await fetch("http://127.0.0.1:48977/api/status");
-    assert.equal(res.status, 200);
-    assert.equal(((await res.json()) as { startedAt: number }).startedAt, ctx.now());
+    assert.equal(await serveCommand(() => ctx).run([]), 1);
   } finally {
-    server.close();
+    log.restore();
   }
+  assert.deepEqual(log.lines, ["the app is not built: run pnpm build"]);
 });
 
-test("a taken port is an error that names the port", async () => {
-  const ctx = contextWith({ sources: ["fake"], server: { port: 48978 } });
-  const first = await startServer(ctx, [fakeSource()], fakeTimers());
-  try {
-    await assert.rejects(startServer(ctx, [fakeSource()], fakeTimers()), /48978/);
-  } finally {
-    first.close();
-  }
+test("the built server is the one pnpm build leaves under the repo", () => {
+  assert.equal(builtServer("/repo"), join("/repo", ".output", "server", "index.mjs"));
 });
 
-test("the activity stream stays open over HTTP and delivers lines as they are logged", async () => {
-  const ctx = contextWith({ sources: ["fake"], server: { port: 48979 } });
-  const server = await startServer(ctx, [fakeSource()], fakeTimers());
-  const chunks: string[] = [];
-  let ended = false;
-  const waitFor = async (text: string) => {
-    for (let i = 0; i < 200 && !chunks.join("").includes(text); i++) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
+test("the built server is started on this machine only, on the configured port, whatever the environment held", () => {
+  const ctx = contextWith({ server: { port: 48977 } });
+  const before = { HOST: process.env.HOST, NITRO_HOST: process.env.NITRO_HOST };
+  process.env.HOST = "0.0.0.0";
+  process.env.NITRO_HOST = "0.0.0.0";
+  try {
+    const env = serverEnv(ctx);
+    assert.deepEqual(
+      [env.HOST, env.NITRO_HOST, env.PORT, env.NITRO_PORT],
+      ["127.0.0.1", "127.0.0.1", "48977", "48977"],
+    );
+    assert.equal(env.DIVINATION_ROOT, ctx.root);
+    // Set over what was there, not merged with it.
+    assert.deepEqual({ ...process.env, ...env }.HOST, "127.0.0.1");
+  } finally {
+    process.env.HOST = before.HOST;
+    process.env.NITRO_HOST = before.NITRO_HOST;
+    if (before.HOST === undefined) {
+      delete process.env.HOST;
     }
-    assert.ok(chunks.join("").includes(text), `never saw: ${text}`);
-  };
-  const request = get("http://127.0.0.1:48979/api/activity/stream", (res) => {
-    assert.equal(res.headers["content-type"], "text/event-stream; charset=utf-8");
-    res.setEncoding("utf8");
-    res.on("data", (chunk: string) => chunks.push(chunk));
-    res.on("end", () => {
-      ended = true;
-    });
-  });
-  try {
-    // The server's own page redraw happened before anyone was listening, so start something now.
-    const page = await (await fetch("http://127.0.0.1:48979/")).text();
-    const token = /name="divination-token" content="([^"]+)"/.exec(page)![1];
-    await fetch("http://127.0.0.1:48979/api/tick", {
-      method: "POST",
-      headers: { "x-divination-token": token },
-    });
-    await waitFor("Refresh started (Refresh now)");
-    await waitFor("Refresh finished in ");
-    assert.equal(ended, false); // still open, waiting for whatever happens next
-  } finally {
-    request.destroy();
-    server.close();
+    if (before.NITRO_HOST === undefined) {
+      delete process.env.NITRO_HOST;
+    }
   }
 });

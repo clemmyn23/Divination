@@ -1,5 +1,19 @@
-/* The page's styles. Until the old page is retired these are its three files, in the
-   order it inlines them, so the two pages cannot drift apart. */
-@import "../render/theme/base.css";
-@import "../render/theme/panels.css";
-@import "../render/theme/tokens.css";
+/* The page's styles, one file per feature. The order is the order of the cascade:
+   a later file wins over an earlier one, so do not sort these. */
+@import "./page.css";
+@import "./header.css";
+@import "./controls.css";
+@import "./activity.css";
+@import "./refresh-options.css";
+@import "./mascot.css";
+@import "./layout.css";
+@import "./panel.css";
+@import "./items.css";
+@import "./needs-you.css";
+@import "./accordions.css";
+@import "./alerts.css";
+@import "./calendar.css";
+@import "./github.css";
+@import "./review-dialog.css";
+@import "./panel-responsive.css";
+@import "./tokens.css";

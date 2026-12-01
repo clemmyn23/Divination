@@ -1,0 +1,75 @@
+/* Old things are folded away at the bottom of a panel until asked for. */
+
+.stale {
+  margin-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+
+.stale > summary {
+  padding: 5px 0 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.stale > summary:hover {
+  color: var(--accent);
+}
+
+.stale[open] > summary {
+  margin-bottom: 2px;
+}
+
+.stale > .items,
+.stale > .attention {
+  opacity: 0.75;
+}
+
+/* Ticking a line off. The tick sits at the right of its line; done lines fold away, struck through. */
+
+.items > li,
+.attention > li {
+  padding-right: 26px;
+}
+
+.panel-body .tick {
+  position: absolute;
+  top: 4px;
+  right: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-size: 10px;
+  line-height: 1;
+  color: transparent;
+  background: transparent;
+}
+
+.panel-body .tick:hover:not(:disabled) {
+  color: var(--good);
+  border-color: var(--good);
+}
+
+.panel-body .tick[data-state="done"] {
+  color: var(--card);
+  border-color: var(--good);
+  background: var(--good);
+}
+
+.alert-rows .tick {
+  position: static;
+  flex: none;
+  margin-left: 2px;
+}
+
+.done > .alert-rows {
+  opacity: 0.75;
+}
+
+.panel-body .done a {
+  text-decoration: line-through;
+}

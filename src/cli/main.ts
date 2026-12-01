@@ -8,7 +8,6 @@ import { collectCommand } from "./commands/collect.ts";
 import { doctorCommand } from "./commands/doctor.ts";
 import { enrichCommand } from "./commands/enrich.ts";
 import { fixCommand } from "./commands/fix.ts";
-import { renderCommand } from "./commands/render.ts";
 import { scheduleCommand } from "./commands/schedule.ts";
 import { secretCommand } from "./commands/secret.ts";
 import { serveCommand } from "./commands/serve.ts";
@@ -27,10 +26,9 @@ let context: Context | undefined;
 const getCtx = () => (context ??= createContext(root));
 
 export const commands: Record<string, Command> = {
-  serve: serveCommand(getCtx, sources),
+  serve: serveCommand(getCtx),
   doctor: doctorCommand(getCtx, sources),
   collect: collectCommand(getCtx, sources),
-  render: renderCommand(getCtx, sources),
   tick: tickCommand(getCtx, sources),
   enrich: enrichCommand(getCtx, sources),
   fix: fixCommand(getCtx, sources),

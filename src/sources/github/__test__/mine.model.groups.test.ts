@@ -2,12 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { NOW, view } from "../../../../test/helpers.ts";
-import { myPrsModel } from "../mine.model.ts";
+import { myDoneKey, myPrsModel } from "../mine.model.ts";
 import type { MyPrsBody } from "../mine.model.ts";
-import { myDoneKey } from "../mine.panel.ts";
 import { githubModel } from "../model.ts";
 import type { GithubData, MyPull } from "../types.ts";
-import { BROKEN, DATA, DAY, DRAFT, READY, mine } from "./mine.panel.harness.ts";
+import { BROKEN, DATA, DAY, DRAFT, READY, mine } from "./mine.model.harness.ts";
 
 const body = (data: GithubData = DATA, v = view) =>
   myPrsModel(data, v).body as unknown as MyPrsBody;
@@ -114,6 +113,10 @@ test("a PR with nothing new for longer than the limit folds into the stale list"
 });
 
 test("a PR can be ticked off, and comes back when its commit or what it waits on changes", () => {
+  assert.equal(
+    myDoneKey(BROKEN),
+    "mine:o/r#8@sha8:CI failing,merge conflicts,2 comments to answer",
+  );
   const done = { ...view, done: { [myDoneKey(BROKEN)]: NOW } };
   const b = body(DATA, done);
   assert.ok(!b.groups.some((g) => g.on === "fix"));

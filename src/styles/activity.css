@@ -1,0 +1,91 @@
+/* The cog beside Refresh now: a quiet round button that opens the refresh options. */
+#refresh-options-open {
+  padding: 4px 7px;
+  border-color: transparent;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--ink-soft);
+  background: transparent;
+}
+
+#refresh-options-open:hover {
+  color: var(--accent);
+}
+
+#controls {
+  position: relative;
+}
+
+#activity-pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  padding: 8px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font:
+    12px/1.6 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  white-space: pre;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+#live-status:hover + #activity-pop:not(:empty),
+#live-status:focus-visible + #activity-pop:not(:empty) {
+  display: block;
+}
+
+#activity-log {
+  width: min(900px, 92vw);
+  max-height: 82vh;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+#activity-log::backdrop {
+  background: rgba(20, 14, 34, 0.55);
+}
+
+#activity-log h2 {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  background: var(--lilac);
+}
+
+/* Whether the log is being followed live. */
+#activity-live {
+  margin-left: 8px;
+  font-weight: 500;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+#activity-lines {
+  margin: 0;
+  padding: 10px 14px;
+  max-height: 62vh;
+  overflow: auto;
+  font:
+    12px/1.55 ui-monospace,
+    "SF Mono",
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#activity-close {
+  display: block;
+  margin: 8px 14px 12px auto;
+}

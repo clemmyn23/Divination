@@ -34,9 +34,9 @@ test("with the inbox transport, collect and doctor work from the dropped file", 
 
   const envelope = await collectSource(slack, c);
   assert.equal(envelope.ok, true);
-  const panels = slack.panels(envelope.data as never, { ...view, config: c.config });
-  assert.ok(panels[0].html.includes("Can you &lt;look&gt;?"));
-  assert.ok(panels[1].html.includes("Triggered: A"));
+  const panels = slack.model(envelope.data as never, { ...view, config: c.config });
+  assert.ok(JSON.stringify(panels[0].body).includes("Can you <look>?"));
+  assert.ok(JSON.stringify(panels[1].body).includes("Triggered: A"));
   assert.equal(slack.attention(envelope.data as never, { ...view, config: c.config }).length, 1);
 });
 

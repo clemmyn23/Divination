@@ -4,11 +4,11 @@
 
 import { type ReactNode, createContext, use } from "react";
 
-import type { PageModel } from "../render/model.ts";
-import type { Answer as Taken, PostAnswer as Posted, Status } from "../server/runtime.ts";
+import type { PageModel } from "../core/pipeline/model.ts";
+import type { PageView, Answer as Taken, PostAnswer as Posted, Status } from "../server/runtime.ts";
 import type { ReviewInput } from "../server/schemas.ts";
 
-export type { PageModel, Status };
+export type { PageModel, PageView, Status };
 
 /** The server would not do it. 403: this page's token is not the server's, so the page is out of date. */
 export interface Refusal {
@@ -31,7 +31,7 @@ export type PostRequest = ReviewInput;
  */
 export interface Api {
   getStatus(): Promise<Status>;
-  getView(): Promise<PageModel>;
+  getView(): Promise<PageView>;
   setLive(on: boolean): Promise<Answer>;
   refresh(): Promise<Answer>;
   readNow(source: string): Promise<Answer>;

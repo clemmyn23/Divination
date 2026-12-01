@@ -10,7 +10,7 @@ import {
   type Answer,
   type Api,
   ApiProvider,
-  type PageModel,
+  type PageView,
   type PostAnswer,
   type Status,
 } from "../../state/api.tsx";
@@ -22,7 +22,6 @@ export function status(over: Partial<Status> = {}): Status {
   return {
     live: true,
     nextTickAt: Date.parse("2026-11-25T03:15:00Z"),
-    renderedAt: 0,
     changedAt: 1,
     startedAt: 1,
     sources: [],
@@ -34,19 +33,20 @@ export function status(over: Partial<Status> = {}): Status {
   };
 }
 
-/** An empty page. */
-export function model(over: Partial<PageModel> = {}): PageModel {
+/** An empty page, drawn from the data and by the server that `status()` describes. */
+export function model(over: Partial<PageView> = {}): PageView {
   return {
     today: "Wednesday 25 November",
     attention: [],
     staleAttention: [],
     sections: [],
     feeds: [],
+    drawnFrom: { changedAt: 1, startedAt: 1 },
     ...over,
   };
 }
 
-type Server = { status: Status | "down"; view: PageModel; answer?: Answer; posted?: PostAnswer };
+type Server = { status: Status | "down"; view: PageView; answer?: Answer; posted?: PostAnswer };
 
 export interface FakeApi extends Api {
   /** Every call made, in order, apart from the polls. */
@@ -117,7 +117,11 @@ afterEach(() => {
  * server's state, with the page model already loaded (as the route's loader leaves it)
  * and the clock held still. Resolves once the first poll has been answered.
  */
-export async function renderPage(ui: ReactNode, start: Partial<Server> = {}) {
+export async function renderPage(
+  ui: ReactNode,
+  /** `drawn` is the page as the route loaded it, when that is not what the server now says. */
+  { drawn, ...start }: Partial<Server> & { drawn?: PageView } = {},
+) {
   vi.useFakeTimers();
   const api = fakeApi(start);
   const client = new QueryClient({
@@ -126,7 +130,7 @@ export async function renderPage(ui: ReactNode, start: Partial<Server> = {}) {
       mutations: { retry: false, networkMode: "always" },
     },
   });
-  client.setQueryData(viewQuery(api).queryKey, start.view ?? model());
+  client.setQueryData(viewQuery(api).queryKey, drawn ?? start.view ?? model());
   let reloads = 0;
   const wrap = (node: ReactNode) => (
     <QueryClientProvider client={client}>

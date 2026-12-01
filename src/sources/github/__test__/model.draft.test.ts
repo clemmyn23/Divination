@@ -5,7 +5,7 @@ import { NOW, view } from "../../../../test/helpers.ts";
 import { githubModel } from "../model.ts";
 import type { QueueBody } from "../model.ts";
 import { postedKey } from "../review/post.ts";
-import { DATA, DRAFT } from "./panel.harness.ts";
+import { DATA, DRAFT } from "./model.harness.ts";
 
 /** The first PR of the queue, with this draft in the cache for its head commit. */
 const first = (draft: unknown = DRAFT, done: Record<string, number> = {}, key = "o/r#1@aaa111") =>

@@ -45,16 +45,6 @@ export interface AttentionItem {
   doneKey?: string;
 }
 
-export interface Panel {
-  id: string;
-  title: string;
-  tint: Tint;
-  /** How much room the panel asks for. A short panel shares a column with another; the default is tall. */
-  size?: "short" | "tall";
-  /** Already-escaped HTML. Sources escape their own content. */
-  html: string;
-}
-
 /** Anything that survives a trip through JSON unchanged. */
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json | undefined };
 
@@ -123,8 +113,7 @@ export interface Source<TData> {
   /** Problems with the data; empty means valid. */
   validate(data: unknown): string[];
   attention(data: TData, view: View): AttentionItem[];
-  panels(data: TData, view: View): Panel[];
-  /** The same panels as data, for the page that draws them with components. */
-  model?(data: TData, view: View): PanelModel[];
+  /** What this source puts on the page, as data. A component draws each panel. */
+  model(data: TData, view: View): PanelModel[];
   enrichers?: Enricher<TData>[];
 }
