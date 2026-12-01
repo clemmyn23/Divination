@@ -36,6 +36,7 @@ export function getRouter() {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultNotFoundComponent: () => <p>Not found</p>,
     ssr: { nonce: pageNonce() },
   });
   setupRouterSsrQueryIntegration({ router, queryClient });

@@ -1,15 +1,6 @@
-export type Mood = "sleepy" | "awake" | "alarmed";
+import { type Mood, mascotMood } from "../shared/mascot.ts";
 
-/** How the crystal ball feels about the number of things that need you. */
-export function mascotMood(needsYou: number): Mood {
-  if (needsYou <= 0) {
-    return "sleepy";
-  }
-  if (needsYou <= 3) {
-    return "awake";
-  }
-  return "alarmed";
-}
+export { type Mood, mascotMood };
 
 // The face is small, low on the ball and wide-set: dot eyes, a little mouth, soft cheeks.
 // Eyes are never bigger than a dot, whatever the mood.
